@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Attrition: learn by doing.
+
+  Perks, attributes, crafting skills and books are all earned by doing related things.
+
+  MAGAZINES ARE BLUEPRINTS
+  * Reading a crafting magazine teaches the next blueprint (recipe group) of that skill, in vanilla
+    order (stone/pipe -> iron -> steel -> ...). It no longer raises the skill level.
+  * Crafting skill LEVEL comes from crafting those items and fighting/working with them. The level
+    sets crafting quality as in vanilla, so a fresh blueprint crafts at low quality until you practise.
+  * Tier-1 blueprints (what vanilla gives at skill level 1) are known from the start.
+  * Found books still work on top of this.
+
+  HOW XP FLOWS
+  * Every action that gives vanilla XP (kill, harvest, craft, repair, upgrade, loot, sell, quest)
+    also gives "skill XP" equal to the vanilla amount x the scale of that XP type below.
+    For a kill this is the boosted kill XP, so ZombieKillXPMultiplier in settings.xml counts too.
+  * The item involved (the weapon for kills, the held tool for harvest/repair/upgrade, the crafted item
+    for crafting) routes that XP automatically:
+      - every perkXxx tag on the item   -> that perk          (pistol: perkGunslinger)
+      - the item's UnlockedBy skill      -> that crafting skill x fightScale (pistol: craftingHandguns)
+  * <Rule> lines add more routes (selling -> Better Barter, cooking -> Master Chef ...).
+  * <Activity> covers things with no vanilla XP (sprinting, jumping, sneaking, getting hit, eating ...).
+  * Each perk passes attributeShare of its XP to its parent attribute (Gunslinger -> Agility).
+  * Perk ranks still need the vanilla attribute level (Gunslinger 5 needs Agility 10).
+    Extra XP banks until the attribute catches up.
+
+  COSTS are the XP needed for each next step, not running totals.
+  Console: "atskills" shows your progress, "atskills all" includes zero entries.
+-->
+<Skills>
+	<!-- Off: no learn-by-doing, vanilla skill points. -->
+	<Enabled value="true" />
+
+	<!-- false: levelling up gives no skill points, so all skills come from actions.
+	     Points already owned and quest-reward points are kept. -->
+	<SkillPointsFromLevels value="false" />
+
+	<!-- Show a tooltip when a perk, attribute, crafting skill or book goes up. -->
+	<Notify value="true" />
+
+	<!-- Global multiplier on all skill XP. 2 = learn twice as fast. -->
+	<Scale value="1.0" />
+
+	<!-- Cost of each perk rank, rank 1 first. Perks with more ranks reuse the last value. -->
+	<PerkCost value="4000,12000,30000,60000,110000" />
+
+	<!-- Cost of each attribute level, level 2 first (attributes start at 1). -->
+	<AttributeCost value="5000,10000,15000,25000,35000,50000,70000,90000,120000" />
+	<AttributeShare value="1.0" />
+
+	<!-- Crafting skill cost from level L to L+1 = base + perLevel x L. About 240k XP to reach 100. -->
+	<CraftingCost base="400" perLevel="40" />
+
+	<!-- false: magazines raise skill levels as in vanilla, and levels unlock recipes.
+	     starter="false": nothing is known at start (not recommended). -->
+	<Blueprints enabled="true" starter="true" />
+
+	<!-- Crafting skill XP.
+	     Crafting: recipe craft XP (vanilla value, about 10-50 for small items, hundreds for big ones)
+	       x craftScale, reduced the more often you have made that recipe:
+	       x 1 / (1 + diminish x times made), never below minFactor.
+	       Pistol: about 600 the first time, about 120 at its floor.
+	     Fighting/working: fightScale x the skill XP of the kill/harvest/repair (about 500 per pistol kill). -->
+	<CraftingSkillXP craftScale="25" diminish="0.05" minFactor="0.2" fightScale="0.5" />
+
+	<!-- Skill XP per vanilla XP, by type. -->
+	<XPType name="Kill"       scale="1.0" />
+	<XPType name="Harvesting" scale="1.5" />
+	<XPType name="Upgrading"  scale="1.0" />
+	<XPType name="Repairing"  scale="1.0" />
+	<!-- Crafting is handled by CraftingSkillXP above. -->
+	<XPType name="Looting"    scale="0" />   <!-- routed by rules below instead -->
+	<XPType name="Selling"    scale="0" />
+	<XPType name="Quest"      scale="0" />
+	<XPType name="Other"      scale="0" />
+
+	<!-- ===== RULES =====
+	     xp       = vanilla XP types the rule applies to (any if missing)
+	     tags     = item must have ANY of these tags (or all of them when all="true")
+	     crafting = the item's crafting skill must be one of these
+	     For xp="Crafting" rules the amount is the crafting XP from CraftingSkillXP.
+	     victim   = the killed entity must have one of these tags
+	     context  = crouched | planting
+	     give     = progression:scale, ... (scale x the vanilla XP amount) -->
+
+	<Rule xp="Looting"  give="perkLuckyLooter:6, perkTreasureHunter:2" />
+	<Rule xp="Selling"  give="perkBetterBarter:1" />
+	<Rule xp="Quest"    give="perkDaringAdventurer:1, perkCharismaticNature:0.5" />
+
+	<Rule xp="Upgrading,Repairing" give="perkAdvancedEngineering:0.5" />
+
+	<Rule xp="Crafting" crafting="craftingFood"        give="perkMasterChef:1" />
+	<Rule xp="Crafting" crafting="craftingMedical"     give="perkPhysician:1" />
+	<Rule xp="Crafting" crafting="craftingSeeds"       give="perkLivingOffTheLand:1" />
+	<Rule xp="Crafting" crafting="craftingWorkstations,craftingElectrician,craftingTraps" give="perkAdvancedEngineering:1" />
+	<Rule xp="Crafting" crafting="craftingTraps,craftingElectrician" give="perkElectrocutioner:0.5" />
+	<Rule xp="Crafting" crafting="craftingVehicles"    give="perkGreaseMonkey:1" />
+	<Rule xp="Crafting" crafting="craftingExplosives"  give="perkDemolitionsExpert:1" />
+	<Rule xp="Crafting" crafting="craftingRobotics"    give="perkTurrets:1" />
+	<Rule xp="Crafting" crafting="craftingArmor" tags="lightArmor"  give="perkLightArmor:1" />
+	<Rule xp="Crafting" crafting="craftingArmor" tags="mediumArmor" give="perkMediumArmor:1" />
+	<Rule xp="Crafting" crafting="craftingArmor" tags="heavyArmor"  give="perkHeavyArmor:1" />
+
+	<Rule xp="Kill" tags="ranged,attPerception" all="true" give="perkPenetrator:0.4" />
+	<Rule xp="Kill" tags="spear,archery,bow"               give="perkPenetrator:0.3" />
+	<Rule xp="Kill" tags="melee,attFortitude" all="true"   give="perkSiphoningStrikes:0.4" />
+	<Rule xp="Kill" tags="perkPummelPete,perkSkullCrusher"  give="perkGrandSlam:0.5" />
+	<Rule xp="Kill" tags="ranged,attAgility" all="true"    give="perkRunAndGun:0.25" />
+	<Rule xp="Kill" victim="animal"                        give="perkAnimalTracker:1, perkTheHuntsman:0.5" />
+	<Rule xp="Kill" context="crouched"                     give="perkHiddenStrike:1, perkFromTheShadows:0.5" />
+
+	<Rule xp="Harvesting" tags="miningTool" give="perkJunkMiner:0.3" />
+	<Rule xp="Harvesting" tags="salvageTool" give="perkJunkMiner:0.2" />
+	<Rule context="planting" give="perkLivingOffTheLand:20, craftingSeeds:10" />
+
+	<!-- ===== ACTIVITIES (things with no vanilla XP) =====
+	     Amounts are skill XP per unit, before Scale. -->
+	<Activity name="sprintMeter"   give="perkRuleOneCardio:3, perkHardTarget:1" />
+	<Activity name="sneakMeter"    give="perkFromTheShadows:4, perkInfiltrator:1.5" />
+	<Activity name="jump"          give="perkParkour:60" />
+	<Activity name="driveMeter"    give="perkGreaseMonkey:1, craftingVehicles:0.5" />
+	<!-- seconds spent moving with the backpack at least packMuleFill full -->
+	<Activity name="loadedSecond"  give="perkPackMule:3" packMuleFill="0.8" />
+	<!-- per point of damage taken; armor perks for each equipped piece with the tag -->
+	<Activity name="damageTaken"   give="perkPainTolerance:20, perkHealingFactor:10, perkHardTarget:5" />
+	<Activity name="damageTaken"   tags="lightArmor"  give="perkLightArmor:6" />
+	<Activity name="damageTaken"   tags="mediumArmor" give="perkMediumArmor:6" />
+	<Activity name="damageTaken"   tags="heavyArmor"  give="perkHeavyArmor:6" />
+	<Activity name="lockpick"      give="perkLockPicking:1500" />
+	<Activity name="consume" tags="medical"     give="perkPhysician:400, craftingMedical:150" />
+	<Activity name="consume" tags="food,drinks" give="perkSlowMetabolism:150" />
+
+	<!-- ===== MASTERY PERKS ===== share of all XP gained by the attribute -->
+	<Mastery perk="perkPerceptionMastery" attribute="attPerception" share="0.2" />
+	<Mastery perk="perkStrengthMastery"   attribute="attStrength"   share="0.2" />
+	<Mastery perk="perkFortitudeMastery"  attribute="attFortitude"  share="0.2" />
+	<Mastery perk="perkAgilityMastery"    attribute="attAgility"    share="0.2" />
+	<Mastery perk="perkIntellectMastery"  attribute="attIntellect"  share="0.2" />
+
+	<!-- ===== BOOKS =====
+	     Every "every" skill XP earned in the listed perks grants the next unread volume of the series.
+	     Reading all volumes still grants the series' Complete bonus. Found books still work. -->
+	<Books every="25000">
+		<Book group="skillPistolPete"      perks="perkGunslinger" />
+		<Book group="skillSniper"          perks="perkDeadEye" />
+		<Book group="skillShotguns"        perks="perkBoomstick" />
+		<Book group="skillAutoWeapons"     perks="perkMachineGunner" />
+		<Book group="skillArchery"         perks="perkArchery" />
+		<Book group="skillSpearHunter"     perks="perkJavelinMaster" />
+		<Book group="skillBarBrawling"     perks="perkBrawler" />
+		<Book group="skillBatterUp"        perks="perkPummelPete" />
+		<Book group="skillSledgeSaga"      perks="perkSkullCrusher" />
+		<Book group="skillNightStalker"    perks="perkHiddenStrike,perkFromTheShadows,perkDeepCuts" />
+		<Book group="skillArtOfMining"     perks="perkMiner69r" />
+		<Book group="skillFiremansAlmanac" perks="perkMotherLode" />
+		<Book group="skillGreatHeist"      perks="perkLockPicking" />
+		<Book group="skillHuntingJournal"  perks="perkAnimalTracker,perkTheHuntsman" />
+		<Book group="skillLuckyLooter"     perks="perkLuckyLooter" />
+		<Book group="skillEnforcer"        perks="perkHeavyArmor,perkBetterBarter" />
+		<Book group="skillUrbanCombat"     perks="perkParkour,perkRunAndGun,perkHardTarget" />
+		<Book group="skillTechJunkie"      perks="perkTurrets,perkElectrocutioner" />
+		<Book group="skillWasteTreasures"  perks="perkSalvageOperations,perkJunkMiner" />
+	</Books>
+</Skills>

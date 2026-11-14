@@ -1,0 +1,232 @@
+using System.Collections.Generic;
+using HarmonyLib;
+using UnityEngine;
+
+namespace Attrition
+{
+    /// <summary>Central hook: every vanilla XP award for the local player also trains skills.
+    /// Also removes skill points from level-ups when skills.xml says so.</summary>
+    [HarmonyPatch(typeof(Progression), nameof(Progression.AddLevelExp))]
+    public static class Hook_AddLevelExp
+    {
+        public struct State { public int Level, Points; }
+
+        public static void Prefix(Progression __instance, out State __state)
+        {
+            __state = new State { Level = __instance.Level, Points = __instance.SkillPoints };
+        }
+
+        public static void Postfix(Progression __instance, State __state, int _exp, Progression.XPTypes _xpType, ItemValue _itemValue)
+        {
+            if (!(__instance.parent is EntityPlayerLocal p)) return;
+
+            if (!SkillConfig.SkillPointsFromLevels && __instance.Level > __state.Level && __instance.SkillPoints > __state.Points)
+            {
+                __instance.SkillPoints = __state.Points;
+            }
+
+            if (SkillConfig.Enabled) SkillEngine.OnVanillaXP(p, _exp, _xpType, _itemValue);
+        }
+    }
+
+    // ---- context for the award -------------------------------------------------------
+
+    /// <summary>Crafting from the player's queue. Reads the times-made count before vanilla bumps it.</summary>
+    [HarmonyPatch(typeof(XUiC_RecipeStack), nameof(XUiC_RecipeStack.giveExp))]
+    public static class Hook_CraftUI
+    {
+        public static void Prefix(XUiC_RecipeStack __instance, ItemClass _ic)
+        {
+            Recipe recipe = __instance.recipe;
+            EntityPlayerLocal p = __instance.xui?.playerUI?.entityPlayer;
+            if (recipe == null || p == null) return;
+            int made = (int)p.Buffs.GetCustomVar("_craftCount_" + recipe.GetName());
+            SkillEngine.OnCraft(p, _ic ?? recipe.GetOutputItemClass(), recipe.craftExpGain, 1, made);
+        }
+    }
+
+    /// <summary>Crafting finished in a workstation.</summary>
+    [HarmonyPatch(typeof(EntityPlayerLocal), nameof(EntityPlayerLocal.GiveExp))]
+    public static class Hook_CraftComplete
+    {
+        public static void Prefix(EntityPlayerLocal __instance, CraftCompleteData data)
+        {
+            if (data == null) return;
+            ItemClass ic = data.CraftedItemStack?.itemValue?.ItemClass;
+            int made = (int)__instance.Buffs.GetCustomVar("_craftCount_" + data.RecipeName);
+            SkillEngine.OnCraft(__instance, ic, data.CraftExpGain, data.RecipeUsedCount, made);
+        }
+    }
+
+    [HarmonyPatch(typeof(BlockPlantGrowing), nameof(BlockPlantGrowing.PlaceBlock))]
+    public static class Hook_Planting
+    {
+        public static void Prefix() => SkillContext.Planting = true;
+        public static void Finalizer() => SkillContext.Planting = false;
+    }
+
+    [HarmonyPatch(typeof(EntityPlayer), nameof(EntityPlayer.AddKillXP))]
+    public static class Hook_KillVictim
+    {
+        public static void Prefix(EntityAlive killedEntity) => SkillContext.Victim = killedEntity;
+        public static void Finalizer() => SkillContext.Victim = null;
+    }
+
+    [HarmonyPatch(typeof(GameManager), nameof(GameManager.SharedKillClient))]
+    public static class Hook_SharedKillVictim
+    {
+        public static void Prefix(GameManager __instance, int _entityID) =>
+            SkillContext.Victim = _entityID >= 0 ? __instance.World?.GetEntity(_entityID) as EntityAlive : null;
+        public static void Finalizer() => SkillContext.Victim = null;
+    }
+
+    // ---- activities with no vanilla XP -------------------------------------------------
+
+    [HarmonyPatch(typeof(EntityPlayerLocal), nameof(EntityPlayerLocal.ProcessDamageResponseLocal))]
+    public static class Hook_DamageTaken
+    {
+        public static void Postfix(EntityPlayerLocal __instance, DamageResponse _dmResponse)
+        {
+            if (_dmResponse.Strength > 0 && !__instance.IsDead())
+                SkillEngine.Activity(__instance, "damageTaken", _dmResponse.Strength);
+        }
+    }
+
+    [HarmonyPatch(typeof(ItemActionEat), nameof(ItemActionEat.consume))]
+    public static class Hook_ConsumeHeld
+    {
+        public static void Prefix(ItemActionData _actionData)
+        {
+            if (_actionData is ItemActionEat.MyInventoryData d && d.bEatingStarted &&
+                _actionData.invData.holdingEntity is EntityPlayerLocal p)
+            {
+                SkillEngine.Activity(p, "consume", 1f, _actionData.invData.itemStack.itemValue);
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(ItemActionEat), nameof(ItemActionEat.ExecuteInstantAction))]
+    public static class Hook_ConsumeInstant
+    {
+        public static void Prefix(EntityAlive ent, ItemStack stack)
+        {
+            if (ent is EntityPlayerLocal p && stack != null) SkillEngine.Activity(p, "consume", 1f, stack.itemValue);
+        }
+    }
+
+    [HarmonyPatch(typeof(TEFeatureLockPickable), nameof(TEFeatureLockPickable.EventData_Event))]
+    public static class Hook_Lockpick
+    {
+        public static void Postfix(TimerEventData _timerData)
+        {
+            if (_timerData?.Data is EntityPlayerLocal p) SkillEngine.Activity(p, "lockpick", 1f);
+        }
+    }
+
+    /// <summary>Movement tracking for the local player: sprinting, sneaking, jumping, driving, carrying.</summary>
+    public static class MovementTracker
+    {
+        private static EntityPlayerLocal player;
+        private static Vector3 lastPos;
+        private static bool hasLast;
+        private static float airTime, flushTimer, loadTimer;
+        private static float sprint, sneak, drive, loaded;
+        private static int jumps;
+
+        public static void OnUpdate(ref ModEvents.SGameUpdateData _data)
+        {
+            if (!SkillConfig.Enabled) return;
+            World world = GameManager.Instance?.World;
+            EntityPlayerLocal p = world?.GetPrimaryPlayer();
+            if (p == null || p.IsDead() || !p.Spawned)
+            {
+                hasLast = false;
+                return;
+            }
+            if (p != player) { player = p; hasLast = false; }
+            Blueprints.GrantStarter(p);
+
+            float dt = Time.deltaTime;
+            Vector3 pos = p.position;
+            if (!hasLast) { lastPos = pos; hasLast = true; return; }
+
+            Vector3 delta = pos - lastPos;
+            delta.y = 0f;
+            float d = delta.magnitude;
+            lastPos = pos;
+            if (d > 25f) d = 0f; // teleport / respawn
+
+            if (p.AttachedToEntity is EntityVehicle)
+            {
+                drive += d;
+                airTime = 0f;
+            }
+            else
+            {
+                if (p.onGround)
+                {
+                    if (airTime > 0.35f) jumps++;
+                    airTime = 0f;
+                    if (p.MovementRunning) sprint += d;
+                    else if (p.IsCrouching) sneak += d;
+                }
+                else if (!p.IsInWater())
+                {
+                    airTime += dt;
+                }
+
+                loadTimer += dt;
+                if (loadTimer >= 1f)
+                {
+                    if (d / Mathf.Max(dt, 0.001f) > 0.5f && BagFill(p) >= SkillEngine.PackMuleFill()) loaded += loadTimer;
+                    loadTimer = 0f;
+                }
+            }
+
+            flushTimer += dt;
+            if (flushTimer < 2f) return;
+            flushTimer = 0f;
+            if (sprint > 0f) SkillEngine.Activity(p, "sprintMeter", sprint);
+            if (sneak > 0f) SkillEngine.Activity(p, "sneakMeter", sneak);
+            if (drive > 0f) SkillEngine.Activity(p, "driveMeter", drive);
+            if (jumps > 0) SkillEngine.Activity(p, "jump", jumps);
+            if (loaded > 0f) SkillEngine.Activity(p, "loadedSecond", loaded);
+            sprint = sneak = drive = loaded = 0f;
+            jumps = 0;
+        }
+
+        private static float BagFill(EntityPlayerLocal p)
+        {
+            ItemStack[] items = p.bag?.itemGrid?.items;
+            if (items == null || items.Length == 0) return 0f;
+            int used = 0;
+            for (int i = 0; i < items.Length; i++)
+                if (items[i] != null && !items[i].IsEmpty()) used++;
+            return (float)used / items.Length;
+        }
+    }
+
+    /// <summary>Console: atskills [all]</summary>
+    public class ConsoleCmdLHSkills : ConsoleCmdAbstract
+    {
+        public override bool IsExecuteOnClient => true;
+        public override string[] getCommands() => new[] { "atskills" };
+        public override string getDescription() => "Attrition: show learn-by-doing progress (atskills all = everything)";
+
+        public override void Execute(List<string> _params, CommandSenderInfo _senderInfo)
+        {
+            EntityPlayerLocal p = GameManager.Instance?.World?.GetPrimaryPlayer();
+            if (p == null)
+            {
+                SingletonMonoBehaviour<SdtdConsole>.Instance.Output("No local player.");
+                return;
+            }
+            bool all = _params.Count > 0 && _params[0] == "all";
+            foreach (string line in SkillEngine.Report(p, all))
+                SingletonMonoBehaviour<SdtdConsole>.Instance.Output(line);
+            if (Blueprints.Active)
+                foreach (string line in Blueprints.Report(p))
+                    SingletonMonoBehaviour<SdtdConsole>.Instance.Output(line);
+        }
+    }
+}

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition settings. Read once when the game starts, so restart the game after editing.
+     Open-world zombie counts per area are in Config/spawning.xml. -->
+<Attrition>
+
+	<!-- Zombies placed inside buildings (sleepers) never come back after a building is cleared,
+	     whatever the Loot Respawn setting is. Trader quests still reset their target building, because
+	     that is how those quests work. -->
+	<NeverRespawnSleepers value="true" />
+
+	<!-- Turn off random wandering hordes. With them on, new zombies keep walking into "cleared" land.
+	     Blood moons are a separate game option and are left alone. -->
+	<DisableWanderingHordes value="true" />
+
+	<!-- How many zombies can be loaded at once (vanilla MaxSpawnedZombies is 64).
+	     Packed cities need more. Higher values cost CPU/FPS. 0 = leave the game/server setting alone. -->
+	<MaxAliveZombies value="120" />
+
+	<!-- Multiplies the number of sleepers in each building by the building's district.
+	     The first match wins, in this order: military, downtown, commercial/industrial, residential,
+	     rural (countrytown/countryresidential/rural), wilderness. Anything else stays at 1. -->
+	<SleeperMultiplier military="1.5" downtown="2.0" commercial="1.5" residential="1.0" rural="0.6" wilderness="0.5" />
+
+	<!-- Which POIs count as military. A POI matches if its ThemeTags include one of these themes,
+	     or its prefab name starts with one of these prefixes. -->
+	<Military themes="siteMilitary,checkpoint" prefixes="army_camp,base_military,bunker,installation_red_mesa,roadside_checkpoint" />
+
+	<!-- In military POIs, sleeper volumes that use one of these generic groups spawn the group named in "group" instead.
+	     Group names are from gamestages.xml without the leading digit. -->
+	<MilitarySleepers group="GroupZomSoldier" replace="GroupGenericZombie,ZomUtilityWorker,ZomBusinessman,ZomJanitorOnly,GroupZomBadass" />
+
+	<!-- ===== LOOT & PROGRESSION =====
+	     Loot is rolled when a container is FIRST opened, using the opener's loot stage.
+	     Vanilla loot stage = level x (1 + POI tier mod + biome mod) + bonuses.
+	     Quality: QL4 from loot stage 50, QL5 from 80, QL6 from 110. -->
+
+	<!-- World containers never refill, whatever Loot Respawn Days is set to. Player-placed and
+	     player-owned storage is never touched. Trader quests still reset their target POI with fresh loot,
+	     and traders, quest rewards and crafting stay renewable. -->
+	<NeverRespawnLoot value="true" />
+
+	<!-- XP per zombie kill (anything tagged "zombie", zombie dogs and vultures included), because
+	     zombies are finite. 1 = vanilla. It stacks with the game's own XP multiplier setting. -->
+	<ZombieKillXPMultiplier value="2.0" />
+
+	<!-- Loot stage bonus from where you open the container. The district is the POI you're standing in,
+	     classified the same way as sleepers above.
+	       extra loot stage = level x mod + bonus     (mod/bonus may be negative)
+	     Plus perDay x days elapsed (capped at dayCap), so containers you leave closed get better over time.
+	     Example, level 30, day 30, tier-4 downtown POI in the forest:
+	       vanilla 30x1.15+9 = 43 (QL1-3)  ->  43 + 30x0.5 + 20 + 15 = 93 (QL5 possible). -->
+	<LootStage perDay="0.5" dayCap="40">
+		<Military    mod="0.5"  bonus="25" />
+		<Downtown    mod="0.5"  bonus="20" />
+		<Commercial  mod="0.25" bonus="10" />
+		<Residential mod="0"    bonus="0" />
+		<Rural       mod="0"    bonus="0" />
+		<Wilderness  mod="0"    bonus="0" />
+	</LootStage>
+
+	<!-- Log what the mod does (zone, multiplier, swapped groups) to the game log. -->
+	<Debug value="false" />
+
+</Attrition>
