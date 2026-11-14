@@ -1,0 +1,188 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Attrition
+{
+    /// <summary>
+    /// The world's zombie population, read from and written to the engine's own per-area records
+    /// (ChunkAreaBiomeSpawnData, one per 80x80 m area, saved with the chunk).
+    ///
+    /// For each spawn line of an area: maxCount = zombies that still exist there (alive or waiting
+    /// to spawn), count = how many are spawned right now. Killing one lowers maxCount for good.
+    /// Server side only.
+    /// </summary>
+    public static class Population
+    {
+        /// <summary>Pseudo entries stored next to the spawn lines, so they are saved with the chunk.</summary>
+        public static readonly int ReclaimedKey = "attrition.reclaimed".GetHashCode();
+        public static readonly int StreetsClearKey = "attrition.streetsclear".GetHashCode();
+
+        private static readonly List<PrefabInstance> pis = new List<PrefabInstance>();
+
+        public static BiomeSpawnEntityGroupList GroupsFor(World w, ChunkAreaBiomeSpawnData sd)
+        {
+            BiomeDefinition biome = w?.Biomes.GetBiome(sd.biomeId);
+            return biome == null ? null : BiomeSpawningClass.list[biome.m_sBiomeName];
+        }
+
+        /// <summary>Work out the area's POI tags (plus "military") and which spawn lines apply. Same rule as vanilla.</summary>
+        public static void EnsureTags(World w, ChunkAreaBiomeSpawnData sd)
+        {
+            if (sd == null || sd.checkedPOITags || sd.chunk == null) return;
+            BiomeSpawnEntityGroupList groups = GroupsFor(w, sd);
+            if (groups == null) return;
+
+            FastTags<TagGroup.Poi> tags = FastTags<TagGroup.Poi>.none;
+            bool military = false;
+            Vector3i wp = sd.chunk.GetWorldPos();
+            pis.Clear();
+            w.GetPOIsAtXZ(wp.x + 16, wp.x + 80 - 16, wp.z + 16, wp.z + 80 - 16, pis);
+            foreach (PrefabInstance pi in pis)
+            {
+                if (pi.prefab == null) continue;
+                tags |= pi.prefab.Tags;
+                if (Zones.IsMilitary(pi.prefab)) military = true;
+            }
+            pis.Clear();
+            if (military) tags |= Zones.MilitaryTag;
+
+            bool isEmpty = tags.IsEmpty;
+            int flags = 0;
+            for (int k = 0; k < groups.list.Count && k < 32; k++)
+            {
+                BiomeSpawnEntityGroupData g = groups.list[k];
+                if ((g.POITags.IsEmpty || g.POITags.Test_AnySet(tags)) &&
+                    (isEmpty || g.noPOITags.IsEmpty || !g.noPOITags.Test_AnySet(tags)))
+                    flags |= 1 << k;
+            }
+            sd.poiTags = tags;
+            sd.groupsEnabledFlags = flags;
+            sd.checkedPOITags = true;
+        }
+
+        /// <summary>Give an area its starting population if it has never been visited (same as its first spawn would).</summary>
+        public static void EnsureInit(World w, ChunkAreaBiomeSpawnData sd)
+        {
+            EnsureTags(w, sd);
+            BiomeSpawnEntityGroupList groups = GroupsFor(w, sd);
+            if (groups == null) return;
+            for (int k = 0; k < groups.list.Count && k < 32; k++)
+            {
+                BiomeSpawnEntityGroupData g = groups.list[k];
+                if ((sd.groupsEnabledFlags & (1 << k)) == 0 || !EntityGroups.IsEnemyGroup(g.entityGroupName)) continue;
+                if (sd.entitesSpawned.ContainsKey(g.idHash)) continue;
+                sd.ResetRespawn(g.idHash, w, EntitySpawner.ModifySpawnCountByGameDifficulty(g.maxCount)); // density applied in Patch_Density
+            }
+        }
+
+        /// <summary>Applies the difficulty preset's density multiplier to a starting count.</summary>
+        public static int Density(int count) =>
+            Mathf.Clamp(Mathf.RoundToInt(count * Settings.DensityMultiplier), 0, 255);
+
+        private static IEnumerable<KeyValuePair<int, ChunkAreaBiomeSpawnData.CountsAndTime>> EnemyEntries(World w, ChunkAreaBiomeSpawnData sd)
+        {
+            BiomeSpawnEntityGroupList groups = GroupsFor(w, sd);
+            if (groups == null) yield break;
+            foreach (var kv in sd.entitesSpawned)
+            {
+                BiomeSpawnEntityGroupData g = groups.Find(kv.Key);
+                if (g != null && EntityGroups.IsEnemyGroup(g.entityGroupName)) yield return kv;
+            }
+        }
+
+        /// <summary>Zombies that still exist in the area (alive now or waiting to spawn).</summary>
+        public static int Remaining(World w, ChunkAreaBiomeSpawnData sd)
+        {
+            int n = 0;
+            foreach (var kv in EnemyEntries(w, sd)) n += kv.Value.maxCount;
+            return n;
+        }
+
+        /// <summary>Zombies of the area that are not currently in the world, so they can be drawn elsewhere.</summary>
+        public static int Available(World w, ChunkAreaBiomeSpawnData sd)
+        {
+            int n = 0;
+            foreach (var kv in EnemyEntries(w, sd)) n += Math.Max(0, kv.Value.maxCount - kv.Value.count);
+            return n;
+        }
+
+        /// <summary>Remove one unspawned zombie from the area (it is now somewhere else). False if none.</summary>
+        public static bool Take(World w, ChunkAreaBiomeSpawnData sd)
+        {
+            foreach (var kv in EnemyEntries(w, sd))
+            {
+                if (kv.Value.maxCount - kv.Value.count > 0)
+                {
+                    sd.DecMaxCount(kv.Key);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>Add one zombie to the area's first enemy line (it migrated in). False if the area has none.</summary>
+        public static bool Give(World w, ChunkAreaBiomeSpawnData sd)
+        {
+            EnsureInit(w, sd);
+            foreach (var kv in EnemyEntries(w, sd))
+            {
+                var v = kv.Value;
+                if (v.maxCount >= 255) continue;
+                v.maxCount++;
+                sd.entitesSpawned[kv.Key] = v;
+                sd.chunk.isModified = true;
+                return true;
+            }
+            return false;
+        }
+
+        public static bool HasFlag(ChunkAreaBiomeSpawnData sd, int key) => sd.entitesSpawned.ContainsKey(key);
+
+        public static void SetFlag(ChunkAreaBiomeSpawnData sd, int key)
+        {
+            sd.entitesSpawned[key] = new ChunkAreaBiomeSpawnData.CountsAndTime(1, 0, 0);
+            sd.chunk.isModified = true;
+        }
+
+        public static ChunkAreaBiomeSpawnData AreaAt(World w, Vector3 pos)
+        {
+            Vector3i m = Chunk.ToAreaMasterChunkPos(World.worldToBlockPos(pos));
+            return (w.GetChunkSync(m.x, m.z) as Chunk)?.GetChunkBiomeSpawnData();
+        }
+
+        public static Vector3 Center(ChunkAreaBiomeSpawnData sd) =>
+            new Vector3(sd.area.x + 40f, 0f, sd.area.y + 40f);
+
+        /// <summary>Loaded areas whose centre is within radius of pos, nearest first.</summary>
+        public static List<ChunkAreaBiomeSpawnData> AreasNear(World w, Vector3 pos, float radius)
+        {
+            var result = new List<(float, ChunkAreaBiomeSpawnData)>();
+            int minX = World.toChunkXZ(Mathf.FloorToInt(pos.x - radius)) / 5 * 5 - 5;
+            int maxX = World.toChunkXZ(Mathf.FloorToInt(pos.x + radius)) / 5 * 5 + 5;
+            int minZ = World.toChunkXZ(Mathf.FloorToInt(pos.z - radius)) / 5 * 5 - 5;
+            int maxZ = World.toChunkXZ(Mathf.FloorToInt(pos.z + radius)) / 5 * 5 + 5;
+            for (int cx = minX; cx <= maxX; cx += 5)
+            {
+                for (int cz = minZ; cz <= maxZ; cz += 5)
+                {
+                    ChunkAreaBiomeSpawnData sd = (w.GetChunkSync(cx, cz) as Chunk)?.GetChunkBiomeSpawnData();
+                    if (sd == null) continue;
+                    Vector3 c = Center(sd);
+                    float d = new Vector2(c.x - pos.x, c.z - pos.z).magnitude;
+                    if (d <= radius) result.Add((d, sd));
+                }
+            }
+            result.Sort((a, b) => a.Item1.CompareTo(b.Item1));
+            var list = new List<ChunkAreaBiomeSpawnData>(result.Count);
+            foreach (var r in result) list.Add(r.Item2);
+            return list;
+        }
+
+        public static Zone ZoneOf(World w, ChunkAreaBiomeSpawnData sd)
+        {
+            EnsureTags(w, sd);
+            return Zones.ClassifyTags(sd.poiTags);
+        }
+    }
+}

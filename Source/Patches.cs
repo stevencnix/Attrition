@@ -13,54 +13,26 @@ namespace Attrition
     [HarmonyPatch(typeof(SpawnManagerBiomes), nameof(SpawnManagerBiomes.SpawnUpdate))]
     public static class Patch_BiomeAreaTags
     {
-        private static readonly List<PrefabInstance> pis = new List<PrefabInstance>();
-
         public static void Prefix(SpawnManagerBiomes __instance, ChunkAreaBiomeSpawnData _spawnData)
         {
-            if (_spawnData == null || _spawnData.checkedPOITags || _spawnData.chunk == null) return;
-
-            World world = __instance.world;
-            BiomeDefinition biome = world?.Biomes.GetBiome(_spawnData.biomeId);
-            if (biome == null) return;
-            BiomeSpawnEntityGroupList groups = BiomeSpawningClass.list[biome.m_sBiomeName];
-            if (groups == null) return;
-
-            FastTags<TagGroup.Poi> tags = FastTags<TagGroup.Poi>.none;
-            bool military = false;
-            Vector3i wp = _spawnData.chunk.GetWorldPos();
-            pis.Clear();
-            world.GetPOIsAtXZ(wp.x + 16, wp.x + 80 - 16, wp.z + 16, wp.z + 80 - 16, pis);
-            for (int i = 0; i < pis.Count; i++)
+            if (_spawnData == null || _spawnData.checkedPOITags) return;
+            Population.EnsureTags(__instance.world, _spawnData);
+            if (Settings.Debug && _spawnData.checkedPOITags && _spawnData.poiTags.Test_AnySet(Zones.MilitaryTag))
             {
-                Prefab prefab = pis[i].prefab;
-                if (prefab == null) continue;
-                tags |= prefab.Tags;
-                if (Zones.IsMilitary(prefab)) military = true;
+                Log.Out($"[Attrition] Spawn area {_spawnData.area.x},{_spawnData.area.y} tagged military");
             }
-            pis.Clear();
-            if (military) tags |= Zones.MilitaryTag;
+        }
+    }
 
-            // Same rule as vanilla for which spawn lines are enabled in this area.
-            bool isEmpty = tags.IsEmpty;
-            int flags = 0;
-            for (int k = 0; k < groups.list.Count && k < 32; k++)
-            {
-                BiomeSpawnEntityGroupData g = groups.list[k];
-                if ((g.POITags.IsEmpty || g.POITags.Test_AnySet(tags)) &&
-                    (isEmpty || g.noPOITags.IsEmpty || !g.noPOITags.Test_AnySet(tags)))
-                {
-                    flags |= 1 << k;
-                }
-            }
-
-            _spawnData.poiTags = tags;
-            _spawnData.groupsEnabledFlags = flags;
-            _spawnData.checkedPOITags = true;
-
-            if (Settings.Debug && military)
-            {
-                Log.Out($"[Attrition] Spawn area {wp.x},{wp.z} tagged military");
-            }
+    /// <summary>Difficulty preset: scale an area's starting population (enemy lines only).</summary>
+    [HarmonyPatch(typeof(ChunkAreaBiomeSpawnData), nameof(ChunkAreaBiomeSpawnData.ResetRespawn))]
+    public static class Patch_Density
+    {
+        public static void Prefix(int _idHash, World _world, ChunkAreaBiomeSpawnData __instance, ref int _maxCount)
+        {
+            if (Settings.DensityMultiplier == 1f || _maxCount <= 0) return;
+            BiomeSpawnEntityGroupData g = Population.GroupsFor(_world, __instance)?.Find(_idHash);
+            if (g != null && EntityGroups.IsEnemyGroup(g.entityGroupName)) _maxCount = Population.Density(_maxCount);
         }
     }
 

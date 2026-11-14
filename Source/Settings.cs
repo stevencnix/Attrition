@@ -15,6 +15,21 @@ namespace Attrition
         public static int MaxAliveZombies = 120;
         public static bool Debug;
 
+        // Finite world
+        public static bool FiniteBloodMoons = true, FiniteScreamers = true, Migration = true;
+        public static float BloodMoonDrawRadius = 250f, ScreamerDrawRadius = 150f, MigrationRadius = 160f;
+        public static float MigrationHeatPerZombie = 25f;
+        public static int MigrationMaxPerTick = 3;
+
+        // Census
+        public static bool Census = true, ClearedMarkers = true;
+        public static int ReclaimXP = 1500;
+        public static float ReclaimedLootBonus = 10f;
+
+        // Difficulty preset
+        public static string Preset = "Survivor";
+        public static float DensityMultiplier = 1f;
+
         public static float MulMilitary = 1.5f;
         public static float MulDowntown = 2.0f;
         public static float MulCommercial = 1.5f;
@@ -111,6 +126,27 @@ namespace Attrition
                     }
                 }
 
+                XElement fw = root.Element("FiniteWorld");
+                if (fw != null)
+                {
+                    FiniteBloodMoons = AttrBool(fw, "bloodMoons", FiniteBloodMoons);
+                    BloodMoonDrawRadius = Float(fw, "bloodMoonRadius", BloodMoonDrawRadius);
+                    FiniteScreamers = AttrBool(fw, "screamers", FiniteScreamers);
+                    ScreamerDrawRadius = Float(fw, "screamerRadius", ScreamerDrawRadius);
+                    Migration = AttrBool(fw, "migration", Migration);
+                    MigrationRadius = Float(fw, "migrationRadius", MigrationRadius);
+                    MigrationHeatPerZombie = Math.Max(1f, Float(fw, "heatPerZombie", MigrationHeatPerZombie));
+                    MigrationMaxPerTick = (int)Float(fw, "maxPerTick", MigrationMaxPerTick);
+                }
+                XElement cen = root.Element("Census");
+                if (cen != null)
+                {
+                    Census = AttrBool(cen, "enabled", Census);
+                    ClearedMarkers = AttrBool(cen, "markers", ClearedMarkers);
+                    ReclaimXP = (int)Float(cen, "reclaimXP", ReclaimXP);
+                    ReclaimedLootBonus = Float(cen, "reclaimedLootBonus", ReclaimedLootBonus);
+                }
+
                 NeverRespawnLoot = Bool(root, "NeverRespawnLoot", NeverRespawnLoot);
                 ZombieKillXPMultiplier = FloatValue(root, "ZombieKillXPMultiplier", ZombieKillXPMultiplier);
 
@@ -140,6 +176,9 @@ namespace Attrition
                 Log.Error("[Attrition] Failed to read settings.xml, using defaults: " + e.Message);
             }
         }
+
+        private static bool AttrBool(XElement el, string attr, bool def) =>
+            bool.TryParse((string)el.Attribute(attr), out bool v) ? v : def;
 
         private static string Value(XElement root, string name) => (string)root.Element(name)?.Attribute("value");
 

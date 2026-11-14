@@ -43,6 +43,9 @@ namespace Attrition
                 add += Mathf.Min(days * Settings.LootStagePerDay, Settings.LootStageDayCap);
             }
 
+            if (Settings.ReclaimedLootBonus != 0f && Census.IsReclaimedAt(world, __instance.position))
+                add += Settings.ReclaimedLootBonus;
+
             if (add == 0f) return;
 
             int result = __result + Mathf.FloorToInt(add * EntityPlayer.GlobalLootStageModifier);

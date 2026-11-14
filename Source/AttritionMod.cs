@@ -12,7 +12,15 @@ namespace Attrition
             new Harmony("com.stevencnix.attrition").PatchAll(Assembly.GetExecutingAssembly());
             ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);
             ModEvents.GameUpdate.RegisterHandler(MovementTracker.OnUpdate);
+            ModEvents.GameUpdate.RegisterHandler(OnServerUpdate);
             Log.Out("[Attrition] Loaded");
+        }
+
+        private static void OnServerUpdate(ref ModEvents.SGameUpdateData _data)
+        {
+            World w = GameManager.Instance?.World;
+            if (w == null || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
+            Patch_NoiseMigration.Tick(w, UnityEngine.Time.deltaTime);
         }
 
         private static void OnGameStartDone(ref ModEvents.SGameStartDoneData _data)

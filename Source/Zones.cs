@@ -72,6 +72,18 @@ namespace Attrition
             return Zone.Default;
         }
 
+        /// <summary>Zone of a spawn area from the combined tags of its POIs (plus the virtual military tag).</summary>
+        public static Zone ClassifyTags(FastTags<TagGroup.Poi> tags)
+        {
+            if (!ready) Init();
+            if (tags.Test_AnySet(MilitaryTag)) return Zone.Military;
+            if (tags.Test_AnySet(tDowntown)) return Zone.Downtown;
+            if (tags.Test_AnySet(tCommercial)) return Zone.Commercial;
+            if (tags.Test_AnySet(tResidential)) return Zone.Residential;
+            if (tags.Test_AnySet(tRural)) return Zone.Rural;
+            return Zone.Wilderness;
+        }
+
         public static float SleeperMultiplier(Zone zone)
         {
             switch (zone)
