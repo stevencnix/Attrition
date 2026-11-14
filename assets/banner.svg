@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="t d">
+  <title id="t">Attrition</title>
+  <desc id="d">A ruined city skyline under a blood moon, with tally marks counting down. Every zombie counted, every crate final.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0a0c"/>
+      <stop offset=".55" stop-color="#1d1013"/>
+      <stop offset="1" stop-color="#3a1414"/>
+    </linearGradient>
+    <radialGradient id="moon" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#e2533d"/>
+      <stop offset=".7" stop-color="#a8261c"/>
+      <stop offset="1" stop-color="#5c1210"/>
+    </radialGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#c0392b" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#c0392b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".6"/>
+    </linearGradient>
+    <pattern id="grain" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="4" fill="none"/>
+      <rect x="1" y="2" width="1" height="1" fill="#fff" opacity=".04"/>
+      <rect x="3" y="0" width="1" height="1" fill="#000" opacity=".12"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="400" fill="url(#sky)"/>
+
+  <!-- blood moon -->
+  <circle cx="1010" cy="120" r="170" fill="url(#glow)"/>
+  <circle cx="1010" cy="120" r="78" fill="url(#moon)"/>
+  <circle cx="985" cy="102" r="12" fill="#7a1a14" opacity=".55"/>
+  <circle cx="1032" cy="138" r="8" fill="#7a1a14" opacity=".5"/>
+  <circle cx="1018" cy="92" r="5" fill="#7a1a14" opacity=".45"/>
+
+  <!-- far skyline -->
+  <path fill="#2c1a1c" d="M0 300 V250 h40 v-30 h30 v30 h25 v-60 h45 v60 h20 v-40 h35 v40 h30 v-90 h18 v-12 h20 v12 h12 v90 h30 v-50 h40 v50 h25 v-75 h55 v75 h20 v-35 h30 v35 h40 v-110 h22 v-14 h24 v14 h14 v110 h30 v-45 h35 v45 h28 v-70 h50 v70 h25 v-40 h40 v40 h30 v-95 h20 v95 h35 v-55 h45 v55 h30 v-30 h40 v30 h30 v-80 h50 v80 h25 v-45 h35 v45 h40 v-65 h45 v65 h30 H1280 V300 Z"/>
+  <!-- near skyline (ruined) -->
+  <path fill="#161012" d="M0 400 V318 h55 v-48 l14 -8 v56 h30 v-90 h60 v40 l-10 6 v44 h40 v-120 l18 -6 l22 10 v116 h35 v-60 h50 v60 h20 v-150 h16 l6 -22 l6 22 h16 v150 h28 v-70 l30 -14 v84 h45 v-40 h35 v40 h25 v-105 h70 l-14 20 v85 h30 v-55 h40 v55 h22 v-130 h28 v-10 h30 v140 h35 v-65 h50 v65 h25 v-35 h40 v35 h30 v-95 l24 -12 l16 8 v99 h40 v-60 h55 v60 h28 v-45 h36 v45 h40 v-80 h50 v80 h45 H1280 V400 Z"/>
+  <!-- broken windows -->
+  <g fill="#c0392b" opacity=".55">
+    <rect x="232" y="232" width="5" height="7"/><rect x="246" y="258" width="5" height="7"/>
+    <rect x="472" y="200" width="4" height="6"/><rect x="486" y="236" width="4" height="6"/>
+    <rect x="820" y="230" width="5" height="7"/><rect x="1134" y="260" width="5" height="7"/>
+  </g>
+
+  <rect width="1280" height="400" fill="url(#fade)"/>
+  <rect width="1280" height="400" fill="url(#grain)"/>
+
+  <!-- tally marks: every zombie counted -->
+  <g stroke="#d9cfc4" stroke-width="7" stroke-linecap="round" opacity=".9">
+    <line x1="92" y1="86" x2="96" y2="150"/><line x1="112" y1="84" x2="114" y2="150"/>
+    <line x1="132" y1="86" x2="133" y2="150"/><line x1="152" y1="84" x2="150" y2="150"/>
+    <line x1="80" y1="140" x2="166" y2="96" stroke="#c0392b"/>
+  </g>
+  <g stroke="#d9cfc4" stroke-width="7" stroke-linecap="round" opacity=".55">
+    <line x1="196" y1="86" x2="199" y2="150"/><line x1="216" y1="84" x2="217" y2="150"/>
+    <line x1="236" y1="86" x2="235" y2="150"/>
+  </g>
+
+  <!-- title -->
+  <text x="88" y="268" font-family="Impact, 'Arial Black', 'Helvetica Neue', Arial, sans-serif" font-size="128" font-weight="900" letter-spacing="10" fill="#efe6dc">ATTRITION</text>
+  <rect x="92" y="290" width="440" height="4" fill="#c0392b"/>
+  <text x="92" y="330" font-family="'Helvetica Neue', Arial, sans-serif" font-size="26" letter-spacing="3" fill="#cdbfb1">EVERY ZOMBIE COUNTED. EVERY CRATE FINAL.</text>
+  <text x="92" y="364" font-family="'Helvetica Neue', Arial, sans-serif" font-size="18" letter-spacing="2" fill="#8f8178">A 7 DAYS TO DIE OVERHAUL</text>
+</svg>

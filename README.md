@@ -1,83 +1,170 @@
-# Attrition
+<p align="center">
+  <img src="assets/banner.svg" alt="Attrition: every zombie counted, every crate final" width="100%">
+</p>
 
-*Every zombie counted, every crate final.*
+<p align="center">
+  <img alt="7 Days to Die V2.x" src="https://img.shields.io/badge/7%20Days%20to%20Die-V2.x-8b1e14?style=for-the-badge">
+  <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-3a2a2c?style=for-the-badge">
+  <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c0392b?style=for-the-badge">
+  <img alt="Requires EAC off" src="https://img.shields.io/badge/EAC-off-555?style=for-the-badge">
+  <img alt="Harmony mod" src="https://img.shields.io/badge/Harmony-C%23%20%2B%20XML-2b4a6b?style=for-the-badge">
+</p>
 
-A 7 Days to Die (V1.x/V2.x) mod that gives the map a **fixed zombie population based on location** that **never respawns**.
+<p align="center"><b>The world isn't refilled. It's used up.</b><br>
+A fixed population that never respawns. Loot that is gone once taken. Skills you earn by doing.<br>
+Cities are death traps full of treasure; the countryside is quiet and poor.</p>
 
-| Place | Open-world zombies per 80×80 m area | Sleepers inside buildings |
+---
+
+## At a glance
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="assets/icons/population.svg" width="72"><br><b>No respawns</b><br><sub>Every area has a fixed population. Kill a zombie and it stays dead.</sub></td>
+<td align="center" width="33%"><img src="assets/icons/city.svg" width="72"><br><b>Population by place</b><br><sub>Packed cities, soldiers on military bases, stragglers in the woods.</sub></td>
+<td align="center" width="33%"><img src="assets/icons/bloodmoon.svg" width="72"><br><b>Finite hordes</b><br><sub>Blood moons, screamers and noise draw from who's left nearby.</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="assets/icons/crate.svg" width="72"><br><b>Every crate final</b><br><sub>Loot never respawns. The best loot is where the danger is.</sub></td>
+<td align="center"><img src="assets/icons/practice.svg" width="72"><br><b>Learn by doing</b><br><sub>No skill points. Perks, attributes and books grow from practice.</sub></td>
+<td align="center"><img src="assets/icons/blueprint.svg" width="72"><br><b>Magazines are blueprints</b><br><sub>Read to learn a recipe. Craft and fight to master it.</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="assets/icons/vitals.svg" width="72"><br><b>Earned vitals</b><br><sub>Health from Fortitude, stamina from Agility, not from player level.</sub></td>
+<td align="center"><img src="assets/icons/census.svg" width="72"><br><b>Census &amp; reclaiming</b><br><sub>See what's left. Clear a district to reclaim it for good.</sub></td>
+<td align="center"><img src="assets/icons/presets.svg" width="72"><br><b>Presets &amp; config</b><br><sub>Scavenger, Survivor or Last Stand, and every number is tunable.</sub></td>
+</tr>
+</table>
+
+---
+
+## <img src="assets/icons/city.svg" width="32" align="center"> The world
+
+Zombies populate the map once, based on **where** you are, and never come back.
+
+| Place | Outside, per 80 × 80 m area | Inside buildings |
 |---|---|---|
-| Downtown (city) | 16, downtown mix with ferals | ×2.0 |
-| Commercial / industrial | 7 | ×1.5 |
-| Residential | 4 | ×1.0 |
-| Rural / country town / farms | 2, ~1 in 3 slots empty | ×0.6 |
-| Military (army camps, base, bunkers, checkpoints, Red Mesa) | 10 soldiers/hazmat | ×1.5, generic groups → soldiers |
-| Wilderness | 1 straggler in ~35% of areas | ×0.5 |
+| **Downtown** | 16, a hard mix with ferals | ×2.0 |
+| **Commercial / industrial** | 7 | ×1.5 |
+| **Residential** | 4 | ×1.0 |
+| **Rural / farms / country towns** | 2 (about 1 in 3 slots empty) | ×0.6 |
+| **Military** (army camps, base, bunkers, checkpoints, Red Mesa) | 10 soldiers and hazmats | ×1.5, generic zombies swapped for soldiers |
+| **Wilderness** | 1 straggler in about 35% of areas | ×0.5 |
 
-Wasteland cities use the wasteland downtown mix, and each biome has its own stragglers (burnt, rancher, Chuck, mutated…).
+* Each area's count is saved with the world. **Kills are permanent.** Zombies that only despawn because you walked away are still there when you return.
+* Cleared buildings never restock (trader quests still reset their target).
+* Each biome has its own stragglers and its own city mix, and wasteland cities are the worst.
+* The alive cap is raised from 64 to 120 so cities can actually fill up.
 
-## How "no respawn" works
+## <img src="assets/icons/bloodmoon.svg" width="32" align="center"> Finite hordes
 
-* **Open world:** the engine keeps a count per 80 m area, saved with the world. Killing a zombie lowers it for good. A zombie that only despawns because you walked away comes back when you return, so survivors stay where they were. The respawn delay is set to 50,000 days, so an area never refills.
-* **Buildings:** once a sleeper volume is cleared it never refills, whatever the *Loot Respawn* setting is. Volumes already cleared in an existing save are switched over too.
-* **Wandering hordes** are off. Blood moons, screamers and trader-quest resets of their target POI are left as vanilla.
-* Normal wildlife still respawns. Zombie animals and vultures do not.
+Nothing in Attrition creates zombies out of thin air.
 
-## Loot balance
+* **Blood moons** are drawn from the remaining population within 250 m. Build next to a city and you face an enormous horde. Clear your region and the nights go quiet.
+* **Screamers** call zombies that already live nearby, never fresh spawns.
+* **Noise migrates zombies.** Gunfire, explosions and smells pull unspawned zombies from neighbouring areas into the noisy one. Cleared suburbs next to downtown slowly fill back up.
+* **Wandering hordes are off.** Blood moons themselves are unchanged otherwise (it's still a game option).
 
-Zombies are finite, so loot is too, and the reward sits where the danger is:
+## <img src="assets/icons/crate.svg" width="32" align="center"> Every crate final
 
-* **Loot never respawns.** World containers stay empty once looted, whatever *Loot Respawn Days* is set to. Player storage is untouched. Trader quests still reset their target POI with fresh loot, and traders, quest rewards and crafting stay renewable.
-* **Location-based loot stage.** Containers roll their loot when first opened. Opening one in a downtown or military POI adds a large loot-stage bonus (level × 0.5 + 20/25), and commercial/industrial adds a smaller one. High-tier loot exists early, but only in the places that are hard to survive.
-* **Patience pays.** +0.5 loot stage per in-game day (cap 40), so a city you leave alone gets richer.
-* **×2 XP per zombie kill** offsets the smaller population. Playtest it and tune it, since how close this lands to vanilla pace depends on how much you fight.
+* **Loot never respawns**, whatever *Loot Respawn Days* is set to. Your own storage is never touched.
+* **Risk equals reward.** Containers roll their loot the first time they're opened. In downtown and military buildings, loot stage gets a big bonus (level × 0.5 + 20/25); commercial gets a smaller one. High-tier loot exists from day one, but only where it's hard to survive.
+* **Patience pays.** +0.5 loot stage per in-game day (up to +40), so a city you leave alone gets richer.
+* **×2 XP per zombie kill** offsets the smaller population.
+* Traders, quests and crafting stay renewable.
 
-Everything is tunable in `settings.xml`.
+## <img src="assets/icons/practice.svg" width="32" align="center"> Learn by doing
 
-## Learn by doing
+Level-ups give **no skill points**. Everything is earned by doing related things.
 
-Perks, attributes, crafting skills and books are all earned by doing related things. Level-ups give no skill points.
+* **Weapons and tools teach themselves.** Pistol kills train *Gunslinger*, mining trains *Miner 69'er* and *Mother Lode*, and so on. This comes from the items' own tags, so modded items tagged like vanilla work automatically.
+* **Everything else is a rule**: selling → Better Barter, looting → Lucky Looter, cooking → Master Chef, sneak kills → Hidden Strike, sprinting → Cardio, jumping → Parkour, getting hit → Pain Tolerance and your armor's perk, lockpicking, healing, driving, carrying a full pack, planting… Every vanilla perk has a route.
+* **No attribute gates on perks.** You get good at what you do.
+* **Books** arrive with experience: every 25k XP in a series' perks gives you the next volume, and the series bonus still applies. Books you find still work.
 
-### Magazines are blueprints
+### Attributes follow your activity
 
-* Reading a crafting magazine teaches the **next blueprint** of that skill, in vanilla order (stone/pipe → iron → steel → …). It no longer raises the skill level. The tooltip names what you learned.
-* **Crafting skill level comes from crafting and fighting.** Crafting an item trains its skill (less for each repeat of the same recipe), and fighting or working with it trains it too: pistol kills train Handguns, mining trains Harvesting Tools. The level still sets crafting **quality** as in vanilla, so a new blueprint crafts at low quality until you practise.
-* Tier-1 blueprints (stone tools, pipe weapons, primitive armor) are known from the start.
-* Blueprint groups follow vanilla's unlocks: 138 blueprints across 24 skills. Armor is split into its four tiers, so one magazine doesn't teach every armor set.
-* Traders sell every skill magazine, so blueprints stay obtainable even though world loot doesn't respawn. A magazine shows as *known* only once you know all of that skill's blueprints.
-* **Existing saves:** the first time a player loads in, every recipe the old level system had already unlocked becomes a known blueprint.
+| Attribute | Grows from | Gives (level 1 → 10) |
+|---|---|---|
+| **Strength** | mining, chopping, clubs and sledgehammers, carrying a full pack | heavy-melee damage, mining speed, harvest yield, carry capacity |
+| **Perception** | any firearm or bow, looting, salvaging | headshot damage and dismemberment with all guns and bows, loot stage, scavenging speed |
+| **Fortitude** | taking hits, fists, long runs | **+90 max health**, natural healing |
+| **Agility** | sprinting, jumping, sneaking, knives and spears | **+90 max stamina**, stamina regen, run speed, quieter movement |
+| **Intellect** | crafting, trading, quests, repairing, electrics and robotics | crafting speed, better trader prices, quest rewards |
 
-### Perks, attributes, books
+Vanilla's +1 health and stamina per player level is removed; these replace it.
 
-* **Weapons and tools teach themselves.** Every item's own tags route XP: pistol kills train *Gunslinger*, mining trains *Miner 69'er* and *Mother Lode*. A new item works automatically if it is tagged like vanilla.
-* **Everything else** is in `skills.xml` rules: selling → Better Barter, looting → Lucky Looter, cooking → Master Chef, sneaking kills → Hidden Strike, sprinting → Cardio, jumping → Parkour, getting hit → Pain Tolerance and your worn armor's perk, lockpicking, healing, driving, carrying a full pack, planting and more. Every vanilla perk and crafting skill has at least one route.
-* **Attributes** grow from all XP of their perks. Perk ranks still need vanilla attribute levels, so a specialist banks XP until the attribute catches up. Mastery perks take a share of attribute XP.
-* **Books:** every 25k XP in a series' perks grants the next unread volume. Reading all volumes still gives the Complete bonus. Found books still work.
-* Rough pace with a pistol (about 1000 skill XP per zombie kill, ignoring attribute gates): Gunslinger 1/3/5 after about 4/46/216 kills, a Pistol Pete volume every 25 kills, Handgun crafting 100 after about 480 kills alone (fewer if you also craft). Tune `PerkCost`, `CraftingCost`, `CraftingSkillXP`, `Scale` and `every`.
-* Console: `atskills` (or `atskills all`) lists banked XP, perks waiting on an attribute, and known and next blueprints per skill.
+## <img src="assets/icons/blueprint.svg" width="32" align="center"> Magazines are blueprints
 
-## Files
+* **Reading a magazine teaches the next blueprint** of that skill, in vanilla order (stone/pipe → iron → steel → …). It doesn't raise the skill.
+* **Crafting and fighting raise the skill**, which sets crafting **quality**. A fresh Desert Vulture blueprint crafts at low quality until you've practised.
+* Starter blueprints (stone tools, pipe weapons, primitive armor) are known from the start. 138 blueprints span 24 skills, and armor is split by tier.
+* **Blueprint copies:** craft one from paper and glue. It holds your most advanced blueprint of that skill, and whoever reads it learns exactly that one. Great for co-op and trading.
+* Magazines and copies that would teach you nothing **can't be read and aren't used up**, so you can sell them. Traders stock every magazine.
+* The skill window shows which blueprints you know and what quality your level gives.
 
-* `Config/spawning.xml`: open-world counts per district. Edit `maxcount` to tune.
-* `Config/entitygroups.xml`: military, rural and straggler mixes. Raise `none` to make a place emptier.
-* `skills.xml`: learn-by-doing costs, blueprint and crafting-XP settings, rules, activities, masteries and book series.
-* `settings.xml`: sleeper multipliers, loot settings (respawn, loot-stage bonuses, kill XP), the military POI list, the alive cap (`MaxAliveZombies`, default 120 vs vanilla 64), and toggles. Restart the game after editing.
-* `Attrition.dll` + `Source/`: Harmony patches. It adds the `military` area tag, sleeper scaling and the soldier swap, no sleeper respawn, no wandering hordes, no loot respawn, the loot-stage bonus and kill XP.
+## <img src="assets/icons/census.svg" width="32" align="center"> Census and reclaiming
+
+* `atcensus [radius]` lists zombies left around you by district, with the nearest areas.
+* Clearing every zombie in a building puts a **Cleared** marker on your map.
+* Clearing a district's streets and all its buildings **reclaims** it: you get a one-time XP reward, a map marker, and a **permanent loot-stage bonus** there.
+
+## <img src="assets/icons/presets.svg" width="32" align="center"> Difficulty presets
+
+| Preset | Zombies | Learning | Loot bonuses | Kill XP |
+|---|---|---|---|---|
+| **Scavenger** | 60% | ×1.5 | ×1.25 | ×1.25 |
+| **Survivor** *(default)* | 100% | ×1 | ×1 | ×1 |
+| **Last Stand** | 150% | ×0.75 | ×0.8 | ×0.75 |
+| **Custom** | your numbers | | | |
+
+Set it in `settings.xml` with `<Preset value="LastStand"/>`. Every individual number is also in the config files.
+
+---
 
 ## Install
 
-Copy (or symlink) this folder into `7 Days To Die/Mods/` and launch **with EAC off**, because the mod includes a DLL. On a dedicated server, install it on the server **and on every client**. Skill progression runs on each player's own game, as vanilla progression does.
+1. Download or clone this repository into your game's `Mods` folder, so you end up with `7 Days To Die/Mods/Attrition/ModInfo.xml`.
+   ```
+   cd "7 Days To Die/Mods" && git clone https://github.com/stevencnix/Attrition.git
+   ```
+2. Launch **with EAC off**, because the mod includes a DLL (`Attrition.dll`).
+3. Start a **new game** for the intended experience.
 
-Start a **new game** for the intended experience. Existing saves work, but areas you already visited keep vanilla state until their old timers run out.
+**Multiplayer:** install it on the server **and every client**. Skill progression runs on each player's own game, as vanilla progression does.
 
-## Build
+**Existing saves** work. Recipes you'd already unlocked become known blueprints, and areas you've visited keep their state until old timers run out.
+
+## Configuration
+
+| File | What's in it |
+|---|---|
+| `settings.xml` | preset, finite hordes and migration, census and reclaiming, sleeper multipliers, military POI list, loot rules, kill XP, alive cap, debug log |
+| `skills.xml` | learn-by-doing costs, attribute map, blueprint and crafting XP, rules, activities, masteries, book series |
+| `Config/spawning.xml` | outdoor zombie counts per district (`maxcount`) |
+| `Config/entitygroups.xml` | military, rural and straggler mixes (raise `none` to make a place emptier) |
+| `Config/progression.xml` | attribute bonuses, perk gates removed |
+| `Config/Localization.csv` | every message, item name and attribute description (translations welcome) |
+
+Out-of-range values are flagged in the game log at startup.
+
+### Console commands
+
+| Command | Shows |
+|---|---|
+| `atskills` / `atskills all` | XP banked toward each perk, attribute and crafting skill; known and next blueprints |
+| `atcensus [radius]` | zombies left nearby by district, reclaimed districts |
+
+## Build from source
 
 ```
-dotnet build Source -c Release            # writes Attrition.dll to the mod root
+dotnet build Source -c Release                                  # writes Attrition.dll to the mod root
 dotnet build Source -c Release -p:GamePath="/path/to/7 Days To Die"
 ```
+It references the game's `Assembly-CSharp.dll` and the bundled `0_TFP_Harmony`.
 
-## Notes
+## Status
 
-* Sandbox "Enemy Spawn/Respawn count" overrides still apply on top of these counts. Leave them at default.
-* Higher `MaxAliveZombies` and denser cities cost FPS/CPU. If a city feels thin, the alive cap is usually the limit.
-* Turn on `<Debug value="true"/>` to log zone and multiplier decisions to the game log.
+**Alpha.** Everything compiles, and the XML patches are checked against vanilla data, but the mod has not had a full playtest yet. The pacing numbers (XP costs, counts, bonuses) are first estimates. Bug reports and balance feedback are very welcome in [Issues](https://github.com/stevencnix/Attrition/issues).
+
+<p align="center"><sub>Attrition is a fan-made mod and is not affiliated with The Fun Pimps.</sub></p>
