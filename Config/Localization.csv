@@ -1,0 +1,50 @@
+Key,File,Type,UsedInMainMenu,NoTranslate,english
+attAgilityDesc,progression,Attribute,,,"Grows by sprinting, jumping, sneaking and using knives and spears. Raises maximum stamina, stamina regeneration and run speed, and makes you quieter."
+attFortitudeDesc,progression,Attribute,,,"Grows by taking hits, fighting with your fists and covering long distances. Raises maximum health and natural healing."
+attIntellectDesc,progression,Attribute,,,"Grows by crafting, trading, questing, repairing and working with electrics and robotics. Raises crafting speed, trader prices in your favour and quest rewards."
+attPerceptionDesc,progression,Attribute,,,"Grows by using any firearm or bow, looting and salvaging. Raises headshot damage and dismemberment with all guns and bows, loot stage and scavenging speed."
+attStrengthDesc,progression,Attribute,,,"Grows by mining, chopping, swinging clubs and sledgehammers, and carrying a full pack. Raises heavy-melee damage, mining speed, harvest yield and carry capacity."
+attritionAllBlueprintsKnown,ui,Text,,,You already know every {0} blueprint.
+attritionBlueprintCopyDesc,items,Item,,,"A hand-copied blueprint. Reading it teaches the exact plans written in it. It's blank until crafted, and you can't learn from a copy of something you already know."
+attritionBlueprintLearned,ui,Text,,,Blueprint learned ({0}): {1}
+attritionBookLearned,ui,Text,,,Learned by experience: {0}.
+attritionCopyBlank,ui,Text,,,This copy is blank.
+attritionCopyKnown,ui,Text,,,You already know this blueprint: {0}
+attritionCopy_craftingArmor,items,Item,,,Blueprint Copy: Armor
+attritionCopy_craftingBackpack,items,Item,,,Blueprint Copy: Backpacks
+attritionCopy_craftingBlades,items,Item,,,Blueprint Copy: Blades
+attritionCopy_craftingBows,items,Item,,,Blueprint Copy: Bows
+attritionCopy_craftingClubs,items,Item,,,Blueprint Copy: Clubs
+attritionCopy_craftingElectrician,items,Item,,,Blueprint Copy: Electrician
+attritionCopy_craftingExplosives,items,Item,,,Blueprint Copy: Explosives
+attritionCopy_craftingFood,items,Item,,,Blueprint Copy: Food
+attritionCopy_craftingHandguns,items,Item,,,Blueprint Copy: Handguns
+attritionCopy_craftingHarvestingTools,items,Item,,,Blueprint Copy: Harvesting Tools
+attritionCopy_craftingKnuckles,items,Item,,,Blueprint Copy: Knuckles
+attritionCopy_craftingMachineGuns,items,Item,,,Blueprint Copy: Machine Guns
+attritionCopy_craftingMedical,items,Item,,,Blueprint Copy: Medical
+attritionCopy_craftingRepairTools,items,Item,,,Blueprint Copy: Repair Tools
+attritionCopy_craftingRifles,items,Item,,,Blueprint Copy: Rifles
+attritionCopy_craftingRobotics,items,Item,,,Blueprint Copy: Robotics
+attritionCopy_craftingSalvageTools,items,Item,,,Blueprint Copy: Salvage Tools
+attritionCopy_craftingSeeds,items,Item,,,Blueprint Copy: Seeds
+attritionCopy_craftingShotguns,items,Item,,,Blueprint Copy: Shotguns
+attritionCopy_craftingSledgehammers,items,Item,,,Blueprint Copy: Sledgehammers
+attritionCopy_craftingSpears,items,Item,,,Blueprint Copy: Spears
+attritionCopy_craftingTraps,items,Item,,,Blueprint Copy: Traps
+attritionCopy_craftingVehicles,items,Item,,,Blueprint Copy: Vehicles
+attritionCopy_craftingWorkstations,items,Item,,,Blueprint Copy: Workstations
+attritionHordeThin,ui,Text,,,The night is quiet. Nothing is left nearby to answer the blood moon.
+attritionImproved,ui,Text,,,{0} improved to {1} by practice
+attritionMagazineKnown,ui,Text,,,You already know every {0} blueprint. Sell or trade this one.
+attritionMarkerCleared,ui,Text,,,Cleared: {0}
+attritionMarkerReclaimed,ui,Text,,,Reclaimed
+attritionReclaimed,ui,Text,,,District reclaimed: {0}. Loot here is better for you now.
+attritionSeriesComplete,ui,Text,,,Series complete!
+attritionStreetsClear,ui,Text,,,{0}: the streets are clear. The buildings are not.
+attritionZoneCommercial,ui,Text,,,Commercial / industrial
+attritionZoneDowntown,ui,Text,,,Downtown
+attritionZoneMilitary,ui,Text,,,Military site
+attritionZoneResidential,ui,Text,,,Residential
+attritionZoneRural,ui,Text,,,Rural
+attritionZoneWilderness,ui,Text,,,Wilderness

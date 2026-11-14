@@ -285,7 +285,7 @@ namespace Attrition
 
             if (SkillConfig.Notify)
             {
-                GameManager.ShowTooltip(p, $"{DisplayName(pc)} improved to {pv.Level} by practice", _showImmediately: false);
+                GameManager.ShowTooltip(p, Loc.Format("attritionImproved", "{0} improved to {1} by practice", DisplayName(pc), pv.Level), _showImmediately: false);
             }
             if (Settings.Debug) Log.Out($"[Attrition] {pc.Name} {oldLevel} -> {pv.Level}");
         }
@@ -343,8 +343,8 @@ namespace Attrition
             if (SkillConfig.Notify)
             {
                 string name = bookItemName != null && bookItemName.TryGetValue(granted, out string n) ? n : granted;
-                string extra = allRead && complete != null ? " Series complete!" : "";
-                GameManager.ShowTooltip(p, $"Learned by experience: {name}.{extra}", _showImmediately: false);
+                string extra = allRead && complete != null ? " " + Loc.Get("attritionSeriesComplete", "Series complete!") : "";
+                GameManager.ShowTooltip(p, Loc.Format("attritionBookLearned", "Learned by experience: {0}.", name) + extra, _showImmediately: false);
             }
             if (Settings.Debug) Log.Out($"[Attrition] Book granted {granted} ({group})");
             return true;

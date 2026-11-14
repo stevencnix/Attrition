@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: blueprint copies. Generated: one per crafting skill.
+     Crafted by hand from paper and glue once you know a blueprint beyond the starter tier.
+     The copy holds your most advanced blueprint of that skill; whoever reads it learns exactly that one. -->
+<configs>
+	<append xpath="/items">
+		<item name="attritionBlueprintCopyMaster">
+			<property name="Extends" value="masterSkillMagazine"/>
+			<property name="CreativeMode" value="None"/>
+			<property name="Stacknumber" value="1"/>
+			<property name="EconomicValue" value="60"/>
+			<property name="Tags" value="attritionBlueprintCopy"/>
+			<property name="DescriptionKey" value="attritionBlueprintCopyDesc"/>
+		</item>
+		<item name="attritionCopy_craftingHarvestingTools">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookToolsDigest"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingRepairTools">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookHandyLand"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingSalvageTools">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookScrapping4Fun"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingKnuckles">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookFuriousFists"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingBlades">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookKnifeGuy"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingClubs">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookBigHitters"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingSledgehammers">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookGetHammered"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingSpears">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookSharpSticks"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingBows">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookBowHunters"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingHandguns">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookHandgunMagazine"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingShotguns">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookShotgunWeekly"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingRifles">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookRifleWorld"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingMachineGuns">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookTacticalWarfare"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingExplosives">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookExplosiveMagazine"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingRobotics">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookTechPlanet"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingArmor">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookArmoredUp"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingBackpack">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookPackRat"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingMedical">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookMedicalJournal"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingFood">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookHomeCookingWeekly"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingSeeds">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookSouthernFarming"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingElectrician">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookWiring101"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingTraps">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookElectricalTraps"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingWorkstations">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookForgeAhead"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+		<item name="attritionCopy_craftingVehicles">
+			<property name="Extends" value="attritionBlueprintCopyMaster"/>
+			<property name="CustomIcon" value="bookVehicleAdventures"/>
+			<property name="CustomIconTint" value="190,215,255"/>
+		</item>
+	</append>
+</configs>

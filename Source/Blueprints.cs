@@ -143,9 +143,44 @@ namespace Attrition
                     if (b.Level <= 1 || (migrate && b.Level <= level)) Learn(p, b);
             }
             if (migrate) p.Buffs.SetCustomVar("_lh_bpmigrated", 1f, _netSync: false);
+            foreach (string skill in bySkill.Keys) BlueprintCopies.UpdateCopyRecipe(p, skill);
         }
 
         public static bool Knows(EntityPlayer p, Blueprint b) => b.Recipes.All(r => p.GetCVar(r) > 0f);
+
+        public static Blueprint Get(string skill, int index) =>
+            bySkill.TryGetValue(skill, out var list) && index >= 0 && index < list.Count ? list[index] : null;
+
+        /// <summary>Index of the player's most advanced known non-starter blueprint, or -1.</summary>
+        public static int BestCopyable(EntityPlayer p, string skill)
+        {
+            if (!bySkill.TryGetValue(skill, out var list)) return -1;
+            for (int i = list.Count - 1; i >= 0; i--)
+                if (list[i].Level > 1 && Knows(p, list[i])) return i;
+            return -1;
+        }
+
+        public static void LearnSpecific(EntityPlayerLocal p, string skill, Blueprint b)
+        {
+            Learn(p, b);
+            BlueprintCopies.UpdateCopyRecipe(p, skill);
+        }
+
+        /// <summary>Is the skill-window entry's item covered by a known blueprint?</summary>
+        public static bool EntryKnown(EntityPlayer p, ProgressionClass.DisplayData dd)
+        {
+            var names = new HashSet<string>();
+            AddNames(names, dd.ItemName);
+            if (dd.UnlockDataList != null)
+                foreach (var ud in dd.UnlockDataList)
+                {
+                    AddNames(names, ud.ItemName);
+                    if (ud.RecipeList != null) foreach (string r in ud.RecipeList) AddNames(names, r);
+                }
+            foreach (string n in names)
+                if (p.GetCVar(n) > 0f) return true;
+            return false;
+        }
 
         public static bool KnowsAll(EntityPlayer p, string skill) =>
             bySkill.TryGetValue(skill, out var list) && list.All(b => Knows(p, b));
@@ -158,6 +193,7 @@ namespace Attrition
             {
                 if (Knows(p, b)) continue;
                 Learn(p, b);
+                BlueprintCopies.UpdateCopyRecipe(p, skill);
                 return b;
             }
             return null;
@@ -225,11 +261,171 @@ namespace Attrition
                 Blueprints.Blueprint b = Blueprints.LearnNext(p, pc.Name);
                 string skill = SkillEngine.DisplayName(pc);
                 GameManager.ShowTooltip(p, b != null
-                    ? $"Blueprint learned ({skill}): {Blueprints.Describe(b)}"
-                    : $"You already know every {skill} blueprint.");
+                    ? Loc.Format("attritionBlueprintLearned", "Blueprint learned ({0}): {1}", skill, Blueprints.Describe(b))
+                    : Loc.Format("attritionAllBlueprintsKnown", "You already know every {0} blueprint.", skill));
                 p.bPlayerStatsChanged = true;
             }
             return false;
+        }
+    }
+}
+
+namespace Attrition
+{
+    /// <summary>
+    /// Blueprint copies and read rules.
+    /// * attritionCopy_[skill]: crafted from paper and glue. When made, it records the crafter's most
+    ///   advanced blueprint of that skill (item metadata). Reading it teaches exactly that blueprint.
+    /// * The copy recipe unlocks (recipe cvar) once you know a blueprint beyond the starter tier.
+    /// * Reading is blocked, and the item kept, when it would teach you nothing: a magazine whose
+    ///   blueprints you all know, or a copy you already know. So spares can be sold or traded.
+    /// </summary>
+    public static class BlueprintCopies
+    {
+        public const string Prefix = "attritionCopy_";
+        private const string MetaSkill = "atSkill";
+        private const string MetaIndex = "atBlueprint";
+
+        public static string SkillOf(ItemClass ic) =>
+            ic != null && ic.Name.StartsWith(Prefix, System.StringComparison.Ordinal) ? ic.Name.Substring(Prefix.Length) : null;
+
+        /// <summary>Called whenever a player learns blueprints: unlock the copy recipe if there is something to copy.</summary>
+        public static void UpdateCopyRecipe(EntityPlayerLocal p, string skill)
+        {
+            if (Blueprints.BestCopyable(p, skill) >= 0 && p.GetCVar(Prefix + skill) <= 0f)
+                p.Buffs.SetCustomVar(Prefix + skill, 1f);
+        }
+
+        /// <summary>Stamp a freshly crafted copy with the crafter's best blueprint.</summary>
+        public static void Stamp(EntityPlayerLocal crafter, ItemValue iv)
+        {
+            string skill = SkillOf(iv?.ItemClass);
+            if (skill == null || crafter == null) return;
+            int idx = Blueprints.BestCopyable(crafter, skill);
+            if (idx < 0) return;
+            iv.SetMetadata(MetaSkill, skill);
+            iv.SetMetadata(MetaIndex, idx);
+        }
+
+        public static Blueprints.Blueprint Read(ItemValue iv, out string skill)
+        {
+            skill = null;
+            if (iv == null || !iv.TryGetMetadata(MetaSkill, out string s) || !iv.TryGetMetadata(MetaIndex, out int idx)) return null;
+            skill = s;
+            return Blueprints.Get(s, idx);
+        }
+
+        /// <summary>Why reading this item would be pointless, or null if it should be read.</summary>
+        public static string BlockReason(EntityPlayerLocal p, ItemValue iv)
+        {
+            if (!Blueprints.Active || p == null || iv == null || iv.IsEmpty()) return null;
+            ItemClass ic = iv.ItemClass;
+
+            if (SkillOf(ic) != null)
+            {
+                Blueprints.Blueprint b = Read(iv, out _);
+                if (b == null) return Loc.Get("attritionCopyBlank", "This copy is blank.");
+                if (Blueprints.Knows(p, b)) return Loc.Format("attritionCopyKnown", "You already know this blueprint: {0}", Blueprints.Describe(b));
+                return null;
+            }
+
+            if (!string.IsNullOrEmpty(ic?.Unlocks) && Progression.ProgressionClasses != null &&
+                Progression.ProgressionClasses.TryGetValue(ic.Unlocks, out ProgressionClass pc) && pc.IsCrafting &&
+                Blueprints.KnowsAll(p, pc.Name))
+            {
+                return Loc.Format("attritionMagazineKnown", "You already know every {0} blueprint. Sell or trade this one.", SkillEngine.DisplayName(pc));
+            }
+            return null;
+        }
+
+        /// <summary>Teach the copy's blueprint (reading succeeded).</summary>
+        public static void Teach(EntityPlayerLocal p, ItemValue iv)
+        {
+            Blueprints.Blueprint b = Read(iv, out string skill);
+            if (b == null || Blueprints.Knows(p, b)) return;
+            Blueprints.LearnSpecific(p, skill, b);
+            GameManager.ShowTooltip(p, Loc.Format("attritionBlueprintLearned", "Blueprint learned ({0}): {1}",
+                SkillEngine.DisplayName(Progression.ProgressionClasses[skill]), Blueprints.Describe(b)));
+        }
+    }
+
+    // ---- read blocking and copy teaching (all on ItemActionEat, which magazines and copies use) ----
+
+    [HarmonyPatch(typeof(ItemActionEat), nameof(ItemActionEat.ExecuteAction))]
+    public static class Hook_ReadHeld
+    {
+        public static bool Prefix(ItemActionData _actionData, bool _bReleased)
+        {
+            if (!(_actionData?.invData?.holdingEntity is EntityPlayerLocal p)) return true;
+            string why = BlueprintCopies.BlockReason(p, _actionData.invData.itemValue);
+            if (why == null) return true;
+            if (_bReleased) GameManager.ShowTooltip(p, why);
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(ItemActionEat), nameof(ItemActionEat.consume))]
+    public static class Hook_ReadHeldDone
+    {
+        public static void Prefix(ItemActionData _actionData)
+        {
+            if (_actionData is ItemActionEat.MyInventoryData d && d.bEatingStarted &&
+                _actionData.invData.holdingEntity is EntityPlayerLocal p)
+                BlueprintCopies.Teach(p, _actionData.invData.itemStack.itemValue);
+        }
+    }
+
+    [HarmonyPatch(typeof(ItemActionEat), nameof(ItemActionEat.ExecuteInstantAction))]
+    public static class Hook_ReadInstant
+    {
+        public static bool Prefix(EntityAlive ent, ItemStack stack, ref bool __result)
+        {
+            if (!(ent is EntityPlayerLocal p) || stack == null) return true;
+            string why = BlueprintCopies.BlockReason(p, stack.itemValue);
+            if (why != null)
+            {
+                GameManager.ShowTooltip(p, why);
+                __result = false;
+                return false;
+            }
+            BlueprintCopies.Teach(p, stack.itemValue);
+            return true;
+        }
+    }
+
+    /// <summary>Stamp copies as they are crafted (the same ItemValue goes into the output stack).</summary>
+    [HarmonyPatch(typeof(XUiC_RecipeStack), nameof(XUiC_RecipeStack.giveExp))]
+    public static class Hook_StampCopy
+    {
+        public static void Prefix(XUiC_RecipeStack __instance, ItemValue _iv) =>
+            BlueprintCopies.Stamp(__instance.xui?.playerUI?.entityPlayer, _iv);
+    }
+
+    /// <summary>Skill window: lock state follows known blueprints; quality still follows the skill level.</summary>
+    [HarmonyPatch(typeof(XUiC_SkillCraftingInfoEntry), nameof(XUiC_SkillCraftingInfoEntry.GetBindingValueInternal))]
+    public static class Hook_SkillWindow
+    {
+        public static void Postfix(XUiC_SkillCraftingInfoEntry __instance, ref string _value, string _bindingName)
+        {
+            if (!Blueprints.Active || __instance.data == null) return;
+            EntityPlayerLocal p = __instance.xui?.playerUI?.entityPlayer;
+            if (p == null) return;
+            bool known = Blueprints.EntryKnown(p, __instance.data);
+            switch (_bindingName)
+            {
+                case "showlock": _value = (!known).ToString(); break;
+                case "iconatlas": _value = known ? "ItemIconAtlas" : "ItemIconAtlasGreyscale"; break;
+                case "color_bg": _value = known ? __instance.color_bg_available : __instance.color_bg_locked; break;
+                case "color_fg": _value = known ? __instance.color_lbl_available : __instance.color_lbl_locked; break;
+                case "showquality": _value = (known && __instance.data.HasQuality).ToString(); break;
+                case "currentqualitytext":
+                    if (known)
+                    {
+                        int q = __instance.data.GetQualityLevel(p.Progression.GetProgressionValue(__instance.data.Owner.Name).Level);
+                        _value = System.Math.Max(1, q).ToString();
+                    }
+                    break;
+            }
         }
     }
 }

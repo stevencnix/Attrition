@@ -168,6 +168,10 @@ namespace Attrition
                     }
                 }
 
+                Scale *= Settings.PresetSkillScale;
+                if (Scale <= 0f) Log.Warning("[Attrition] skills.xml: Scale is 0, nothing can be learned.");
+                if (PerkCost.Any(c => c <= 0) || AttributeCost.Any(c => c <= 0)) Log.Warning("[Attrition] skills.xml: costs must be above 0.");
+                if (CraftMinFactor <= 0f) Log.Warning("[Attrition] skills.xml: minFactor 0 lets repeated crafting give nothing.");
                 Log.Out($"[Attrition] Skills: enabled={Enabled}, skillPointsFromLevels={SkillPointsFromLevels}, " +
                         $"{Rules.Count} rules, {Activities.Count} activities, {Books.Count} book series");
             }

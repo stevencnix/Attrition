@@ -3,6 +3,14 @@
      Open-world zombie counts per area are in Config/spawning.xml. -->
 <Attrition>
 
+	<!-- Difficulty preset, applied on top of the values below and in skills.xml:
+	       Scavenger  : 60% zombies, learn 1.5x faster, loot bonuses x1.25, kill XP x1.25
+	       Survivor   : everything exactly as configured (default)
+	       LastStand  : 150% zombies, learn 0.75x, loot bonuses x0.8, kill XP x0.75
+	       Custom     : nothing changed
+	     density="..." overrides the preset's zombie density (affects areas not yet visited). -->
+	<Preset value="Survivor" />
+
 	<!-- Zombies placed inside buildings (sleepers) never come back after a building is cleared,
 	     whatever the Loot Respawn setting is. Trader quests still reset their target building, because
 	     that is how those quests work. -->

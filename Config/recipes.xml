@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: blueprint copy recipes (generated). "learnable": unlocked per player once a copyable blueprint is known. -->
+<configs>
+	<append xpath="/recipes">
+		<recipe name="attritionCopy_craftingHarvestingTools" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingRepairTools" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingSalvageTools" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingKnuckles" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingBlades" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingClubs" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingSledgehammers" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingSpears" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingBows" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingHandguns" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingShotguns" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingRifles" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingMachineGuns" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingExplosives" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingRobotics" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingArmor" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingBackpack" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingMedical" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingFood" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingSeeds" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingElectrician" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingTraps" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingWorkstations" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+		<recipe name="attritionCopy_craftingVehicles" count="1" craft_time="30" tags="learnable">
+			<ingredient name="resourcePaper" count="20"/>
+			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+	</append>
+</configs>

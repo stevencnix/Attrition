@@ -29,6 +29,8 @@ namespace Attrition
         // Difficulty preset
         public static string Preset = "Survivor";
         public static float DensityMultiplier = 1f;
+        public static float PresetSkillScale = 1f;   // applied to skills.xml Scale
+        public static float PresetLootScale = 1f;    // applied to location loot-stage bonuses
 
         public static float MulMilitary = 1.5f;
         public static float MulDowntown = 2.0f;
@@ -147,6 +149,9 @@ namespace Attrition
                     ReclaimedLootBonus = Float(cen, "reclaimedLootBonus", ReclaimedLootBonus);
                 }
 
+                Preset = (string)root.Element("Preset")?.Attribute("value") ?? Preset;
+                DensityMultiplier = root.Element("Preset")?.Attribute("density") != null ? Float(root.Element("Preset"), "density", 1f) : -1f;
+
                 NeverRespawnLoot = Bool(root, "NeverRespawnLoot", NeverRespawnLoot);
                 ZombieKillXPMultiplier = FloatValue(root, "ZombieKillXPMultiplier", ZombieKillXPMultiplier);
 
@@ -166,6 +171,9 @@ namespace Attrition
                 Log.Out($"[Attrition] Loot: NeverRespawnLoot={NeverRespawnLoot}, ZombieKillXP x{ZombieKillXPMultiplier}, " +
                         $"lootstage +{LootStagePerDay}/day (cap {LootStageDayCap}), downtown {LootDowntown.Mod}/{LootDowntown.Bonus}, " +
                         $"military {LootMilitary.Mod}/{LootMilitary.Bonus}");
+                ApplyPreset();
+                Validate();
+                Log.Out($"[Attrition] Preset {Preset}: density x{DensityMultiplier}, skills x{PresetSkillScale}, loot bonus x{PresetLootScale}, kill XP x{ZombieKillXPMultiplier}");
                 Log.Out($"[Attrition] Settings loaded: NeverRespawnSleepers={NeverRespawnSleepers}, " +
                         $"DisableWanderingHordes={DisableWanderingHordes}, MaxAliveZombies={MaxAliveZombies}, " +
                         $"multipliers mil={MulMilitary} dt={MulDowntown} com={MulCommercial} res={MulResidential} " +
@@ -175,6 +183,48 @@ namespace Attrition
             {
                 Log.Error("[Attrition] Failed to read settings.xml, using defaults: " + e.Message);
             }
+        }
+
+        /// <summary>
+        /// Difficulty presets. Scavenger: fewer zombies, faster learning, richer loot.
+        /// Survivor: as configured. Last Stand: more zombies, slower learning, poorer loot.
+        /// Custom: nothing changed. A "density" attribute on Preset overrides the preset's density.
+        /// </summary>
+        private static void ApplyPreset()
+        {
+            float density, skills, loot, killXP;
+            switch ((Preset ?? "").Trim().ToLowerInvariant())
+            {
+                case "scavenger": density = 0.6f; skills = 1.5f; loot = 1.25f; killXP = 1.25f; break;
+                case "laststand":
+                case "last stand": density = 1.5f; skills = 0.75f; loot = 0.8f; killXP = 0.75f; break;
+                case "custom": density = 1f; skills = 1f; loot = 1f; killXP = 1f; break;
+                default: Preset = "Survivor"; density = 1f; skills = 1f; loot = 1f; killXP = 1f; break;
+            }
+            if (DensityMultiplier < 0f) DensityMultiplier = density;
+            PresetSkillScale = skills;
+            PresetLootScale = loot;
+            ZombieKillXPMultiplier *= killXP;
+            LootMilitary = Scale(LootMilitary, loot); LootDowntown = Scale(LootDowntown, loot);
+            LootCommercial = Scale(LootCommercial, loot); LootResidential = Scale(LootResidential, loot);
+            LootRural = Scale(LootRural, loot); LootWilderness = Scale(LootWilderness, loot);
+        }
+
+        private static LootZone Scale(LootZone z, float f) => new LootZone(z.Mod * f, z.Bonus * f);
+
+        /// <summary>Warn about values that will misbehave.</summary>
+        private static void Validate()
+        {
+            void Warn(string m) => Log.Warning("[Attrition] settings.xml: " + m);
+            if (MaxAliveZombies > 300) Warn($"MaxAliveZombies {MaxAliveZombies} is very high and will cost a lot of CPU.");
+            if (MaxAliveZombies > 0 && MaxAliveZombies < 40) Warn($"MaxAliveZombies {MaxAliveZombies} is low; cities will look empty.");
+            if (DensityMultiplier > 3f) Warn($"density x{DensityMultiplier}: areas are capped at 255 zombies per spawn line.");
+            if (BloodMoonDrawRadius < 80f) Warn("bloodMoonRadius under 80 m: blood moons will draw from a single area.");
+            if (ScreamerDrawRadius < 80f) Warn("screamerRadius under 80 m: screamers will rarely find anyone to call.");
+            if (MigrationRadius < 80f) Warn("migrationRadius under 80 m: noise can only pull from the same area.");
+            if (ZombieKillXPMultiplier <= 0f) Warn("ZombieKillXPMultiplier is 0: zombie kills give no XP and train no skills.");
+            if (MulDowntown < MulRural) Warn("downtown sleeper multiplier is below rural: cities will be emptier than farms.");
+            if (Settings.LootStagePerDay > 5f) Warn($"LootStage perDay {LootStagePerDay} reaches top-tier loot within days.");
         }
 
         private static bool AttrBool(XElement el, string attr, bool def) =>
@@ -189,7 +239,7 @@ namespace Attrition
             int.TryParse(Value(root, name), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) ? v : def;
 
         private static float Float(XElement el, string attr, float def) =>
-            float.TryParse((string)el.Attribute(attr), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? Math.Max(0f, v) : def;
+            el != null && float.TryParse((string)el.Attribute(attr), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? Math.Max(0f, v) : def;
 
         private static float FloatValue(XElement root, string name, float def) =>
             float.TryParse(Value(root, name), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? Math.Max(0f, v) : def;
