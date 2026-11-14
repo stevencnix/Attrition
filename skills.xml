@@ -22,9 +22,11 @@
       - the item's UnlockedBy skill      -> that crafting skill x fightScale (pistol: craftingHandguns)
   * <Rule> lines add more routes (selling -> Better Barter, cooking -> Master Chef ...).
   * <Activity> covers things with no vanilla XP (sprinting, jumping, sneaking, getting hit, eating ...).
-  * Each perk passes attributeShare of its XP to its parent attribute (Gunslinger -> Agility).
-  * Perk ranks still need the vanilla attribute level (Gunslinger 5 needs Agility 10).
-    Extra XP banks until the attribute catches up.
+  * Attributes level from ACTIVITY, not the perk tree: <AttributeMap> sends each perk's XP to the
+    attribute that matches the activity (any firearm -> Perception, mining -> Strength, crafting ->
+    Intellect ...). Perk ranks are not gated by attributes (Config/progression.xml).
+  * Attribute levels give activity-matched bonuses, including max health (Fortitude) and max
+    stamina (Agility), in place of vanilla's +1 per player level.
 
   COSTS are the XP needed for each next step, not running totals.
   Console: "atskills" shows your progress, "atskills all" includes zero entries.
@@ -49,6 +51,16 @@
 	<!-- Cost of each attribute level, level 2 first (attributes start at 1). -->
 	<AttributeCost value="5000,10000,15000,25000,35000,50000,70000,90000,120000" />
 	<AttributeShare value="1.0" />
+
+	<!-- Which activity trains which attribute. from = perk:share, ... ("craft" = crafting XP).
+	     A perk not listed here trains its vanilla parent attribute. -->
+	<AttributeMap>
+		<Attribute name="attStrength"   from="perkMiner69r, perkMotherLode, perkJunkMiner, perkPummelPete, perkSkullCrusher, perkGrandSlam, perkFlurryOfStrength, perkPackMule, perkHeavyArmor:0.5" />
+		<Attribute name="attPerception" from="perkGunslinger, perkDeadEye, perkBoomstick, perkMachineGunner, perkArchery, perkPenetrator, perkDemolitionsExpert, perkLuckyLooter, perkTreasureHunter, perkSalvageOperations, perkAnimalTracker" />
+		<Attribute name="attFortitude"  from="perkPainTolerance, perkHealingFactor, perkBrawler, perkFlurryOfFortitude, perkSiphoningStrikes, perkSlowMetabolism, perkRuleOneCardio:0.5, perkMediumArmor:0.5, perkHeavyArmor:0.5, perkTheHuntsman:0.5, perkLivingOffTheLand:0.5" />
+		<Attribute name="attAgility"    from="perkRuleOneCardio, perkParkour, perkHardTarget, perkRunAndGun, perkFromTheShadows, perkHiddenStrike, perkDeepCuts, perkJavelinMaster, perkFlurryOfAgility, perkFlurryOfPerception, perkLightArmor, perkInfiltrator, perkLockPicking" />
+		<Attribute name="attIntellect"  from="craft, perkBetterBarter, perkDaringAdventurer, perkCharismaticNature, perkAdvancedEngineering, perkGreaseMonkey, perkElectrocutioner, perkTurrets, perkPhysician, perkMasterChef, perkLivingOffTheLand:0.5" />
+	</AttributeMap>
 
 	<!-- Crafting skill cost from level L to L+1 = base + perLevel x L. About 240k XP to reach 100. -->
 	<CraftingCost base="400" perLevel="40" />

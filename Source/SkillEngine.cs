@@ -144,6 +144,8 @@ namespace Attrition
 
             ItemRoute route = RouteFor(item);
             if (route.Crafting != null) AddXP(p, route.Crafting, xp);
+            if (SkillConfig.AttributeMap.TryGetValue("craft", out var craftAtts))
+                foreach (Grant g in craftAtts) AddXP(p, g.Name, xp * g.Scale * SkillConfig.AttributeShare);
 
             foreach (SkillRule r in SkillConfig.Rules)
             {
@@ -211,8 +213,15 @@ namespace Attrition
                     LevelUp(p, pc, pv, xp, lvl => SkillConfig.PerkRankCost(lvl), gated: true);
                     if (propagate)
                     {
-                        ProgressionClass att = AttributeOf(pc);
-                        if (att != null) AddXP(p, att.Name, xp * SkillConfig.AttributeShare);
+                        if (SkillConfig.AttributeMap.TryGetValue(name, out var atts))
+                        {
+                            foreach (Grant g in atts) AddXP(p, g.Name, xp * g.Scale * SkillConfig.AttributeShare);
+                        }
+                        else
+                        {
+                            ProgressionClass att = AttributeOf(pc);
+                            if (att != null) AddXP(p, att.Name, xp * SkillConfig.AttributeShare);
+                        }
                     }
                     BookProgress(p, name, xp);
                     break;

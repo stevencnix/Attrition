@@ -48,6 +48,8 @@ namespace Attrition
         public static int[] PerkCost = { 4000, 12000, 30000, 60000, 110000 };
         public static int[] AttributeCost = { 5000, 10000, 15000, 25000, 35000, 50000, 70000, 90000, 120000 };
         public static float AttributeShare = 1f;
+        // perk (or "craft") -> attributes it trains
+        public static readonly Dictionary<string, List<Grant>> AttributeMap = new Dictionary<string, List<Grant>>();
         public static float CraftBase = 400f, CraftPerLevel = 40f;
         public static bool BlueprintsEnabled = true, StarterBlueprints = true;
         public static float CraftScale = 25f, CraftDiminish = 0.05f, CraftMinFactor = 0.2f, FightScale = 0.5f;
@@ -78,6 +80,20 @@ namespace Attrition
                 PerkCost = Ints(root.Element("PerkCost"), PerkCost);
                 AttributeCost = Ints(root.Element("AttributeCost"), AttributeCost);
                 AttributeShare = Float(root.Element("AttributeShare"), "value", 1f);
+                XElement amap = root.Element("AttributeMap");
+                if (amap != null)
+                {
+                    foreach (XElement a in amap.Elements("Attribute"))
+                    {
+                        string att = (string)a.Attribute("name");
+                        if (string.IsNullOrEmpty(att)) continue;
+                        foreach (Grant g in Grants((string)a.Attribute("from")))
+                        {
+                            if (!AttributeMap.TryGetValue(g.Name, out var l)) AttributeMap[g.Name] = l = new List<Grant>();
+                            l.Add(new Grant { Name = att, Scale = g.Scale });
+                        }
+                    }
+                }
                 XElement cc = root.Element("CraftingCost");
                 CraftBase = Float(cc, "base", CraftBase);
                 CraftPerLevel = Float(cc, "perLevel", CraftPerLevel);
@@ -169,6 +185,8 @@ namespace Attrition
             if (all == null) return;
             IEnumerable<string> names = Rules.SelectMany(r => r.Give.Select(g => g.Name))
                 .Concat(Activities.SelectMany(a => a.Give.Select(g => g.Name)))
+                .Concat(AttributeMap.Keys.Where(k => k != "craft"))
+                .Concat(AttributeMap.Values.SelectMany(l => l.Select(g => g.Name)))
                 .Concat(Masteries.Keys)
                 .Concat(Masteries.Values.SelectMany(l => l.Select(g => g.Name)))
                 .Concat(Books.Select(b => b.Group))

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Attrition: attributes level from activity (see skills.xml <AttributeMap>) and give bonuses that match
+  that activity. Perk ranks no longer require attribute levels.
+  All values interpolate from attribute level 1 (no bonus) to level 10 (full bonus).
+-->
+<configs>
+
+	<!-- Perk ranks come from using the perk's own activity, never gated by an attribute. -->
+	<remove xpath="/progression/perks/perk/level_requirements[requirement[@name='ProgressionLevel' and starts-with(@progression_name,'att')]]" />
+
+	<!-- Drop vanilla's attribute effect (headshot + dismember only for weapons tagged with that attribute). -->
+	<remove xpath="/progression/attributes/attribute/effect_group[requirement[@name='ItemHasTags']]" />
+
+	<!-- STRENGTH: mining, chopping, heavy melee, carrying -->
+	<append xpath="/progression/attributes/attribute[@name='attStrength']">
+		<effect_group>
+			<passive_effect name="EntityDamage"   operation="perc_add" level="1,10" value="0,.4"  tags="perkPummelPete,perkSkullCrusher,perkBrawler"/>
+			<passive_effect name="BlockDamage"    operation="perc_add" level="1,10" value="0,.5"  tags="perkMiner69r"/>
+			<passive_effect name="HarvestCount"   operation="perc_add" level="1,10" value="0,.3"  tags="oreWoodHarvest"/>
+			<passive_effect name="CarryCapacity"  operation="base_add" level="1,10" value="0,27"/>
+		</effect_group>
+	</append>
+
+	<!-- PERCEPTION: all firearms and bows, looting, salvaging -->
+	<append xpath="/progression/attributes/attribute[@name='attPerception']">
+		<effect_group>
+			<requirement name="ItemHasTags" tags="gun,archery,bow"/>
+			<passive_effect name="HeadshotDamageModifier" operation="perc_add" level="1,10" value="0,1"  tags="head"/>
+			<passive_effect name="DismemberChance"        operation="base_add" level="1,10" value="0,.4"/>
+		</effect_group>
+		<effect_group>
+			<passive_effect name="LootStage"      operation="perc_add"      level="1,10" value="0,.1"/>
+			<passive_effect name="ScavengingTime" operation="perc_subtract" level="1,10" value="0,.3"/>
+		</effect_group>
+	</append>
+
+	<!-- FORTITUDE: max health and healing -->
+	<append xpath="/progression/attributes/attribute[@name='attFortitude']">
+		<effect_group>
+			<passive_effect name="HealthMax"      operation="base_add" level="1,10" value="0,90"/>
+			<passive_effect name="HealthChangeOT" operation="base_add" level="1,10" value="0,.05"/>
+		</effect_group>
+	</append>
+
+	<!-- AGILITY: max stamina, stamina regen, speed, quiet movement -->
+	<append xpath="/progression/attributes/attribute[@name='attAgility']">
+		<effect_group>
+			<passive_effect name="StaminaMax"      operation="base_add" level="1,10" value="0,90"/>
+			<passive_effect name="StaminaChangeOT" operation="perc_add" level="1,10" value="0,.2" tags="running,swimmingRun"/>
+			<passive_effect name="RunSpeed"        operation="perc_add" level="1,10" value="0,.08"/>
+			<passive_effect name="NoiseMultiplier" operation="perc_add" level="1,10" value="0,-.25"/>
+		</effect_group>
+	</append>
+
+	<!-- INTELLECT: crafting speed, prices, quest rewards -->
+	<append xpath="/progression/attributes/attribute[@name='attIntellect']">
+		<effect_group>
+			<passive_effect name="CraftingTime"         operation="perc_add" level="1,10" value="0,-.3"/>
+			<passive_effect name="BarteringBuying"      operation="base_add" level="1,10" value="0,.1"/>
+			<passive_effect name="BarteringSelling"     operation="base_add" level="1,10" value="0,.1"/>
+			<passive_effect name="QuestBonusItemReward" operation="perc_add" level="1,10" value="0,.2"/>
+		</effect_group>
+	</append>
+
+</configs>

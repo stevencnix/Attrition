@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: max health and stamina come from Fortitude and Agility (progression.xml),
+     not from player level. Vanilla's +1 per level water bonus is left alone. -->
+<configs>
+	<remove xpath="/buffs/buff[@name='buffStatusCheck01']/effect_group/passive_effect[@name='HealthMax' and @value='@$PlayerLevelBonus']" />
+	<remove xpath="/buffs/buff[@name='buffStatusCheck01']/effect_group/passive_effect[@name='StaminaMax' and @value='@$PlayerLevelBonus']" />
+</configs>
