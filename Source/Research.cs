@@ -15,7 +15,21 @@ namespace Attrition
 
         public static void OnScrapped(EntityPlayerLocal p, ItemValue scrapped)
         {
-            if (!Settings.ReverseEngineering || p == null || scrapped == null || scrapped.IsEmpty()) return;
+            if (p == null || scrapped == null || scrapped.IsEmpty()) return;
+
+            // Legendary parts: top-quality gear sometimes yields one when taken apart.
+            if (Settings.LegendaryScrapChance > 0f && scrapped.HasQuality && scrapped.Quality >= 6 && Random.value < Settings.LegendaryScrapChance)
+            {
+                ItemClass lp = ItemClass.GetItemClass("resourceLegendaryParts");
+                if (lp != null)
+                {
+                    var stack = new ItemStack(new ItemValue(lp.Id), 1);
+                    if (!p.PlayerUI.xui.PlayerInventory.AddItem(stack)) GameManager.Instance.ItemDropServer(stack, p.GetPosition(), Vector3.zero, p.entityId);
+                    GameManager.ShowTooltip(p, Loc.Get("attritionLegendaryScrap", "Something exceptional was built into it: you recover a Legendary Part."));
+                }
+            }
+
+            if (!Settings.ReverseEngineering) return;
             string name = scrapped.ItemClass?.Name;
             Recipe r = name != null ? CraftingManager.GetRecipe(name) : null;
             if (r == null || !r.IsLearnable || KnowsRecipe(p, r)) return;

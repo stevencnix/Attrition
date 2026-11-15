@@ -210,4 +210,15 @@
 			<ingredient name="resourceCropChrysanthemumPlant" count="2"/>
 		</recipe>
 	</append>
+
+	<!-- Materials that could only be found: beeswax from honey, and the sham sandwich antibiotics need. -->
+	<append xpath="/recipes">
+		<recipe name="resourceBeeswax" count="1" craft_area="campfire" craft_time="20">
+			<ingredient name="foodHoney" count="2"/>
+		</recipe>
+		<recipe name="foodShamSandwich" count="1" craft_area="campfire" craft_time="15">
+			<ingredient name="foodCanSham" count="1"/>
+			<ingredient name="foodCornBread" count="1"/>
+		</recipe>
+	</append>
 </configs>

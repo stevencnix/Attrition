@@ -1,0 +1,128 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Xml.Linq;
+using HarmonyLib;
+using UnityEngine;
+
+namespace Attrition
+{
+    /// <summary>
+    /// Natural resources regrow; loot and zombies don't. When a natural block is removed (a felled
+    /// tree, a harvested stump, a mined boulder, a picked wild plant) its spot is remembered, and after a
+    /// delay the original grows back, as long as the spot is still empty (or only the stump is left),
+    /// it isn't inside a POI or a land claim, and no player is close enough to see it appear.
+    /// Building on the spot cancels it. Server side; saved in Attrition_world.xml.
+    /// </summary>
+    public static class Regrowth
+    {
+        public enum Kind { None, Tree, Rock, Plant }
+
+        private class Rec { public string Block; public ulong Due; public Kind Kind; }
+
+        private static readonly Dictionary<Vector3i, Rec> pending = new Dictionary<Vector3i, Rec>();
+        private static readonly Dictionary<int, Kind> kindCache = new Dictionary<int, Kind>();
+        private static bool placing;
+        private static float timer;
+
+        public static Kind KindOf(Block b)
+        {
+            if (b == null) return Kind.None;
+            if (kindCache.TryGetValue(b.blockID, out Kind k)) return k;
+            string n = b.GetBlockName() ?? "";
+            string l = n.ToLowerInvariant();
+            k = Kind.None;
+            if (l.Contains("potted") || l.Contains("planted") && l.Contains("player") || l.Contains("growing") ||
+                l.Contains("sapling") || l.Contains("randomhelper") || l.Contains("poi") || l.Contains("grass") || l.Contains("dead") && l.StartsWith("planted"))
+                k = Kind.None;
+            else if (l.StartsWith("tree")) k = Kind.Tree;                                   // trees, stumps, cacti, dead trees, wild plants
+            else if (l.StartsWith("rock") || l.StartsWith("resourcerock") || l.Contains("boulder")) k = Kind.Rock;
+            else if (l.StartsWith("planted") && l.Contains("harvest") || l.StartsWith("plantshrub")) k = Kind.Plant; // wild crops, shrubs
+            kindCache[b.blockID] = k;
+            return k;
+        }
+
+        private static float DelayDays(Kind k) => k switch
+        {
+            Kind.Tree => Settings.RegrowTreeDays,
+            Kind.Rock => Settings.RegrowRockDays,
+            _ => Settings.RegrowPlantDays,
+        };
+
+        public static void OnRemoved(WorldBase world, Vector3i pos, BlockValue bv)
+        {
+            if (!Settings.Regrowth || placing || bv.isair || !(world is World w)) return;
+            if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
+            Kind k = KindOf(bv.Block);
+            if (k == Kind.None) return;
+            if (w.GetPOIAtPosition(pos.ToVector3()) != null) return; // POI decoration: not ours to regrow
+            ulong due = w.worldTime + (ulong)(DelayDays(k) * 24000f);
+            if (pending.TryGetValue(pos, out Rec r)) { r.Due = due; return; } // keep the original (the tree, not its stump)
+            pending[pos] = new Rec { Block = bv.Block.GetBlockName(), Due = due, Kind = k };
+        }
+
+        public static void Tick(World w, float dt)
+        {
+            if (!Settings.Regrowth || pending.Count == 0) return;
+            timer += dt;
+            if (timer < 30f) return;
+            timer = 0f;
+
+            var claims = GameManager.Instance.GetPersistentPlayerList()?.Players?.Values
+                .Where(p => p.LPBlocks != null).SelectMany(p => p.LPBlocks).ToList() ?? new List<Vector3i>();
+            int half = GameStats.GetInt(EnumGameStats.LandClaimSize) / 2 + 2;
+            var players = w.GetPlayers();
+            int grown = 0, dropped = 0;
+
+            foreach (var kv in pending.Where(kv => kv.Value.Due <= w.worldTime).Take(40).ToList())
+            {
+                Vector3i pos = kv.Key;
+                Rec r = kv.Value;
+                if (!(w.GetChunkFromWorldPos(pos) is Chunk)) continue;                                // not loaded: try later
+                if (players.Any(p => (p.position - pos.ToVector3()).sqrMagnitude < 40f * 40f)) continue; // someone would see it
+                BlockValue here = w.GetBlock(pos);
+                bool free = here.isair || KindOf(here.Block) == r.Kind;                            // empty, or only the stump left
+                bool claimed = claims.Any(c => Mathf.Abs(c.x - pos.x) <= half && Mathf.Abs(c.z - pos.z) <= half);
+                BlockValue below = w.GetBlock(pos + Vector3i.down);
+                BlockValue grow = Block.GetBlockValue(r.Block);
+                if (!free || claimed || below.isair || grow.isair)
+                {
+                    pending.Remove(pos); dropped++; // built over, claimed, dug out, or unknown block
+                    continue;
+                }
+                placing = true;
+                try { w.SetBlockRPC(new BlockValueRef(pos.x, pos.y, pos.z), grow); }
+                finally { placing = false; }
+                pending.Remove(pos);
+                grown++;
+            }
+            if ((grown > 0 || dropped > 0) && Settings.Debug) Log.Out($"[Attrition] Regrowth: {grown} grew back, {dropped} cancelled, {pending.Count} waiting");
+        }
+
+        public static XElement Save() =>
+            new XElement("Regrow", pending.Select(kv => new XElement("R",
+                new XAttribute("p", $"{kv.Key.x},{kv.Key.y},{kv.Key.z}"), new XAttribute("b", kv.Value.Block),
+                new XAttribute("d", kv.Value.Due), new XAttribute("k", (int)kv.Value.Kind))));
+
+        public static void Load(XElement el)
+        {
+            pending.Clear();
+            kindCache.Clear();
+            if (el == null) return;
+            foreach (XElement r in el.Elements("R"))
+            {
+                string[] p = ((string)r.Attribute("p") ?? "").Split(',');
+                if (p.Length != 3 || !int.TryParse(p[0], out int x) || !int.TryParse(p[1], out int y) || !int.TryParse(p[2], out int z)) continue;
+                pending[new Vector3i(x, y, z)] = new Rec { Block = (string)r.Attribute("b"), Due = (ulong?)r.Attribute("d") ?? 0, Kind = (Kind)((int?)r.Attribute("k") ?? 1) };
+            }
+        }
+
+        public static int Count => pending.Count;
+    }
+
+    [HarmonyPatch(typeof(Block), nameof(Block.OnBlockRemoved))]
+    public static class Patch_RegrowRemoved
+    {
+        public static void Postfix(WorldBase _world, Vector3i _blockPos, BlockValue _blockValue) =>
+            Regrowth.OnRemoved(_world, _blockPos, _blockValue);
+    }
+}

@@ -21,6 +21,8 @@ namespace Attrition
             Log.Out("[Attrition] Loaded");
         }
 
+        private static int lastSaveDay = -1;
+
         private static void OnServerUpdate(ref ModEvents.SGameUpdateData _data)
         {
             World w = GameManager.Instance?.World;
@@ -28,6 +30,9 @@ namespace Attrition
             Patch_NoiseMigration.Tick(w, UnityEngine.Time.deltaTime);
             float dt = UnityEngine.Time.deltaTime;
             Siege.Tick(w);
+            Regrowth.Tick(w, dt);
+            int day = GameUtils.WorldTimeToDays(w.worldTime);
+            if (day != lastSaveDay) { if (lastSaveDay >= 0 && Registry.Loaded) Registry.Save(); lastSaveDay = day; }
             Arrivals.Tick(w);
             AreaSync.Tick(w, dt);
         }

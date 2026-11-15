@@ -92,6 +92,14 @@
 	     Infection clears on death as in vanilla. The game's Infection Rate sandbox option sets its speed. -->
 	<Infection herbalAntibioticsKnown="true" />
 
+	<!-- Natural resources regrow (loot and zombies don't): felled trees, harvested stumps, mined
+	     boulders and picked wild plants grow back after these many days, if the spot is still empty
+	     (or only the stump is left), outside POIs and land claims, and no player is within 40 m. -->
+	<Regrowth enabled="true" treeDays="5" rockDays="10" plantDays="3" />
+
+	<!-- Scrapping quality-6 gear has this chance to recover a Legendary Part (besides loot and quests). -->
+	<LegendaryScrap chance="0.1" />
+
 	<!-- Bigger stacks so finite loot doesn't need a crate city: every stackable item without quality
 	     stacks this many times larger (resources 6000 -> 24000, blocks 500 -> 2000, food 10 -> 40),
 	     capped at 30000. Uses the game's own Stack Size Multiplier; if you set that sandbox option to

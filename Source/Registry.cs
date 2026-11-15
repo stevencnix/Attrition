@@ -27,6 +27,7 @@ namespace Attrition
         public static void Init(World w)
         {
             Districts.Clear(); Reclaimed.Clear(); Milestones.Clear();
+            Regrowth.Load(null);
             ZombiesKilled = BloodMoonDrawn = 0;
             Loaded = false;
             if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
@@ -105,6 +106,7 @@ namespace Attrition
                         new XAttribute("zombiesKilled", ZombiesKilled),
                         new XAttribute("bloodMoonDrawn", BloodMoonDrawn)),
                     new XElement("Milestones", string.Join(",", Milestones)),
+                    Regrowth.Save(),
                     new XElement("Districts", Districts.Select(d =>
                         new XElement("D", new XAttribute("k", d.Key), new XAttribute("z", (int)d.Value),
                             Reclaimed.Contains(d.Key) ? new XAttribute("r", 1) : null))));
@@ -125,6 +127,7 @@ namespace Attrition
                     ZombiesKilled = (int?)st.Attribute("zombiesKilled") ?? 0;
                     BloodMoonDrawn = (int?)st.Attribute("bloodMoonDrawn") ?? 0;
                 }
+                Regrowth.Load(root.Element("Regrow"));
                 foreach (string m in ((string)root.Element("Milestones") ?? "").Split(','))
                     if (m.Length > 0) Milestones.Add(m);
                 foreach (XElement d in root.Element("Districts")?.Elements("D") ?? Enumerable.Empty<XElement>())

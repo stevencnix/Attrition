@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="7 Days to Die V3.4 tested" src="https://img.shields.io/badge/7%20Days%20to%20Die-V3.4-tested-8b1e14?style=for-the-badge">
-  <img alt="Version 0.9.1" src="https://img.shields.io/badge/version-0.9.1-3a2a2c?style=for-the-badge">
+  <img alt="Version 0.10.0" src="https://img.shields.io/badge/version-0.10.0-3a2a2c?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c0392b?style=for-the-badge">
   <img alt="Requires EAC off" src="https://img.shields.io/badge/EAC-off-555?style=for-the-badge">
   <img alt="Harmony mod" src="https://img.shields.io/badge/Harmony-C%23%20%2B%20XML-2b4a6b?style=for-the-badge">
@@ -136,6 +136,8 @@ Vanilla's +1 health and stamina per player level is removed; these replace it.
 
 ### Living off the land
 
+* **Nature grows back.** Loot and zombies are finite, but felled trees, harvested stumps, mined boulders and picked wild plants regrow after a few days (trees 5, rocks 10, plants 3), outside POIs and land claims and never in front of you.
+* **Nothing essential is loot-only:** stumps yield beeswax (and honey) for building an apiary, beeswax can also be made from honey, sham sandwiches are craftable (antibiotics need them), and scrapping quality-6 gear can recover a Legendary Part.
 * **Food pressure:** with finite loot, the land has to feed you. Crops and wild plants yield 50% more.
 * **A cure is always within reach:** herbal antibiotics are known from the start (campfire and cooking pot), and every trader always has antibiotics for sale.
 * **Repairs matter:** salvaging yields 25% more parts, and a repair-kit recipe makes two.

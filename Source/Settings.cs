@@ -39,6 +39,8 @@ namespace Attrition
         public static bool CraftFromStorage = true, MergedClaimStorage = false, StorageLog = true;
         public static float StackMultiplier = 4f;
         public static bool HerbalAntibioticsKnown = true;
+        public static bool Regrowth = true;
+        public static float RegrowTreeDays = 5f, RegrowRockDays = 10f, RegrowPlantDays = 3f, LegendaryScrapChance = 0.1f;
 
         // Living world
         public static bool Spill = true, Siege = true;
@@ -211,6 +213,16 @@ namespace Attrition
                 {
                     HerbalAntibioticsKnown = AttrBool(inf, "herbalAntibioticsKnown", HerbalAntibioticsKnown);
                 }
+                XElement rg = root.Element("Regrowth");
+                if (rg != null)
+                {
+                    Regrowth = AttrBool(rg, "enabled", Regrowth);
+                    RegrowTreeDays = Float(rg, "treeDays", RegrowTreeDays);
+                    RegrowRockDays = Float(rg, "rockDays", RegrowRockDays);
+                    RegrowPlantDays = Float(rg, "plantDays", RegrowPlantDays);
+                }
+                XElement lg = root.Element("LegendaryScrap");
+                if (lg != null) LegendaryScrapChance = Mathf.Clamp01(Float(lg, "chance", LegendaryScrapChance));
                 XElement sm = root.Element("StackMultiplier");
                 if (sm != null) StackMultiplier = Mathf.Clamp(Float(sm, "value", StackMultiplier), 0f, 100f);
                 XElement cs = root.Element("ClaimStorage");

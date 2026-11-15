@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: stumps yield beeswax when harvested, so an apiary can always be built (stumps regrow). -->
+<configs>
+	<append xpath="/blocks/block[@name='treeStump']">
+		<drop event="Harvest" name="resourceBeeswax" prob=".25" count="1"/>
+		<drop event="Harvest" name="foodHoney" prob=".15" count="1"/>
+	</append>
+</configs>
