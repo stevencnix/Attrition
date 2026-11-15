@@ -429,6 +429,11 @@ namespace Attrition
             if (!Blueprints.Active || __instance.data == null) return;
             EntityPlayerLocal p = __instance.xui?.playerUI?.entityPlayer;
             if (p == null) return;
+            switch (_bindingName)
+            {
+                case "showlock": case "iconatlas": case "color_bg": case "color_fg": case "showquality": case "currentqualitytext": break;
+                default: return; // not ours: skip the blueprint lookup
+            }
             bool known = Blueprints.EntryKnown(p, __instance.data);
             switch (_bindingName)
             {
