@@ -103,11 +103,13 @@ namespace Attrition
         private static readonly Dictionary<long, Vector3> heatPos = new Dictionary<long, Vector3>();
         private static float timer;
 
-        public static void Postfix(AIDirector __instance, Vector3i position, float value)
+        public static void Postfix(AIDirector __instance, EnumAIDirectorChunkEvent type, Vector3i position, float value)
         {
-            if (!Settings.Migration || value <= 0f) return;
+            if (value <= 0f) return;
             if (__instance.BloodMoonComponent != null && __instance.BloodMoonComponent.BloodMoonActive) return;
             World w = __instance.World;
+            if (w != null && type == EnumAIDirectorChunkEvent.Sound) Spill.OnNoise(w, position.ToVector3(), value);
+            if (!Settings.Migration) return;
             ChunkAreaBiomeSpawnData sd = w != null ? Population.AreaAt(w, position.ToVector3()) : null;
             if (sd == null) return;
             long key = sd.chunk.Key;

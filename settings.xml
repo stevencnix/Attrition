@@ -47,12 +47,31 @@
 	             screamers="true" screamerRadius="150"
 	             migration="true" migrationRadius="160" heatPerZombie="25" maxPerTick="3" />
 
+	<!-- ===== LIVING WORLD =====
+	     spill: loud noise right next to a building (spillHeat of noise heat: a gunshot is about 0.5-1,
+	     an explosion 5) wakes one of its unopened rooms; its sleepers come out toward the noise.
+	     siege: each in-game day, siegeBase + siegePerWeek x weeks zombies (max siegeMax) drift from
+	     within siegeRadius into the area around each player's bedroll. Only existing zombies move. -->
+	<LivingWorld spill="true" spillHeat="8"
+	             siege="true" siegeRadius="400" siegeBase="1" siegePerWeek="1" siegeMax="8" />
+
+	<!-- ===== TRADER QUESTS =====
+	     A quest resets its target building. With drawFromPopulation, the new sleepers are taken from the
+	     unspawned population within radius (like a blood moon); minPerVolume keeps every room at least
+	     this occupied so "clear" quests still mean something. Loot in the quest building does reset.
+	     preferUncleared: chance a fully cleared building is skipped when traders pick quest targets. -->
+	<Quests drawFromPopulation="true" radius="150" minPerVolume="1" preferUncleared="0.75" />
+
 	<!-- ===== CENSUS =====
 	     Console: "atcensus [radius]" lists zombies left around you by district.
 	     A district area is reclaimed when no zombies are left outside AND every building in it is
 	     cleared. That gives reclaimXP once and +reclaimedLootBonus loot stage there for good.
 	     markers: map markers for cleared buildings and reclaimed districts. -->
-	<Census enabled="true" markers="true" reclaimXP="1500" reclaimedLootBonus="10" />
+	<Census enabled="true" markers="true" reclaimXP="1500" reclaimedLootBonus="10"
+	        populationMap="true" scoutRadius="200" dense="15" moderate="6" />
+	<!-- populationMap: as you scout (within scoutRadius) districts get map markers: red skull =
+	     at least "dense" zombies left, orange = at least "moderate", green house = reclaimed. Entering a
+	     dense or reclaimed district shows a hint. Single player / host only for now. -->
 
 	<!-- ===== LOOT & PROGRESSION =====
 	     Loot is rolled when a container is FIRST opened, using the opener's loot stage.

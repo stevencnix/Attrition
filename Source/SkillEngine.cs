@@ -206,6 +206,7 @@ namespace Attrition
             if (!Progression.ProgressionClasses.TryGetValue(name, out ProgressionClass pc)) return;
             ProgressionValue pv = p.Progression.GetProgressionValue(name);
             if (pv == null) return;
+            if (pc.Type != ProgressionType.Attribute) Stats.AddXP(name, xp);
 
             switch (pc.Type)
             {

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
+using UnityEngine;
 
 namespace Attrition
 {
@@ -21,8 +22,20 @@ namespace Attrition
         public static float MigrationHeatPerZombie = 25f;
         public static int MigrationMaxPerTick = 3;
 
+        // Living world
+        public static bool Spill = true, Siege = true;
+        public static float SpillHeat = 8f, SiegeRadius = 400f;
+        public static int SiegeBase = 1, SiegePerWeek = 1, SiegeMax = 8;
+
+        // Quests
+        public static bool QuestDrawFromPopulation = true;
+        public static float QuestDrawRadius = 150f, QuestPreferUncleared = 0.75f;
+        public static int QuestMinPerVolume = 1;
+
         // Census
-        public static bool Census = true, ClearedMarkers = true;
+        public static bool Census = true, ClearedMarkers = true, PopulationMap = true;
+        public static float ScoutRadius = 200f;
+        public static int DenseThreshold = 15, ModerateThreshold = 6;
         public static int ReclaimXP = 1500;
         public static float ReclaimedLootBonus = 10f;
 
@@ -140,11 +153,34 @@ namespace Attrition
                     MigrationHeatPerZombie = Math.Max(1f, Float(fw, "heatPerZombie", MigrationHeatPerZombie));
                     MigrationMaxPerTick = (int)Float(fw, "maxPerTick", MigrationMaxPerTick);
                 }
+                XElement lw = root.Element("LivingWorld");
+                if (lw != null)
+                {
+                    Spill = AttrBool(lw, "spill", Spill);
+                    SpillHeat = Math.Max(0.5f, Float(lw, "spillHeat", SpillHeat));
+                    Siege = AttrBool(lw, "siege", Siege);
+                    SiegeRadius = Float(lw, "siegeRadius", SiegeRadius);
+                    SiegeBase = (int)Float(lw, "siegeBase", SiegeBase);
+                    SiegePerWeek = (int)Float(lw, "siegePerWeek", SiegePerWeek);
+                    SiegeMax = (int)Float(lw, "siegeMax", SiegeMax);
+                }
+                XElement q = root.Element("Quests");
+                if (q != null)
+                {
+                    QuestDrawFromPopulation = AttrBool(q, "drawFromPopulation", QuestDrawFromPopulation);
+                    QuestDrawRadius = Float(q, "radius", QuestDrawRadius);
+                    QuestMinPerVolume = (int)Float(q, "minPerVolume", QuestMinPerVolume);
+                    QuestPreferUncleared = Mathf.Clamp01(Float(q, "preferUncleared", QuestPreferUncleared));
+                }
                 XElement cen = root.Element("Census");
                 if (cen != null)
                 {
                     Census = AttrBool(cen, "enabled", Census);
                     ClearedMarkers = AttrBool(cen, "markers", ClearedMarkers);
+                    PopulationMap = AttrBool(cen, "populationMap", PopulationMap);
+                    ScoutRadius = Float(cen, "scoutRadius", ScoutRadius);
+                    DenseThreshold = (int)Float(cen, "dense", DenseThreshold);
+                    ModerateThreshold = (int)Float(cen, "moderate", ModerateThreshold);
                     ReclaimXP = (int)Float(cen, "reclaimXP", ReclaimXP);
                     ReclaimedLootBonus = Float(cen, "reclaimedLootBonus", ReclaimedLootBonus);
                 }

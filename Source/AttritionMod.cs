@@ -21,6 +21,8 @@ namespace Attrition
             World w = GameManager.Instance?.World;
             if (w == null || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
             Patch_NoiseMigration.Tick(w, UnityEngine.Time.deltaTime);
+            PopulationMap.Tick(w, UnityEngine.Time.deltaTime);
+            Siege.Tick(w);
         }
 
         private static void OnGameStartDone(ref ModEvents.SGameStartDoneData _data)
@@ -29,6 +31,8 @@ namespace Attrition
             Zones.Init();
             SkillEngine.OnGameStart();
             Blueprints.Init();
+            Spill.Clear();
+            Siege.Reset();
 
             if (Settings.MaxAliveZombies > 0 && SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
             {

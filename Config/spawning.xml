@@ -27,6 +27,11 @@
 	<set xpath="/spawning/biome[@name='wasteland']/spawn[starts-with(@entitygroup,'EnemyAnimalsWasteland')]/@respawndelay">50000</set>
 	<set xpath="/spawning/biome[@name='snow']/spawn[@entitygroup='EnemyAnimalsSnowNight']/@respawndelay">50000</set>
 
+	<!-- POI spawner blocks (dog packs, farms, soldier camps, ghost towns, caves...) start a new wave
+	     after DaysToRespawnIfPlayerLeft. 50000 days = never. Dynamic spawners (screamer scouts) are
+	     left alone; Attrition.dll makes them draw from the local population instead. -->
+	<set xpath="/spawning/entityspawner[not(@dynamic='true')]/day/property[@name='DaysToRespawnIfPlayerLeft']/@value">50000</set>
+
 	<append xpath="/spawning/biome[@name='pine_forest']">
 		<!-- CITY: downtown districts. Packed and hard. -->
 		<spawn id="lhCity"   maxcount="16" respawndelay="50000" time="Any" entitygroup="ZombiesDowntown" tags="downtown" />

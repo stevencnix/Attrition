@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <img alt="7 Days to Die V2.x" src="https://img.shields.io/badge/7%20Days%20to%20Die-V2.x-8b1e14?style=for-the-badge">
-  <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-3a2a2c?style=for-the-badge">
+  <img alt="7 Days to Die V3.4 tested" src="https://img.shields.io/badge/7%20Days%20to%20Die-V3.4-tested-8b1e14?style=for-the-badge">
+  <img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-3a2a2c?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c0392b?style=for-the-badge">
   <img alt="Requires EAC off" src="https://img.shields.io/badge/EAC-off-555?style=for-the-badge">
   <img alt="Harmony mod" src="https://img.shields.io/badge/Harmony-C%23%20%2B%20XML-2b4a6b?style=for-the-badge">
@@ -64,6 +64,13 @@ Nothing in Attrition creates zombies out of thin air.
 * **Screamers** call zombies that already live nearby, never fresh spawns.
 * **Noise migrates zombies.** Gunfire, explosions and smells pull unspawned zombies from neighbouring areas into the noisy one. Cleared suburbs next to downtown slowly fill back up.
 * **Wandering hordes are off.** Blood moons themselves are unchanged otherwise (it's still a game option).
+* **Trader quests don't create zombies either.** A quest building is repopulated from the population nearby (at least one per room, so "clear" quests still mean something). Quests prefer buildings you haven't cleared.
+* **POI spawners** (dog packs, farms, soldier camps, caves) never start a second wave.
+
+### A living world
+
+* **Buildings spill.** Sustained gunfire or explosions next to a building wake one of its unopened rooms, and its occupants come out toward the noise. They're the building's own zombies, now in the street.
+* **The slow siege.** Every day a few zombies drift from the region toward your bedroll: one a day at first, one more each week, up to eight. It stops when the region runs dry, so clearing your surroundings is real defence.
 
 ## <img src="assets/icons/crate.svg" width="32" align="center"> Every crate final
 
@@ -106,6 +113,7 @@ Vanilla's +1 health and stamina per player level is removed; these replace it.
 ## <img src="assets/icons/census.svg" width="32" align="center"> Census and reclaiming
 
 * `atcensus [radius]` lists zombies left around you by district, with the nearest areas.
+* **Population map:** as you scout, districts get map markers. A red skull means dense, orange means moderate, and a green house means reclaimed. Walking into a dense or reclaimed district shows a hint. *(Single player and hosts for now.)*
 * Clearing every zombie in a building puts a **Cleared** marker on your map.
 * Clearing a district's streets and all its buildings **reclaims** it: you get a one-time XP reward, a map marker, and a **permanent loot-stage bonus** there.
 
@@ -124,10 +132,8 @@ Set it in `settings.xml` with `<Preset value="LastStand"/>`. Every individual nu
 
 ## Install
 
-1. Download or clone this repository into your game's `Mods` folder, so you end up with `7 Days To Die/Mods/Attrition/ModInfo.xml`.
-   ```
-   cd "7 Days To Die/Mods" && git clone https://github.com/stevencnix/Attrition.git
-   ```
+1. Download `Attrition-x.y.z.zip` from [Releases](https://github.com/stevencnix/Attrition/releases) and extract it into your game's `Mods` folder, so you end up with `7 Days To Die/Mods/Attrition/ModInfo.xml`.
+   Or clone it there: `cd "7 Days To Die/Mods" && git clone https://github.com/stevencnix/Attrition.git`
 2. Launch **with EAC off**, because the mod includes a DLL (`Attrition.dll`).
 3. Start a **new game** for the intended experience.
 
@@ -139,7 +145,7 @@ Set it in `settings.xml` with `<Preset value="LastStand"/>`. Every individual nu
 
 | File | What's in it |
 |---|---|
-| `settings.xml` | preset, finite hordes and migration, census and reclaiming, sleeper multipliers, military POI list, loot rules, kill XP, alive cap, debug log |
+| `settings.xml` | preset, finite hordes and migration, living world (spill, siege), trader quests, census, population map and reclaiming, sleeper multipliers, military POI list, loot rules, kill XP, alive cap, debug log |
 | `skills.xml` | learn-by-doing costs, attribute map, blueprint and crafting XP, rules, activities, masteries, book series |
 | `Config/spawning.xml` | outdoor zombie counts per district (`maxcount`) |
 | `Config/entitygroups.xml` | military, rural and straggler mixes (raise `none` to make a place emptier) |
@@ -154,6 +160,8 @@ Out-of-range values are flagged in the game log at startup.
 |---|---|
 | `atskills` / `atskills all` | XP banked toward each perk, attribute and crafting skill; known and next blueprints |
 | `atcensus [radius]` | zombies left nearby by district, reclaimed districts |
+| `atbalance` | this session's pacing: kills and skill XP per hour, what you're training, the area you stand in |
+| `atdebug …` | tuning helpers: `xp <name> <amount>`, `area [n]`, `blueprint <skill>`, `reset` (see `help atdebug`) |
 
 ## Build from source
 
@@ -161,10 +169,10 @@ Out-of-range values are flagged in the game log at startup.
 dotnet build Source -c Release                                  # writes Attrition.dll to the mod root
 dotnet build Source -c Release -p:GamePath="/path/to/7 Days To Die"
 ```
-It references the game's `Assembly-CSharp.dll` and the bundled `0_TFP_Harmony`.
+It references the game's `Assembly-CSharp.dll` and the bundled `0_TFP_Harmony`. `scripts/package.sh` builds the release zip into `dist/`.
 
 ## Status
 
-**Alpha.** Everything compiles, and the XML patches are checked against vanilla data, but the mod has not had a full playtest yet. The pacing numbers (XP costs, counts, bonuses) are first estimates. Bug reports and balance feedback are very welcome in [Issues](https://github.com/stevencnix/Attrition/issues).
+**Alpha.** Smoke-tested on a V 3.4.0 dedicated server: it loads cleanly, every XML patch applies, and all commands register. It has not had a full playtest yet. The pacing numbers (XP costs, counts, bonuses) are first estimates. Bug reports and balance feedback are very welcome in [Issues](https://github.com/stevencnix/Attrition/issues).
 
 <p align="center"><sub>Attrition is a fan-made mod and is not affiliated with The Fun Pimps.</sub></p>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: map-only markers for the population map (placed by Attrition.dll as you scout). -->
+<configs>
+	<append xpath="/nav_object_classes">
+		<nav_object_class name="attrition_dense">
+			<map_settings>
+				<property name="sprite_name" value="ui_game_symbol_skull"/>
+				<property name="min_distance" value="0"/>
+				<property name="max_distance" value="-1"/>
+				<property name="color" value="200,40,30,255"/>
+			</map_settings>
+		</nav_object_class>
+		<nav_object_class name="attrition_moderate">
+			<map_settings>
+				<property name="sprite_name" value="ui_game_symbol_skull"/>
+				<property name="min_distance" value="0"/>
+				<property name="max_distance" value="-1"/>
+				<property name="color" value="230,150,40,200"/>
+			</map_settings>
+		</nav_object_class>
+		<nav_object_class name="attrition_reclaimed">
+			<map_settings>
+				<property name="sprite_name" value="ui_game_symbol_map_house"/>
+				<property name="min_distance" value="0"/>
+				<property name="max_distance" value="-1"/>
+				<property name="color" value="120,220,120,255"/>
+			</map_settings>
+		</nav_object_class>
+	</append>
+</configs>

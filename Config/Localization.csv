@@ -34,6 +34,8 @@ attritionCopy_craftingSpears,items,Item,,,Blueprint Copy: Spears
 attritionCopy_craftingTraps,items,Item,,,Blueprint Copy: Traps
 attritionCopy_craftingVehicles,items,Item,,,Blueprint Copy: Vehicles
 attritionCopy_craftingWorkstations,items,Item,,,Blueprint Copy: Workstations
+attritionEnterDense,ui,Text,,,{0}: heavy presence. About {1} of them in these streets.
+attritionEnterReclaimed,ui,Text,,,Reclaimed district: {0}. It's quiet here.
 attritionHordeThin,ui,Text,,,The night is quiet. Nothing is left nearby to answer the blood moon.
 attritionImproved,ui,Text,,,{0} improved to {1} by practice
 attritionMagazineKnown,ui,Text,,,You already know every {0} blueprint. Sell or trade this one.
@@ -41,6 +43,7 @@ attritionMarkerCleared,ui,Text,,,Cleared: {0}
 attritionMarkerReclaimed,ui,Text,,,Reclaimed
 attritionReclaimed,ui,Text,,,District reclaimed: {0}. Loot here is better for you now.
 attritionSeriesComplete,ui,Text,,,Series complete!
+attritionSiege,ui,Text,,,Something is drawn to your camp. More of them are out there tonight.
 attritionStreetsClear,ui,Text,,,{0}: the streets are clear. The buildings are not.
 attritionZoneCommercial,ui,Text,,,Commercial / industrial
 attritionZoneDowntown,ui,Text,,,Downtown

@@ -137,6 +137,20 @@ namespace Attrition
             return false;
         }
 
+        /// <summary>Debug: set the area's remaining population to n (first enemy line gets all of it).</summary>
+        public static void SetRemaining(World w, ChunkAreaBiomeSpawnData sd, int n)
+        {
+            bool first = true;
+            foreach (var kv in new List<KeyValuePair<int, ChunkAreaBiomeSpawnData.CountsAndTime>>(EnemyEntries(w, sd)))
+            {
+                var v = kv.Value;
+                v.maxCount = first ? Mathf.Clamp(n, v.count, 255) : v.count;
+                first = false;
+                sd.entitesSpawned[kv.Key] = v;
+            }
+            sd.chunk.isModified = true;
+        }
+
         public static bool HasFlag(ChunkAreaBiomeSpawnData sd, int key) => sd.entitesSpawned.ContainsKey(key);
 
         public static void SetFlag(ChunkAreaBiomeSpawnData sd, int key)
