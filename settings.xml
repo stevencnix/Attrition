@@ -152,10 +152,11 @@
 	<!-- Loot stage bonus from where you open the container. The district is the POI you're standing in,
 	     classified the same way as sleepers above.
 	       extra loot stage = level x mod + bonus     (mod/bonus may be negative)
-	     Plus perDay x days elapsed (capped at dayCap), so containers you leave closed get better over time.
-	     Example, level 30, day 30, tier-4 downtown POI in the forest:
-	       vanilla 30x1.15+9 = 43 (QL1-3)  ->  43 + 30x0.5 + 20 + 15 = 93 (QL5 possible). -->
-	<LootStage perDay="0.5" dayCap="40">
+	     Example, level 30, tier-4 downtown POI in the forest:
+	       vanilla 30x1.15+9 = 43 (QL1-3)  ->  43 + 30x0.5 + 20 = 78 (QL4 likely, QL5 close).
+	     perDay (loot stage per in-game day, capped at dayCap) is off: rewarding waiting made waiting
+	     the best play. -->
+	<LootStage perDay="0" dayCap="40">
 		<Military    mod="0.5"  bonus="25" />
 		<Downtown    mod="0.5"  bonus="20" />
 		<Commercial  mod="0.25" bonus="10" />

@@ -36,7 +36,7 @@ Every 80 m area has a fixed population, saved with your world. A zombie you kill
 Blood moons, screamers, trader quests and noise never create zombies. They draw from who's left nearby. Build next to a city and you'll face an enormous horde; clear your region and the nights go quiet. Loud fights wake nearby buildings and pull zombies in from neighbouring streets, and over the weeks the region slowly drifts toward your base.
 
 [img]https://raw.githubusercontent.com/stevencnix/Attrition/main/assets/png/crate.png[/img] [b]Every crate final[/b]
-Loot never respawns. Containers in downtown and military buildings roll much better loot, and containers you leave closed improve over time. ×2 kill XP offsets the smaller population. Traders keep restocking as usual.
+Loot never respawns. Containers in downtown and military buildings roll much better loot, and districts you reclaim stay better for good. ×2 kill XP offsets the smaller population. Traders keep restocking as usual.
 
 [img]https://raw.githubusercontent.com/stevencnix/Attrition/main/assets/png/practice.png[/img] [b]Learn by doing[/b]
 No skill points. Pistol kills train Gunslinger, mining trains Miner 69'er, selling trains Better Barter, sprinting trains Cardio, and every perk has a route. There are no attribute gates on perks. Books arrive with experience.

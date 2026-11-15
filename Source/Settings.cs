@@ -87,7 +87,7 @@ namespace Attrition
 
         public static bool NeverRespawnLoot = true;
         public static float ZombieKillXPMultiplier = 2f;
-        public static float LootStagePerDay = 0.5f;
+        public static float LootStagePerDay = 0f; // off: a bonus for waiting makes waiting the best play
         public static float LootStageDayCap = 40f;
 
         public static LootZone LootMilitary = new LootZone(0.5f, 25f);

@@ -23,7 +23,7 @@ namespace Attrition
 
     /// <summary>
     /// Risk = reward. The loot stage gets a bonus based on the district of the POI the player is in,
-    /// plus a small bonus per in-game day, so containers left unopened slowly improve.
+    /// (An optional per-day bonus exists but is off: rewarding waiting made waiting the best play.)
     /// The loot stage is rolled when a container is first opened.
     /// </summary>
     [HarmonyPatch(typeof(EntityPlayer), nameof(EntityPlayer.GetLootStage))]

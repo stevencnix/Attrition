@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="7 Days to Die V3.4 tested" src="https://img.shields.io/badge/7%20Days%20to%20Die-V3.4-tested-8b1e14?style=for-the-badge">
-  <img alt="Version 0.8.1" src="https://img.shields.io/badge/version-0.8.1-3a2a2c?style=for-the-badge">
+  <img alt="Version 0.8.2" src="https://img.shields.io/badge/version-0.8.2-3a2a2c?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c0392b?style=for-the-badge">
   <img alt="Requires EAC off" src="https://img.shields.io/badge/EAC-off-555?style=for-the-badge">
   <img alt="Harmony mod" src="https://img.shields.io/badge/Harmony-C%23%20%2B%20XML-2b4a6b?style=for-the-badge">
@@ -80,7 +80,6 @@ Nothing in Attrition creates zombies out of thin air.
 
 * **Loot never respawns**, whatever *Loot Respawn Days* is set to. Your own storage is never touched.
 * **Risk equals reward.** Containers roll their loot the first time they're opened. In downtown and military buildings, loot stage gets a big bonus (level × 0.5 + 20/25); commercial gets a smaller one. High-tier loot exists from day one, but only where it's hard to survive.
-* **Patience pays.** +0.5 loot stage per in-game day (up to +40), so a city you leave alone gets richer.
 * **×2 XP per zombie kill** offsets the smaller population, and zombies drop their themed loot bags (soldier, nurse, lab, utility…) more often.
 * Traders, quests and crafting stay renewable.
 

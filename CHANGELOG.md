@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.8.2
+- **Removed "patience pays"** (the +0.5 loot stage per day). It made waiting 40 days the best play. Loot quality now comes from where you loot (district bonus) and what you've reclaimed (permanent bonus there), plus your level as in vanilla. `perDay` stays available in settings.xml but defaults to 0.
+
 ## 0.8.1
 - **Slower learning.** The first playtest reached attribute level 3 in four attributes in ten minutes. Attributes now take 40% of activity XP (was 100%). Perk ranks cost about twice as much. Crafting XP is ×12 with stronger diminishing returns (was ×25). Movement, damage, lockpicking and consumption pay about half. Mastery perks take 10% (was 20%). Books arrive every 40k XP (was 25k). Crafting no longer feeds Intellect twice.
 - **Crafting skills that only unlocked recipes now do something:** Food, Medical, Seeds, Traps, Workstations and Vehicles levels make those recipes up to 50% faster, and Food, Medical and Seeds add an extra serving, dose or seed from half (Medical: three-quarters) of the max level.
