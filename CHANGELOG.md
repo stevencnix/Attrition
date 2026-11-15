@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+- **Merged claim storage (experimental, off by default):** every crate in your land claim opens as one scrolling storage sized by their total slots (up to 540); items stay physically in their own crates. Saves always write each crate's own contents; the window closes if a crate in the view is broken.
+- **Detailed storage log** (`Attrition_storage.log` and the game log): crates in each merged view, every slot written back, saves while open, spare-slot handling, every ingredient craft-from-storage takes, and an item audit on every close that flags anything that appeared or vanished.
+
 ## 0.6.0
 - **Craft from storage:** inside your own land claim, player-placed storage boxes in the claim count toward crafting (recipe list, ingredient counts, max craft, craft), taken after your own inventory. Locked boxes you can't open are skipped. Single player and hosts.
 - Removed a self-referencing Harmony ordering rule (harmless warning in the log).

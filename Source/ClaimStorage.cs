@@ -1,0 +1,263 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using HarmonyLib;
+using UnityEngine;
+
+namespace Attrition
+{
+    /// <summary>Detailed storage log: game log ([Attrition][Storage]) and Attrition_storage.log in the save folder.</summary>
+    public static class StorageLog
+    {
+        public static void Line(string text)
+        {
+            if (!Settings.StorageLog) return;
+            Log.Out("[Attrition][Storage] " + text);
+            try { File.AppendAllText(Path.Combine(GameIO.GetSaveGameDir(), "Attrition_storage.log"), DateTime.Now.ToString("HH:mm:ss.fff ") + text + "\n"); }
+            catch { /* the game log has it */ }
+        }
+
+        public static void Warn(string text)
+        {
+            Log.Warning("[Attrition][Storage] " + text);
+            if (Settings.StorageLog)
+                try { File.AppendAllText(Path.Combine(GameIO.GetSaveGameDir(), "Attrition_storage.log"), DateTime.Now.ToString("HH:mm:ss.fff ") + "WARNING " + text + "\n"); }
+                catch { }
+        }
+
+        public static string Item(ItemStack s) =>
+            s == null || s.IsEmpty() ? "empty" : $"{s.itemValue.ItemClass?.Name ?? "?"} x{s.count}" + (s.itemValue.HasQuality ? $" q{s.itemValue.Quality}" : "");
+    }
+
+    /// <summary>
+    /// EXPERIMENTAL (off by default). Merged claim storage: opening any player-placed crate inside your
+    /// own land claim shows every crate in that claim as one scrolling grid (9 wide), sized by the total
+    /// of their slots. Items physically stay in their own crates: the merged grid is a view.
+    ///
+    /// How: on open, the opened crate is temporarily given a combined grid whose slots reference the
+    /// other crates' stacks. Every frame while open, and on close, each slot is written back to the
+    /// crate it belongs to. Saving always writes the crate's own grid. If any crate in the view is
+    /// destroyed, the window closes. On close an integrity audit compares item totals (crates plus your
+    /// inventory) with the totals at open and warns about anything that appeared or vanished.
+    /// Single player and hosts.
+    /// </summary>
+    public static class ClaimStorage
+    {
+        public const int Columns = 9;
+        public const int MaxRows = 60;
+
+        private class Part
+        {
+            public TEFeatureStorage Storage;
+            public ItemStackGrid Grid;      // the crate's own grid
+            public int Offset, Length;
+            public Vector3i Pos;
+            public int[] LastType, LastCount;   // what each slot held at the last sync (catches in-place stack changes)
+        }
+
+        private static TEFeatureStorage opened;
+        private static ItemStackGrid original, combined;
+        private static readonly List<Part> parts = new List<Part>();
+        private static Dictionary<int, int> snapshot;
+        private static XUi xuiRef;
+        private static int mapped;
+
+        public static bool IsMerged(TEFeatureStorage st) => st != null && st == opened;
+        public static ItemStackGrid OriginalOf(TEFeatureStorage st) => st == opened ? original : st?.itemGrid;
+
+        public static void TryOpen(XUiC_LootWindow window, TEFeatureStorage te)
+        {
+            if (opened != null) Close("re-open before close");
+            if (!Settings.MergedClaimStorage || te?.itemGrid == null) return;
+            EntityPlayerLocal p = window.xui?.playerUI?.entityPlayer;
+            if (p == null) return;
+            if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) { StorageLog.Line("merged view skipped: remote client"); return; }
+
+            List<TEFeatureStorage> boxes = CraftFromStorage.Boxes(p);
+            if (!boxes.Contains(te)) { StorageLog.Line($"merged view skipped: crate at {te.ToWorldPos()} is not in your land claim (or not player-placed)"); return; }
+
+            parts.Clear();
+            var ordered = new List<TEFeatureStorage> { te };
+            ordered.AddRange(boxes.Where(b => b != te).OrderBy(b => b.ToWorldPos().y).ThenBy(b => b.ToWorldPos().x).ThenBy(b => b.ToWorldPos().z));
+            int cap = Columns * MaxRows, offset = 0;
+            foreach (TEFeatureStorage b in ordered)
+            {
+                int len = b.itemGrid.Length;
+                if (offset + len > cap) { StorageLog.Line($"  crate at {b.ToWorldPos()} ({len} slots) left out: merged view is capped at {cap} slots"); continue; }
+                var part = new Part { Storage = b, Grid = b.itemGrid, Offset = offset, Length = len, Pos = b.ToWorldPos(), LastType = new int[len], LastCount = new int[len] };
+                for (int j = 0; j < len; j++) Remember(part, j, b.itemGrid.items[j]);
+                parts.Add(part);
+                offset += len;
+            }
+            mapped = offset;
+            if (parts.Count <= 1) { parts.Clear(); StorageLog.Line("merged view skipped: only one crate in the claim"); return; }
+
+            int rows = Mathf.CeilToInt(mapped / (float)Columns);
+            combined = ItemStackGrid.Create(new Vector2i(Columns, rows), XUiC_ItemStack.StackLocationTypes.LootContainer, false, false, te.itemGrid.holder);
+            foreach (Part pt in parts)
+                for (int j = 0; j < pt.Length; j++) combined.items[pt.Offset + j] = pt.Grid.items[j];
+
+            opened = te;
+            original = te.itemGrid;
+            te.itemGrid = combined;
+            xuiRef = window.xui;
+            foreach (Part pt in parts) pt.Storage.Parent.Destroyed += OnCrateDestroyed;
+            snapshot = Totals(p);
+
+            StorageLog.Line($"OPEN merged view from crate at {te.ToWorldPos()}: {parts.Count} crates, {mapped} slots ({Columns}x{rows}, {Columns * rows - mapped} spare)");
+            foreach (Part pt in parts)
+                StorageLog.Line($"  crate {pt.Pos}: slots {pt.Offset}-{pt.Offset + pt.Length - 1} ({pt.Length}), {pt.Grid.items.Count(s => s != null && !s.IsEmpty())} stacks");
+        }
+
+        /// <summary>Write every merged slot back to the crate that owns it. Logs each change.</summary>
+        public static void SyncBack(string why)
+        {
+            if (opened == null || combined == null) return;
+            int changes = 0;
+            foreach (Part pt in parts)
+            {
+                bool changed = false;
+                for (int j = 0; j < pt.Length; j++)
+                {
+                    ItemStack now = combined.items[pt.Offset + j];
+                    if (now == null) { now = ItemStack.Empty.Clone(); combined.items[pt.Offset + j] = now; }
+                    bool replaced = !ReferenceEquals(now, pt.Grid.items[j]);
+                    int nowType = now.IsEmpty() ? 0 : now.itemValue.type, nowCount = now.IsEmpty() ? 0 : now.count;
+                    bool edited = nowType != pt.LastType[j] || nowCount != pt.LastCount[j];
+                    if (!replaced && !edited) continue;
+                    if (edited)
+                    {
+                        string before = pt.LastType[j] == 0 ? "empty" : $"{ItemClass.GetForId(pt.LastType[j])?.Name ?? "?"} x{pt.LastCount[j]}";
+                        StorageLog.Line($"  [{why}] slot {pt.Offset + j} -> crate {pt.Pos}[{j}]: {before} => {StorageLog.Item(now)}");
+                    }
+                    pt.Grid.items[j] = now;
+                    Remember(pt, j, now);
+                    changed = true;
+                    changes++;
+                }
+                if (changed) pt.Storage.Parent.SetModified();
+            }
+            // Spare slots past the last crate belong to nobody: move anything there into free mapped slots.
+            for (int i = mapped; i < combined.items.Length; i++)
+            {
+                ItemStack s = combined.items[i];
+                if (s == null || s.IsEmpty()) continue;
+                int free = Array.FindIndex(combined.items, 0, mapped, x => x == null || x.IsEmpty());
+                if (free >= 0)
+                {
+                    combined.items[free] = s;
+                    combined.items[i] = ItemStack.Empty.Clone();
+                    StorageLog.Line($"  [{why}] spare slot {i}: moved {StorageLog.Item(s)} into slot {free}");
+                    changes++;
+                }
+            }
+            if (changes > 0) opened.SetModified();
+        }
+
+        private static void Remember(Part pt, int j, ItemStack s)
+        {
+            bool empty = s == null || s.IsEmpty();
+            pt.LastType[j] = empty ? 0 : s.itemValue.type;
+            pt.LastCount[j] = empty ? 0 : s.count;
+        }
+
+        public static void Tick()
+        {
+            if (opened != null) SyncBack("frame");
+        }
+
+        public static void Close(string why)
+        {
+            if (opened == null) return;
+            SyncBack("close");
+            EntityPlayerLocal p = xuiRef?.playerUI?.entityPlayer;
+
+            // Anything still in spare slots goes to the player (or the ground).
+            for (int i = mapped; i < combined.items.Length; i++)
+            {
+                ItemStack s = combined.items[i];
+                if (s == null || s.IsEmpty()) continue;
+                ItemStack give = s.Clone();
+                combined.items[i] = ItemStack.Empty.Clone();
+                bool ok = xuiRef?.PlayerInventory != null && xuiRef.PlayerInventory.AddItem(give, false);
+                if (!ok && p != null) GameManager.Instance.ItemDropServer(give, p.GetPosition(), Vector3.zero, p.entityId);
+                StorageLog.Line($"  spare slot {i}: returned {StorageLog.Item(s)} to {(ok ? "your inventory" : "the ground")}");
+            }
+
+            foreach (Part pt in parts) pt.Storage.Parent.Destroyed -= OnCrateDestroyed;
+            opened.itemGrid = original;
+            opened.SetModified();
+            StorageLog.Line($"CLOSE merged view ({why}), crate at {opened.ToWorldPos()} restored to its own {original.Length} slots");
+
+            if (p != null && snapshot != null) Audit(snapshot, Totals(p));
+            opened = null; original = null; combined = null; snapshot = null; xuiRef = null; parts.Clear();
+        }
+
+        private static void OnCrateDestroyed(ITileEntity te)
+        {
+            StorageLog.Warn($"crate at {te?.ToWorldPos()} was destroyed while in the merged view: closing the window");
+            XUi x = xuiRef;
+            Close("crate destroyed");
+            x?.playerUI?.windowManager?.Close(XUiC_LootWindowGroup.ID);
+        }
+
+        /// <summary>Item totals in all claim crates (their own grids) plus the player's backpack and toolbelt.</summary>
+        private static Dictionary<int, int> Totals(EntityPlayerLocal p)
+        {
+            var t = new Dictionary<int, int>();
+            void add(ItemStack s) { if (s != null && !s.IsEmpty()) t[s.itemValue.type] = (t.TryGetValue(s.itemValue.type, out int n) ? n : 0) + s.count; }
+            foreach (Part pt in parts) foreach (ItemStack s in pt.Grid.items) add(s);
+            if (p?.bag?.itemGrid?.items != null) foreach (ItemStack s in p.bag.itemGrid.items) add(s);
+            if (p?.inventory != null) for (int i = 0; i < p.inventory.SlotCount; i++) add(p.inventory.GetItem(i));
+            return t;
+        }
+
+        private static void Audit(Dictionary<int, int> before, Dictionary<int, int> after)
+        {
+            int issues = 0;
+            foreach (int type in before.Keys.Union(after.Keys))
+            {
+                before.TryGetValue(type, out int b);
+                after.TryGetValue(type, out int a);
+                if (a == b) continue;
+                issues++;
+                string name = ItemClass.GetForId(type)?.Name ?? type.ToString();
+                StorageLog.Warn($"AUDIT {name}: {b} before, {a} after ({(a > b ? "+" : "")}{a - b}). Expected only if you dropped, used, or picked up items while the window was open.");
+            }
+            StorageLog.Line(issues == 0 ? "AUDIT ok: every item accounted for (crates + your inventory)." : $"AUDIT found {issues} item type(s) changed; see warnings above.");
+        }
+    }
+
+    [HarmonyPatch(typeof(XUiC_LootWindow), nameof(XUiC_LootWindow.SetTileEntityChest))]
+    public static class Patch_MergedOpen
+    {
+        public static void Prefix(XUiC_LootWindow __instance, TEFeatureStorage _te) => ClaimStorage.TryOpen(__instance, _te);
+    }
+
+    [HarmonyPatch(typeof(XUiC_LootWindow), nameof(XUiC_LootWindow.OnClose))]
+    public static class Patch_MergedClose
+    {
+        public static void Postfix() => ClaimStorage.Close("window closed");
+    }
+
+    /// <summary>Saving or sending the opened crate always writes its own grid, never the merged view.</summary>
+    [HarmonyPatch(typeof(TEFeatureStorage), nameof(TEFeatureStorage.Write))]
+    public static class Patch_MergedWrite
+    {
+        public static void Prefix(TEFeatureStorage __instance, out ItemStackGrid __state)
+        {
+            __state = null;
+            if (!ClaimStorage.IsMerged(__instance)) return;
+            ClaimStorage.SyncBack("save");
+            __state = __instance.itemGrid;
+            __instance.itemGrid = ClaimStorage.OriginalOf(__instance);
+            StorageLog.Line($"save/send of crate {__instance.ToWorldPos()} while merged: wrote its own {__instance.itemGrid.Length} slots");
+        }
+
+        public static void Finalizer(TEFeatureStorage __instance, ItemStackGrid __state)
+        {
+            if (__state != null) __instance.itemGrid = __state;
+        }
+    }
+}

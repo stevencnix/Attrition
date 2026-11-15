@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: the storage window grid needs more rows for the merged claim storage view (9 x 60 = 540 slots).
+     Normal crates still show only their own size. -->
+<configs>
+	<set xpath="//rect[@controller='LootContainer']//grid[@name='queue']/@rows">60</set>
+</configs>

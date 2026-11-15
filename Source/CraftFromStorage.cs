@@ -75,7 +75,7 @@ namespace Attrition
         {
             int n = 0;
             foreach (TEFeatureStorage st in Boxes(p))
-                foreach (ItemStack s in st.itemGrid.items)
+                foreach (ItemStack s in ClaimStorage.OriginalOf(st).items)
                     if (s != null && !s.IsEmpty() && s.itemValue.type == iv.type && (!s.itemValue.HasModSlots || !s.itemValue.HasMods()))
                         n += s.count;
             return n;
@@ -88,13 +88,14 @@ namespace Attrition
             foreach (TEFeatureStorage st in Boxes(p))
             {
                 bool changed = false;
-                ItemStack[] items = st.itemGrid.items;
+                ItemStack[] items = ClaimStorage.OriginalOf(st).items; // a crate's own grid, even while the merged view is open
                 for (int i = 0; i < items.Length && taken < count; i++)
                 {
                     ItemStack s = items[i];
                     if (s == null || s.IsEmpty() || s.itemValue.type != iv.type || s.itemValue.HasModSlots && s.itemValue.HasMods()) continue;
                     int n = ItemClass.GetForId(s.itemValue.type).CanStack() ? Mathf.Min(s.count, count - taken) : 1;
                     removed?.Add(new ItemStack(s.itemValue.Clone(), n));
+                    StorageLog.Line($"craft took {s.itemValue.ItemClass?.Name} x{n} from crate {st.ToWorldPos()}[{i}] ({s.count} -> {s.count - n})");
                     s.count -= n;
                     taken += n;
                     if (s.count <= 0) s.Clear();
@@ -127,7 +128,7 @@ namespace Attrition
         {
             if (!CraftFromStorage.Active) return;
             foreach (TEFeatureStorage st in CraftFromStorage.Boxes(CraftFromStorage.Player(__instance)))
-                foreach (ItemStack s in st.itemGrid.items)
+                foreach (ItemStack s in ClaimStorage.OriginalOf(st).items)
                     if (s != null && !s.IsEmpty()) __result.Add(s);
         }
     }
@@ -214,7 +215,7 @@ namespace Attrition
             if (!Settings.CraftFromStorage || _items == null) return;
             if (__instance.windowGroup?.Controller?.GetChildByType<XUiC_WorkstationInputGrid>() != null) return;
             foreach (TEFeatureStorage st in CraftFromStorage.Boxes(__instance.xui?.playerUI?.entityPlayer))
-                foreach (ItemStack s in st.itemGrid.items)
+                foreach (ItemStack s in ClaimStorage.OriginalOf(st).items)
                     if (s != null && !s.IsEmpty()) _items.Add(s);
         }
     }
