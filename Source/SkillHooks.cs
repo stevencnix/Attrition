@@ -144,6 +144,13 @@ namespace Attrition
                 return;
             }
             if (p != player) { player = p; hasLast = false; }
+
+            // Skill points buy nothing in learn-by-doing mode: clear any that arrive (quests, refunds, events, old saves).
+            if (NoSkillPoints.Active && p.Progression.SkillPoints != 0)
+            {
+                p.Progression.SkillPoints = 0;
+                p.bPlayerStatsChanged = true;
+            }
             Blueprints.GrantStarter(p);
 
             float dt = Time.deltaTime;

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.1
+- **Fixed: skill points could still be spent.** In learn-by-doing mode, perks and attributes can no longer be bought: the buy buttons are hidden and blocked, and any skill points a player gets (the intro quest's reward, refunds, events, older saves) are cleared. The intro quest now gives 5000 XP instead of 5 skill points, and the Forgetting Elixir can't be drunk (it would wipe practiced perks). `SkillPointsFromLevels` in skills.xml restores vanilla buying.
+
 ## 0.5.0
 - **Skills window integration:** practice bars and percentages on every perk, attribute and crafting skill row; practice XP in the info panel; county progress in the header.
 - **Reverse engineering:** scrapping an item can teach its recipe (chance by quality and Intellect).

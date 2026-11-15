@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="7 Days to Die V3.4 tested" src="https://img.shields.io/badge/7%20Days%20to%20Die-V3.4-tested-8b1e14?style=for-the-badge">
-  <img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-3a2a2c?style=for-the-badge">
+  <img alt="Version 0.5.1" src="https://img.shields.io/badge/version-0.5.1-3a2a2c?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c0392b?style=for-the-badge">
   <img alt="Requires EAC off" src="https://img.shields.io/badge/EAC-off-555?style=for-the-badge">
   <img alt="Harmony mod" src="https://img.shields.io/badge/Harmony-C%23%20%2B%20XML-2b4a6b?style=for-the-badge">
@@ -86,7 +86,7 @@ Nothing in Attrition creates zombies out of thin air.
 
 ## <img src="assets/icons/practice.svg" width="32" align="center"> Learn by doing
 
-Level-ups give **no skill points**. Everything is earned by doing related things.
+There are **no skill points**: perks and attributes can't be bought, only practised. Points from any source are cleared, the intro quest gives XP instead, and the Forgetting Elixir can't undo what you've learned.
 
 * **Weapons and tools teach themselves.** Pistol kills train *Gunslinger*, mining trains *Miner 69'er* and *Mother Lode*, and so on. This comes from the items' own tags, so modded items tagged like vanilla work automatically.
 * **Everything else is a rule**: selling → Better Barter, looting → Lucky Looter, cooking → Master Chef, sneak kills → Hidden Strike, sprinting → Cardio, jumping → Parkour, getting hit → Pain Tolerance and your armor's perk, lockpicking, healing, driving, carrying a full pack, planting… Every vanilla perk has a route.

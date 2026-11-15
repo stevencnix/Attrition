@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: skills are learned by doing, so the one quest that grants skill points gives XP instead. -->
+<configs>
+	<insertBefore xpath="//quest/reward[@type='SkillPoints']">
+		<reward type="Exp" value="5000" ischosen="true"/>
+	</insertBefore>
+	<remove xpath="//quest/reward[@type='SkillPoints']" />
+</configs>
