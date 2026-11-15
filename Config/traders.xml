@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: every trader always stocks antibiotics (2-4 at each restock), so infection always has a cure for sale. -->
+<configs>
+	<append xpath="/traders/trader_item_groups/trader_item_group[@name='traderAlways']">
+		<item name="drugAntibiotics" count="2,4"/>
+	</append>
+</configs>

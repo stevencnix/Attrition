@@ -4,6 +4,6 @@
 	<DisplayName value="Attrition" />
 	<Description value="Every zombie counted, every crate final. A fixed, location-based population that never respawns, finite loot with risk-equals-reward loot quality, learn-by-doing skills, and magazines as blueprints." />
 	<Author value="stevencnix" />
-	<Version value="0.9.0" />
+	<Version value="0.9.1" />
 	<Website value="https://github.com/stevencnix/Attrition" />
 </xml>
