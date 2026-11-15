@@ -77,6 +77,7 @@ namespace Attrition
             if (exp <= 0 || type == Progression.XPTypes.Debug || type == Progression.XPTypes.Party ||
                 type == Progression.XPTypes.Crafting) return;
 
+            Stats.Source = type.ToString();
             ItemClass item = null;
             switch (type)
             {
@@ -139,6 +140,7 @@ namespace Attrition
             int n = Math.Min(count, 1000);
             for (int i = 0; i < n; i++)
                 mult += Math.Max(SkillConfig.CraftMinFactor, 1f / (1f + SkillConfig.CraftDiminish * (timesMadeBefore + i)));
+            Stats.Source = "Crafting";
             float xp = craftExp * SkillConfig.CraftScale * mult * SkillConfig.Scale * Social.Factor(p);
             if (xp <= 0f) return;
 
@@ -163,6 +165,7 @@ namespace Attrition
         public static void Activity(EntityPlayerLocal p, string name, float amount, ItemValue item = null)
         {
             if (p == null || amount <= 0f || !SkillConfig.Enabled) return;
+            Stats.Source = name;
             foreach (SkillActivity a in SkillConfig.Activities)
             {
                 if (a.Name != name) continue;

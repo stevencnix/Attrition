@@ -12,6 +12,8 @@ namespace Attrition
         public static float SkillXP;
         public static int Kills;
         public static readonly Dictionary<string, float> XPBy = new Dictionary<string, float>();
+        public static readonly Dictionary<string, float> BySource = new Dictionary<string, float>();
+        public static string Source = "Other";
 
         public static void Touch() { if (SessionStart < 0f) SessionStart = Time.realtimeSinceStartup; }
 
@@ -20,6 +22,7 @@ namespace Attrition
             Touch();
             SkillXP += xp;
             XPBy[name] = (XPBy.TryGetValue(name, out float v) ? v : 0f) + xp;
+            BySource[Source] = (BySource.TryGetValue(Source, out float b) ? b : 0f) + xp;
         }
 
         public static float Hours => SessionStart < 0f ? 0f : (Time.realtimeSinceStartup - SessionStart) / 3600f;
@@ -51,6 +54,7 @@ namespace Attrition
             c.Output($"Session: {Stats.Hours:0.00} h played, day {GameUtils.WorldTimeToDays(w.worldTime)}, player level {p.Progression.Level}");
             c.Output($"Zombie kills: {Stats.Kills} ({Stats.Kills / h:0} per hour)");
             c.Output($"Skill XP: {Stats.SkillXP:0} ({Stats.SkillXP / h:0} per hour)");
+            c.Output("Skill XP by source: " + string.Join(", ", Stats.BySource.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {k.Value:0}")));
             c.Output("Most trained this session:");
             foreach (var kv in Stats.XPBy.OrderByDescending(k => k.Value).Take(8))
             {
@@ -120,7 +124,7 @@ namespace Attrition
                     break;
 
                 case "reset":
-                    Stats.SessionStart = -1f; Stats.SkillXP = 0f; Stats.Kills = 0; Stats.XPBy.Clear();
+                    Stats.SessionStart = -1f; Stats.SkillXP = 0f; Stats.Kills = 0; Stats.XPBy.Clear(); Stats.BySource.Clear();
                     c.Output("Session statistics reset.");
                     break;
 

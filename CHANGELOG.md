@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1
+- **Slower learning.** The first playtest reached attribute level 3 in four attributes in ten minutes. Attributes now take 40% of activity XP (was 100%). Perk ranks cost about twice as much. Crafting XP is ×12 with stronger diminishing returns (was ×25). Movement, damage, lockpicking and consumption pay about half. Mastery perks take 10% (was 20%). Books arrive every 40k XP (was 25k). Crafting no longer feeds Intellect twice.
+- **Crafting skills that only unlocked recipes now do something:** Food, Medical, Seeds, Traps, Workstations and Vehicles levels make those recipes up to 50% faster, and Food, Medical and Seeds add an extra serving, dose or seed from half (Medical: three-quarters) of the max level.
+- **Skill XP by source** in `atbalance` and the playtest log (`skill_xp_by_source` column), to see what drives leveling.
+
 ## 0.8.0
 - **Bigger stacks:** stackable items without quality stack ×4 by default (`<StackMultiplier>` in settings.xml), using the game's own Stack Size Multiplier (max 30000 per stack). A Stack Size Multiplier chosen in the sandbox options takes precedence.
 

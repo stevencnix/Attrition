@@ -63,4 +63,40 @@
 		</effect_group>
 	</append>
 
+
+	<!-- Crafting skills whose level used to only unlock recipes (now blueprints do that) get real level
+	     effects: faster crafting for all, and an extra serving / dose / seed for food, medicine and seeds. -->
+	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingMedical']">
+		<effect_group>
+			<passive_effect name="CraftingTime" operation="perc_add" level="1,75" value="0,-.5" tags="medicalFirstAidBandage,drugFortBites,medicalPlasterCast,drugHerbalAntibiotics,drugRecog,medicalFirstAidKit,drugAntibiotics,drugSteroids"/>
+			<passive_effect name="CraftingOutputCount" operation="base_add" level="56,75" value="1,1" tags="medicalFirstAidBandage,drugFortBites,medicalPlasterCast,drugHerbalAntibiotics,drugRecog,medicalFirstAidKit,drugAntibiotics,drugSteroids"/>
+		</effect_group>
+	</append>
+	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingFood']">
+		<effect_group>
+			<passive_effect name="CraftingTime" operation="perc_add" level="1,100" value="0,-.5" tags="foodCornOnTheCob,foodBakedPotato,foodCornBread,drinkJarGoldenRodTea,foodGrilledMeat,drinkJarRedTea,foodBoiledMeat,drinkJarYuccaJuice,foodBaconAndEggs,drinkJarCoffee,foodPumpkinBread,foodBlueberryPie,foodChickenNuggets,foodPumpkinPie,drinkJarHoneyTea,foodPumpkinCheesecake,foodRoadrunnerChickenJerky,foodVegetableStew,foodMeatStew,foodSteakAndPotato,foodAshChickenStew,drinkYuccaJuiceSmoothie,drinkJarBeer,foodHoboStew,foodFishTacos,foodChiliDog,foodShamChowder,foodHoneyGlazedSham,foodTunaFishGravyToast,drinkJarGrandpasAwesomeSauce,foodShepardsPie,drinkJarGrandpasMoonshine,drinkJarGrandpasLearningElixir,foodHoneyBrisket,foodSpaghetti,foodChickenWings,foodGumboStew"/>
+			<passive_effect name="CraftingOutputCount" operation="base_add" level="50,100" value="1,1" tags="foodCornOnTheCob,foodBakedPotato,foodCornBread,drinkJarGoldenRodTea,foodGrilledMeat,drinkJarRedTea,foodBoiledMeat,drinkJarYuccaJuice,foodBaconAndEggs,drinkJarCoffee,foodPumpkinBread,foodBlueberryPie,foodChickenNuggets,foodPumpkinPie,drinkJarHoneyTea,foodPumpkinCheesecake,foodRoadrunnerChickenJerky,foodVegetableStew,foodMeatStew,foodSteakAndPotato,foodAshChickenStew,drinkYuccaJuiceSmoothie,drinkJarBeer,foodHoboStew,foodFishTacos,foodChiliDog,foodShamChowder,foodHoneyGlazedSham,foodTunaFishGravyToast,drinkJarGrandpasAwesomeSauce,foodShepardsPie,drinkJarGrandpasMoonshine,drinkJarGrandpasLearningElixir,foodHoneyBrisket,foodSpaghetti,foodChickenWings,foodGumboStew"/>
+		</effect_group>
+	</append>
+	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingSeeds']">
+		<effect_group>
+			<passive_effect name="CraftingTime" operation="perc_add" level="1,20" value="0,-.5" tags="plantedCotton1,plantedGoldenrod1,plantedChrysanthemum1,plantedCoffee1,plantedYucca1,plantedAloe1,plantedBlueberry1,plantedHop1,plantedPumpkin1,plantedMushroom1,plantedCorn1,plantedPotato1"/>
+			<passive_effect name="CraftingOutputCount" operation="base_add" level="10,20" value="1,1" tags="plantedCotton1,plantedGoldenrod1,plantedChrysanthemum1,plantedCoffee1,plantedYucca1,plantedAloe1,plantedBlueberry1,plantedHop1,plantedPumpkin1,plantedMushroom1,plantedCorn1,plantedPotato1"/>
+		</effect_group>
+	</append>
+	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingTraps']">
+		<effect_group>
+			<passive_effect name="CraftingTime" operation="perc_add" level="1,100" value="0,-.5" tags="electricfencepost,dartTrap,bladeTrap,shotgunTurret,autoTurret,m60Turret"/>
+		</effect_group>
+	</append>
+	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingWorkstations']">
+		<effect_group>
+			<passive_effect name="CraftingTime" operation="perc_add" level="1,75" value="0,-.5" tags="forge,cntChickenCoop,toolBellows,workbench,resourceLockPick,toolChickenCoopLamp,cntDewCollector,toolChickenCoopRun,toolAnvil,toolChickenCoopNestingBox,toolDewGatherer,cntApiary,toolDewTarp,cementMixer,toolApiaryExtractor,toolApiaryBroodBox,toolDewFilter,chemistryStation,toolApiarySmoker,toolForgeCrucible"/>
+		</effect_group>
+	</append>
+	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingVehicles']">
+		<effect_group>
+			<passive_effect name="CraftingTime" operation="perc_add" level="1,100" value="0,-.5" tags="vehicleBicycleChassis,vehicleBicycleHandlebars,vehicleWheels,vehicleMinibikeChassis,vehicleMinibikeHandlebars,resourceOil,ammoGasCan,vehicleMotorcycleChassis,vehicleMotorcycleHandlebars,ammoGasCanBundle,vehicleTruck4x4Chassis,vehicleTruck4x4Accessories,vehicleGyroCopterChassis,vehicleGyroCopterAccessories"/>
+		</effect_group>
+	</append>
 </configs>

@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="7 Days to Die V3.4 tested" src="https://img.shields.io/badge/7%20Days%20to%20Die-V3.4-tested-8b1e14?style=for-the-badge">
-  <img alt="Version 0.8.0" src="https://img.shields.io/badge/version-0.8.0-3a2a2c?style=for-the-badge">
+  <img alt="Version 0.8.1" src="https://img.shields.io/badge/version-0.8.1-3a2a2c?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c0392b?style=for-the-badge">
   <img alt="Requires EAC off" src="https://img.shields.io/badge/EAC-off-555?style=for-the-badge">
   <img alt="Harmony mod" src="https://img.shields.io/badge/Harmony-C%23%20%2B%20XML-2b4a6b?style=for-the-badge">
@@ -111,7 +111,7 @@ Vanilla's +1 health and stamina per player level is removed; these replace it.
 ## <img src="assets/icons/blueprint.svg" width="32" align="center"> Magazines are blueprints
 
 * **Reading a magazine teaches the next blueprint** of that skill, in vanilla order (stone/pipe → iron → steel → …). It doesn't raise the skill.
-* **Crafting and fighting raise the skill**, which sets crafting **quality**. A fresh Desert Vulture blueprint crafts at low quality until you've practised.
+* **Crafting and fighting raise the skill**, which sets crafting **quality**. A fresh Desert Vulture blueprint crafts at low quality until you've practised. For skills without quality (food, medicine, seeds, traps, workstations, vehicles), the level makes those recipes up to 50% faster, and food, medicine and seeds give an extra serving, dose or seed at higher levels.
 * Starter blueprints (stone tools, pipe weapons, primitive armor) are known from the start. 138 blueprints span 24 skills, and armor is split by tier.
 * **Blueprint copies:** craft one from paper and glue. It holds your most advanced blueprint of that skill, and whoever reads it learns exactly that one. Great for co-op and trading.
 * Magazines and copies that would teach you nothing **can't be read and aren't used up**, so you can sell them. Traders stock every magazine.

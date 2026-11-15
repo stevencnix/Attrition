@@ -46,11 +46,11 @@
 	<Scale value="1.0" />
 
 	<!-- Cost of each perk rank, rank 1 first. Perks with more ranks reuse the last value. -->
-	<PerkCost value="4000,12000,30000,60000,110000" />
+	<PerkCost value="8000,25000,60000,120000,220000" />
 
 	<!-- Cost of each attribute level, level 2 first (attributes start at 1). -->
 	<AttributeCost value="5000,10000,15000,25000,35000,50000,70000,90000,120000" />
-	<AttributeShare value="1.0" />
+	<AttributeShare value="0.4" />
 
 	<!-- Which activity trains which attribute. from = perk:share, ... ("craft" = crafting XP).
 	     A perk not listed here trains its vanilla parent attribute. -->
@@ -59,7 +59,7 @@
 		<Attribute name="attPerception" from="perkGunslinger, perkDeadEye, perkBoomstick, perkMachineGunner, perkArchery, perkPenetrator, perkDemolitionsExpert, perkLuckyLooter, perkTreasureHunter, perkSalvageOperations, perkAnimalTracker" />
 		<Attribute name="attFortitude"  from="perkPainTolerance, perkHealingFactor, perkBrawler, perkFlurryOfFortitude, perkSiphoningStrikes, perkSlowMetabolism, perkRuleOneCardio:0.5, perkMediumArmor:0.5, perkHeavyArmor:0.5, perkTheHuntsman:0.5, perkLivingOffTheLand:0.5" />
 		<Attribute name="attAgility"    from="perkRuleOneCardio, perkParkour, perkHardTarget, perkRunAndGun, perkFromTheShadows, perkHiddenStrike, perkDeepCuts, perkJavelinMaster, perkFlurryOfAgility, perkFlurryOfPerception, perkLightArmor, perkInfiltrator, perkLockPicking" />
-		<Attribute name="attIntellect"  from="craft, perkBetterBarter, perkDaringAdventurer, perkCharismaticNature, perkAdvancedEngineering, perkGreaseMonkey, perkElectrocutioner, perkTurrets, perkPhysician, perkMasterChef, perkLivingOffTheLand:0.5" />
+		<Attribute name="attIntellect"  from="craft:0.5, perkBetterBarter, perkDaringAdventurer, perkCharismaticNature, perkAdvancedEngineering:0.5, perkGreaseMonkey:0.5, perkElectrocutioner, perkTurrets, perkPhysician:0.5, perkMasterChef:0.5, perkLivingOffTheLand:0.5" />
 	</AttributeMap>
 
 	<!-- Crafting skill cost from level L to L+1 = base + perLevel x L. About 240k XP to reach 100. -->
@@ -73,9 +73,9 @@
 	     Crafting: recipe craft XP (vanilla value, about 10-50 for small items, hundreds for big ones)
 	       x craftScale, reduced the more often you have made that recipe:
 	       x 1 / (1 + diminish x times made), never below minFactor.
-	       Pistol: about 600 the first time, about 120 at its floor.
+	       Pistol: about 290 the first time, about 30 at its floor.
 	     Fighting/working: fightScale x the skill XP of the kill/harvest/repair (about 500 per pistol kill). -->
-	<CraftingSkillXP craftScale="25" diminish="0.05" minFactor="0.2" fightScale="0.5" />
+	<CraftingSkillXP craftScale="12" diminish="0.1" minFactor="0.1" fightScale="0.3" />
 
 	<!-- Skill XP per vanilla XP, by type. -->
 	<XPType name="Kill"       scale="1.0" />
@@ -129,32 +129,32 @@
 
 	<!-- ===== ACTIVITIES (things with no vanilla XP) =====
 	     Amounts are skill XP per unit, before Scale. -->
-	<Activity name="sprintMeter"   give="perkRuleOneCardio:3, perkHardTarget:1" />
-	<Activity name="sneakMeter"    give="perkFromTheShadows:4, perkInfiltrator:1.5" />
-	<Activity name="jump"          give="perkParkour:60" />
-	<Activity name="driveMeter"    give="perkGreaseMonkey:1, craftingVehicles:0.5" />
+	<Activity name="sprintMeter"   give="perkRuleOneCardio:1.5, perkHardTarget:0.5" />
+	<Activity name="sneakMeter"    give="perkFromTheShadows:2, perkInfiltrator:0.75" />
+	<Activity name="jump"          give="perkParkour:25" />
+	<Activity name="driveMeter"    give="perkGreaseMonkey:0.5, craftingVehicles:0.25" />
 	<!-- seconds spent moving with the backpack at least packMuleFill full -->
-	<Activity name="loadedSecond"  give="perkPackMule:3" packMuleFill="0.8" />
+	<Activity name="loadedSecond"  give="perkPackMule:1.5" packMuleFill="0.8" />
 	<!-- per point of damage taken; armor perks for each equipped piece with the tag -->
-	<Activity name="damageTaken"   give="perkPainTolerance:20, perkHealingFactor:10, perkHardTarget:5" />
-	<Activity name="damageTaken"   tags="lightArmor"  give="perkLightArmor:6" />
-	<Activity name="damageTaken"   tags="mediumArmor" give="perkMediumArmor:6" />
-	<Activity name="damageTaken"   tags="heavyArmor"  give="perkHeavyArmor:6" />
-	<Activity name="lockpick"      give="perkLockPicking:1500" />
-	<Activity name="consume" tags="medical"     give="perkPhysician:400, craftingMedical:150" />
-	<Activity name="consume" tags="food,drinks" give="perkSlowMetabolism:150" />
+	<Activity name="damageTaken"   give="perkPainTolerance:10, perkHealingFactor:5, perkHardTarget:2.5" />
+	<Activity name="damageTaken"   tags="lightArmor"  give="perkLightArmor:3" />
+	<Activity name="damageTaken"   tags="mediumArmor" give="perkMediumArmor:3" />
+	<Activity name="damageTaken"   tags="heavyArmor"  give="perkHeavyArmor:3" />
+	<Activity name="lockpick"      give="perkLockPicking:1000" />
+	<Activity name="consume" tags="medical"     give="perkPhysician:200, craftingMedical:75" />
+	<Activity name="consume" tags="food,drinks" give="perkSlowMetabolism:60" />
 
 	<!-- ===== MASTERY PERKS ===== share of all XP gained by the attribute -->
-	<Mastery perk="perkPerceptionMastery" attribute="attPerception" share="0.2" />
-	<Mastery perk="perkStrengthMastery"   attribute="attStrength"   share="0.2" />
-	<Mastery perk="perkFortitudeMastery"  attribute="attFortitude"  share="0.2" />
-	<Mastery perk="perkAgilityMastery"    attribute="attAgility"    share="0.2" />
-	<Mastery perk="perkIntellectMastery"  attribute="attIntellect"  share="0.2" />
+	<Mastery perk="perkPerceptionMastery" attribute="attPerception" share="0.1" />
+	<Mastery perk="perkStrengthMastery"   attribute="attStrength"   share="0.1" />
+	<Mastery perk="perkFortitudeMastery"  attribute="attFortitude"  share="0.1" />
+	<Mastery perk="perkAgilityMastery"    attribute="attAgility"    share="0.1" />
+	<Mastery perk="perkIntellectMastery"  attribute="attIntellect"  share="0.1" />
 
 	<!-- ===== BOOKS =====
 	     Every "every" skill XP earned in the listed perks grants the next unread volume of the series.
 	     Reading all volumes still grants the series' Complete bonus. Found books still work. -->
-	<Books every="25000">
+	<Books every="40000">
 		<Book group="skillPistolPete"      perks="perkGunslinger" />
 		<Book group="skillSniper"          perks="perkDeadEye" />
 		<Book group="skillShotguns"        perks="perkBoomstick" />
