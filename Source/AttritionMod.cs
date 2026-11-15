@@ -27,7 +27,6 @@ namespace Attrition
             Siege.Tick(w);
             Arrivals.Tick(w);
             AreaSync.Tick(w, dt);
-            Factions.Tick(w, dt);
         }
 
         private static void OnGameStartDone(ref ModEvents.SGameStartDoneData _data)
@@ -39,8 +38,6 @@ namespace Attrition
             Spill.Clear();
             Siege.Reset();
             Arrivals.Reset();
-            Factions.Reset();
-            Factions.Discover();
             AreaCache.Clear();
             Registry.Init(GameManager.Instance.World);
 

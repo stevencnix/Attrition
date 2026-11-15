@@ -109,7 +109,7 @@ namespace Attrition
         }
     }
 
-    /// <summary>No random wandering hordes. Bandits and blood moons are left alone.</summary>
+    /// <summary>No random wandering hordes. Blood moons are left alone.</summary>
     [HarmonyPatch(typeof(AIDirectorWanderingHordeComponent), nameof(AIDirectorWanderingHordeComponent.StartSpawning))]
     public static class Patch_NoWanderingHordes
     {

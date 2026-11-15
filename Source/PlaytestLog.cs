@@ -40,14 +40,13 @@ namespace Attrition
             using (var sw = new StreamWriter(f, append: true))
             {
                 if (header)
-                    sw.WriteLine("realtime,day,hours_played,player_level,kills,skill_xp,str,per,for,agi,int,perks_total,blueprints_known,nearby_zombies,nearby_districts,nearby_reclaimed,county_pct,bloodmoon_drawn,raids,bandits_killed");
+                    sw.WriteLine("realtime,day,hours_played,player_level,kills,skill_xp,str,per,for,agi,int,perks_total,blueprints_known,nearby_zombies,nearby_districts,nearby_reclaimed,county_pct,bloodmoon_drawn");
                 int perks = Progression.ProgressionClasses.Values.Where(c => c.IsPerk).Sum(c => p.Progression.GetProgressionValue(c.Name)?.Level ?? 0);
                 sw.WriteLine(string.Join(",",
                     DateTime.Now.ToString("s"), day, Stats.Hours.ToString("0.00"), p.Progression.Level, Stats.Kills, Stats.SkillXP.ToString("0"),
                     lvl("attStrength"), lvl("attPerception"), lvl("attFortitude"), lvl("attAgility"), lvl("attIntellect"), perks, Blueprints.KnownCount(p),
                     near.Sum(a => a.Remaining), near.Count, near.Count(a => a.Reclaimed),
-                    Registry.Loaded ? Registry.Percent.ToString("0.0") : "", BloodMoonDrawnTonight,
-                    Registry.Loaded ? Registry.Raids.ToString() : "", Registry.Loaded ? Registry.BanditsKilled.ToString() : ""));
+                    Registry.Loaded ? Registry.Percent.ToString("0.0") : "", BloodMoonDrawnTonight));
             }
             BloodMoonDrawnTonight = 0;
         }

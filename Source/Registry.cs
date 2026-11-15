@@ -17,8 +17,7 @@ namespace Attrition
         public static readonly Dictionary<long, Zone> Districts = new Dictionary<long, Zone>();
         public static readonly HashSet<long> Reclaimed = new HashSet<long>();
         public static readonly HashSet<string> Milestones = new HashSet<string>();
-        public static int ZombiesKilled, BanditsKilled, BloodMoonDrawn, Raids;
-        public static int NextRaidDay = -1;
+        public static int ZombiesKilled, BloodMoonDrawn;
         public static bool Loaded;
         private static string file;
 
@@ -28,8 +27,7 @@ namespace Attrition
         public static void Init(World w)
         {
             Districts.Clear(); Reclaimed.Clear(); Milestones.Clear();
-            ZombiesKilled = BanditsKilled = BloodMoonDrawn = Raids = 0;
-            NextRaidDay = -1;
+            ZombiesKilled = BloodMoonDrawn = 0;
             Loaded = false;
             if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
 
@@ -94,7 +92,6 @@ namespace Attrition
             foreach (var g in Districts.GroupBy(d => d.Value).OrderBy(g => g.Key))
                 yield return $"  {Loc.ZoneName(g.Key),-24} {g.Count(d => Reclaimed.Contains(d.Key))}/{g.Count()}";
             yield return $"Day {GameUtils.WorldTimeToDays(w.worldTime)}. Zombies put down: {ZombiesKilled}. Drawn by blood moons: {BloodMoonDrawn}.";
-            yield return $"Bandit raids: {Raids}, bandits killed: {BanditsKilled}.";
             yield return "Milestones: " + (Milestones.Count == 0 ? "none yet" : string.Join(", ", Milestones));
         }
 
@@ -105,9 +102,8 @@ namespace Attrition
             {
                 var root = new XElement("AttritionWorld",
                     new XElement("Stats",
-                        new XAttribute("zombiesKilled", ZombiesKilled), new XAttribute("banditsKilled", BanditsKilled),
-                        new XAttribute("bloodMoonDrawn", BloodMoonDrawn), new XAttribute("raids", Raids),
-                        new XAttribute("nextRaidDay", NextRaidDay)),
+                        new XAttribute("zombiesKilled", ZombiesKilled),
+                        new XAttribute("bloodMoonDrawn", BloodMoonDrawn)),
                     new XElement("Milestones", string.Join(",", Milestones)),
                     new XElement("Districts", Districts.Select(d =>
                         new XElement("D", new XAttribute("k", d.Key), new XAttribute("z", (int)d.Value),
@@ -127,10 +123,7 @@ namespace Attrition
                 if (st != null)
                 {
                     ZombiesKilled = (int?)st.Attribute("zombiesKilled") ?? 0;
-                    BanditsKilled = (int?)st.Attribute("banditsKilled") ?? 0;
                     BloodMoonDrawn = (int?)st.Attribute("bloodMoonDrawn") ?? 0;
-                    Raids = (int?)st.Attribute("raids") ?? 0;
-                    NextRaidDay = (int?)st.Attribute("nextRaidDay") ?? -1;
                 }
                 foreach (string m in ((string)root.Element("Milestones") ?? "").Split(','))
                     if (m.Length > 0) Milestones.Add(m);

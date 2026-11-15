@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1
+- Bandits, survivor NPCs and bandit scavenging are left out for now (they need an NPC pack in 3.4). Raid statistics are removed from `atgoal` and the playtest log.
+
 ## 0.4.0
 - **Reclaim the county:** every district on the map is tracked (`atgoal`), with milestones and a final goal. Saved as `Attrition_world.xml`.
 - **Reclaimed ground is safe** (no siege, noise or arrival zombies), and **trader goodwill** improves prices near reclaimed districts.

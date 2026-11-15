@@ -72,24 +72,6 @@
 	     populated areas farthest from each player (never reclaimed ones). Off keeps the world finite. -->
 	<Arrivals enabled="false" perDay="3" />
 
-	<!-- ===== BANDITS & SURVIVORS =====
-	     7 Days to Die 3.4 has no usable human NPC bodies (vanilla keeps its survivor NPCs disabled),
-	     so raiders and survivors come from an NPC pack such as 0-SCore + NPCCore (with or without its
-	     bandit packs). Attrition finds them automatically: humans of faction "bandits" raid, and
-	     non-hostile humans of faction "whiteriver" settle reclaimed districts. List exact class names
-	     in classes="a,b,c" to choose yourself. Without an NPC pack, raids and survivors are skipped;
-	     scavenging still applies.
-	     raids: a bandit party every intervalMin-intervalMax days from firstDay, 2 + 1 per two weeks
-	     (max maxGroup), arriving 70-110 m from a player in daytime. Bandits hate everyone.
-	     scavenge: chance an unopened container was already picked clean = min(scavengeMax,
-	     scavengePerDay x day), scaled by district (towns most, military least; never reclaimed ones
-	     or quest loot).
-	     Survivors: min-max friendly survivors live in each reclaimed district you visit and fight
-	     zombies and bandits. Lost ones are replaced after a day. -->
-	<Bandits raids="true" firstDay="4" intervalMin="3" intervalMax="5" maxGroup="6"
-	         scavenge="true" scavengePerDay="0.005" scavengeMax="0.3" classes="" />
-	<Survivors enabled="true" min="1" max="3" classes="" />
-
 	<!-- One CSV row per in-game day (Attrition_playtest.csv in the save folder) for balance tuning. -->
 	<PlaytestLog value="true" />
 

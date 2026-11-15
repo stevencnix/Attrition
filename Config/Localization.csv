@@ -45,9 +45,7 @@ attritionMilestoneFirst,ui,Text,,,Your first district is reclaimed. The county i
 attritionMilestoneMilitary,ui,Text,,,Every military site is reclaimed. The army's war is over; yours almost is.
 attritionMilestonePct,ui,Text,,,{0}% of the county reclaimed.
 attritionMilestoneWon,ui,Text,,,"The county is reclaimed. Day {0}, {1} zombies put down. Type atgoal for the full record."
-attritionRaid,ui,Text,,,Voices on the wind. Raiders are coming for what you have.
 attritionReclaimed,ui,Text,,,District reclaimed: {0}. Loot here is better for you now.
-attritionScavenged,ui,Text,,,Someone got here first.
 attritionSeriesComplete,ui,Text,,,Series complete!
 attritionSiege,ui,Text,,,Something is drawn to your camp. More of them are out there tonight.
 attritionStreetsClear,ui,Text,,,{0}: the streets are clear. The buildings are not.
