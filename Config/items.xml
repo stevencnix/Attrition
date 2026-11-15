@@ -133,11 +133,15 @@
 			<property name="CustomIconTint" value="190,215,255"/>
 		</item>
 	</append>
-	<!-- Scout's notes: reading reveals unreclaimed districts within 2 km (Attrition.dll). -->
+	<!-- Scout's notes: reading reveals unreclaimed districts within 2 km (Attrition.dll).
+	     Built on the plain note, not the Duke's letter: that one brings its read prompt, 100 XP and quest flag. -->
 	<append xpath="/items">
 		<item name="attritionScoutNotes">
-			<property name="Extends" value="noteDuke01"/>
+			<property name="Extends" value="blankNoteMaster"/>
 			<property name="CreativeMode" value="Player"/>
+			<property name="CustomIcon" value="challengeQuestMaster"/>
+			<property name="SoundPickup" value="map_grab"/>
+			<property name="SoundPlace" value="map_place"/>
 			<property name="Stacknumber" value="10"/>
 			<property name="EconomicValue" value="80"/>
 			<property name="DescriptionKey" value="attritionScoutNotesDesc"/>
@@ -148,4 +152,8 @@
 			</property>
 		</item>
 	</append>
+
+	<!-- Jars are never destroyed: drinking or eating from a jar always gives the empty jar back
+	     (vanilla gives it back only by the Jar Refund chance). Crafting returns jars too (Source/Jars.cs). -->
+	<set xpath="/items/item/property[@class]/property[@name='Use_jar_refund']/@value">false</set>
 </configs>

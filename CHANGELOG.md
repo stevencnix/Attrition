@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.4
+- **Jars are never destroyed.** Drinking or eating from a jar always gives the empty jar back, and crafting returns every jar its ingredients used (boiled water into stew, glue or antibiotics gives the jar back; into tea it stays in the tea). Works at workstations while you're away too.
+- **Gun containers hold guns.** Gun safes, gun racks, gun store crates, ammo displays, ammo piles and munitions boxes no longer roll melee weapons, melee mods, robotics or the primitive bow. Weapon bags, military lockers and police cars are unchanged. Regenerate with `scripts/gen_gun_loot.py` after a game update.
+- **Scout's notes** no longer show the Duke's note prompt or give its XP and quest flag.
+- **Grow lights** (`<GrowLights>`): crops plant and grow by lamp or torch light, not only sunlight, so bunkers and basements can be farmed. The Blue Sky Project bunker (`rooms="bombshelter_10"`) counts as fully lit.
+
 ## 0.11.3
 - **Storage is fast again.** In the merged claim storage view, each change redrew the whole window (up to 900 slots) several times and re-sent the crate; now the window redraws at most once per frame. Quick-stacking into a large claim no longer crawls.
 - Crafting from storage counts the claim crates once per frame instead of rescanning every crate for every ingredient of every recipe.

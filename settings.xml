@@ -117,6 +117,12 @@
 	<!-- Scout's notes in book piles and bookcases: reading one marks unreclaimed districts within 2 km. -->
 	<ScoutNotes value="true" />
 
+	<!-- Grow lights: crops plant and grow by lamp or torch light too, not only sunlight, so bunkers and
+	     basements can be farmed (vanilla needs sunlight 8 of 15 on the block above the crop).
+	     rooms: POIs built as grow rooms, where crops count as fully lit whatever the light
+	     (bombshelter_10 is the Blue Sky Project: a soil floor and a wall of dim LED panels, underground). -->
+	<GrowLights value="true" rooms="bombshelter_10" />
+
 	<!-- Natural resources regrow (loot and zombies don't): felled trees, harvested stumps, mined
 	     boulders and picked wild plants grow back after these many days, if the spot is still empty
 	     (or only the stump is left), outside POIs and land claims, and no player is within 40 m.
