@@ -47,6 +47,7 @@ namespace Attrition
             SkillEngine.OnGameStart();
             Blueprints.Init();
             Spill.Clear();
+            Jars.Clear();
             Siege.Reset();
             Arrivals.Reset();
             AreaCache.Clear();

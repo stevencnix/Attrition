@@ -42,7 +42,8 @@ namespace Attrition
         public static string DeathMode = "practice"; // practice | newPerson | oneLife
         public static bool OneLife => DeathMode == "oneLife";
         public static bool NewPerson => DeathMode == "newPerson" || DeathMode == "oneLife";
-        public static bool Regrowth = true, ContractsEnabled = true, ScoutNotes = true, CraftFromStorageClients = true;
+        public static bool Regrowth = true, ContractsEnabled = true, ScoutNotes = true, CraftFromStorageClients = true, GrowLights = true;
+        public static readonly System.Collections.Generic.HashSet<string> GrowRooms = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase) { "bombshelter_10" };
         public static float StormShare = 0.5f, FortMax = 0.75f;
         public static int FortRadius = 12, FortBlocks = 400, ContractRadius = 1500;
         public static float ContractPayMultiplier = 1f;
@@ -232,6 +233,13 @@ namespace Attrition
                 XElement ct = root.Element("Contracts");
                 if (ct != null) { ContractsEnabled = AttrBool(ct, "enabled", ContractsEnabled); ContractRadius = (int)Float(ct, "radius", ContractRadius); ContractPayMultiplier = Float(ct, "pay", ContractPayMultiplier); }
                 ScoutNotes = Bool(root, "ScoutNotes", ScoutNotes);
+                GrowLights = Bool(root, "GrowLights", GrowLights);
+                string rooms = (string)root.Element("GrowLights")?.Attribute("rooms");
+                if (rooms != null)
+                {
+                    GrowRooms.Clear();
+                    foreach (string r in rooms.Split(',')) if (r.Trim().Length > 0) GrowRooms.Add(r.Trim());
+                }
                 XElement cfsEl = root.Element("CraftFromStorage");
                 if (cfsEl != null) CraftFromStorageClients = AttrBool(cfsEl, "clients", CraftFromStorageClients);
                 XElement rg = root.Element("Regrowth");

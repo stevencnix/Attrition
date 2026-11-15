@@ -7,4 +7,186 @@
 	<append xpath="/lootcontainers/lootgroup[@name='groupBookcase']">
 		<item name="attritionScoutNotes" prob="0.25"/>
 	</append>
+	<!-- BEGIN gun-only containers (scripts/gen_gun_loot.py) -->
+	<!-- Gun safes, gun racks, gun store crates, ammo displays, ammo piles and munitions boxes hold
+	     guns, gun parts, gun mods and ammo: no melee weapons, melee mods or robotics. -->
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponsT0_Ranged']">
+		<lootgroup name="attritionGun_groupWeaponsT0_Ranged" abundance_type="Ranged">
+			<item group="groupWeaponsT0_Gunslinger" tags="handgunSkill" />
+			<item group="groupWeaponsT0_Boomstick" tags="shotgunSkill" />
+			<item group="groupWeaponsT0_DeadEye" tags="rifleSkill" />
+			<item group="groupWeaponsT0_Machinegunner" tags="machinegunSkill" />
+			<item group="groupWeaponsT1_Demolitionist" tags="explosivesSkill" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponsT1_Ranged']">
+		<lootgroup name="attritionGun_groupWeaponsT1_Ranged" abundance_type="Ranged">
+			<item group="groupWeaponsT1_DeadEye" tags="rifleSkill" />
+			<item group="groupWeaponsT1_Demolitionist" tags="explosivesSkill" />
+			<item group="groupWeaponsT1_Boomstick" tags="shotgunSkill" />
+			<item group="groupWeaponsT1_Machinegunner" tags="machinegunSkill" />
+			<item group="groupWeaponsT1_Archery" tags="bowSkill" />
+			<item group="groupWeaponsT1_Gunslinger" tags="handgunSkill" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponsT2_Ranged']">
+		<lootgroup name="attritionGun_groupWeaponsT2_Ranged" abundance_type="Ranged">
+			<item group="groupWeaponsT2_DeadEye" tags="rifleSkill" />
+			<item group="groupWeaponsT2_Demolitionist" tags="explosivesSkill" />
+			<item group="groupWeaponsT2_Boomstick" tags="shotgunSkill" />
+			<item group="groupWeaponsT2_Machinegunner" tags="machinegunSkill" />
+			<item group="groupWeaponsT3_Archery" tags="bowSkill" />
+			<item group="groupWeaponsT2_Gunslinger" tags="handgunSkill" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponsT3_Ranged']">
+		<lootgroup name="attritionGun_groupWeaponsT3_Ranged" abundance_type="Ranged">
+			<item group="groupWeaponsT3_DeadEye" tags="rifleSkill" />
+			<item group="groupWeaponsT3_Demolitionist" tags="explosivesSkill" />
+			<item group="groupWeaponsT3_Boomstick" tags="shotgunSkill" />
+			<item group="groupWeaponsT3_Machinegunner" tags="machinegunSkill" />
+			<item group="groupWeaponsT3_Archery" tags="bowSkill" />
+			<item group="groupWeaponsT3_Gunslinger" tags="handgunSkill" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeapons_RangedParts']">
+		<lootgroup name="attritionGun_groupWeapons_RangedParts">
+			<item name="gunMGT1AK47Parts" count="1,4" />
+			<item name="gunHandgunT1PistolParts" count="1,4" />
+			<item name="gunBowT1WoodenBowParts" count="1,4" />
+			<item name="gunRifleT1HuntingRifleParts" count="1,4" />
+			<item name="gunShotgunT1DoubleBarrelParts" count="1,4" />
+			<item name="gunExplosivesT3RocketLauncherParts" count="1,4" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponsRangedScaled']">
+		<lootgroup name="attritionGun_groupWeaponsRangedScaled">
+			<item group="attritionGun_groupWeaponsT0_Ranged" loot_prob_template="ProbT0" />
+			<item group="attritionGun_groupWeaponsT1_Ranged" loot_prob_template="ProbT1" />
+			<item group="attritionGun_groupWeapons_RangedParts" loot_prob_template="ProbT1Cap" />
+			<item group="attritionGun_groupWeaponsT2_Ranged" loot_prob_template="ProbT2" />
+			<item group="attritionGun_groupWeaponsT3_Ranged" loot_prob_template="ProbT3" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponsAllScaledNoStone']">
+		<lootgroup name="attritionGun_groupWeaponsAllScaledNoStone">
+			<item group="attritionGun_groupWeaponsRangedScaled" tags="rifleSkill,shotgunSkill,handgunSkill,machinegunSkill,bowSkill,explosivesSkill,roboticsSkill" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='modMeleeT3']">
+		<lootgroup name="attritionGun_modMeleeT3" abundance_type="Melee">
+			<item name="modFuelTankSmall" loot_prob_template="ProbT3" />
+			<item name="modFuelTankLarge" loot_prob_template="ProbT3" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='modGunMeleeT3']">
+		<lootgroup name="attritionGun_modGunMeleeT3">
+			<item group="attritionGun_modMeleeT3" />
+			<item name="modGunMeleeRadRemover" loot_prob_template="low" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponModsT1']">
+		<lootgroup name="attritionGun_groupWeaponModsT1">
+			<item group="modGunT1" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponModsT2']">
+		<lootgroup name="attritionGun_groupWeaponModsT2">
+			<item group="modGunT2" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponModsT3']">
+		<lootgroup name="attritionGun_groupWeaponModsT3">
+			<item group="attritionGun_modGunMeleeT3" />
+			<item group="attritionGun_modGunMeleeT3" />
+			<item group="modGunT3" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponModsScaled']">
+		<lootgroup name="attritionGun_groupWeaponModsScaled">
+			<item group="attritionGun_groupWeaponModsT1" loot_prob_template="med" />
+			<item group="attritionGun_groupWeaponModsT2" loot_prob_template="med" />
+			<item group="attritionGun_groupWeaponModsT3" loot_prob_template="med" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='weaponParts']">
+		<lootgroup name="attritionGun_weaponParts">
+			<item name="gunMGT1AK47Parts" count="1,2" />
+			<item name="gunHandgunT1PistolParts" count="1,2" />
+			<item name="gunBowT1WoodenBowParts" count="1,2" />
+			<item name="gunRifleT1HuntingRifleParts" count="1,2" />
+			<item name="gunShotgunT1DoubleBarrelParts" count="1,2" />
+			<item name="gunExplosivesT3RocketLauncherParts" count="1,2" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponsLowHighMed']">
+		<lootgroup name="attritionGun_groupWeaponsLowHighMed">
+			<item group="attritionGun_groupWeaponModsScaled" loot_prob_template="low" />
+			<item group="attritionGun_weaponParts" loot_prob_template="high" tags="spearSkill,clubSkill,sledgeSkill,knuckleSkill,bladeSkill,roboticsSkill,rifleSkill,shotgunSkill,handgunSkill,machinegunSkill,bowSkill,explosivesSkill" />
+			<item group="attritionGun_groupWeaponsAllScaledNoStone" loot_prob_template="med" tags="spearSkill,clubSkill,sledgeSkill,knuckleSkill,bladeSkill,roboticsSkill,rifleSkill,shotgunSkill,handgunSkill,machinegunSkill,bowSkill,explosivesSkill" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponsLowMedHigh']">
+		<lootgroup name="attritionGun_groupWeaponsLowMedHigh">
+			<item group="attritionGun_groupWeaponModsScaled" loot_prob_template="low" />
+			<item group="attritionGun_weaponParts" loot_prob_template="med" tags="spearSkill,clubSkill,sledgeSkill,knuckleSkill,bladeSkill,roboticsSkill,rifleSkill,shotgunSkill,handgunSkill,machinegunSkill,bowSkill,explosivesSkill" />
+			<item group="attritionGun_groupWeaponsAllScaledNoStone" loot_prob_template="high" tags="spearSkill,clubSkill,sledgeSkill,knuckleSkill,bladeSkill,roboticsSkill,rifleSkill,shotgunSkill,handgunSkill,machinegunSkill,bowSkill,explosivesSkill" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponsMedMedLow']">
+		<lootgroup name="attritionGun_groupWeaponsMedMedLow">
+			<item group="attritionGun_groupWeaponModsScaled" loot_prob_template="med" />
+			<item group="attritionGun_weaponParts" loot_prob_template="med" tags="spearSkill,clubSkill,sledgeSkill,knuckleSkill,bladeSkill,roboticsSkill,rifleSkill,shotgunSkill,handgunSkill,machinegunSkill,bowSkill,explosivesSkill" />
+			<item group="attritionGun_groupWeaponsAllScaledNoStone" loot_prob_template="low" tags="spearSkill,clubSkill,sledgeSkill,knuckleSkill,bladeSkill,roboticsSkill,rifleSkill,shotgunSkill,handgunSkill,machinegunSkill,bowSkill,explosivesSkill" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponsMedMedMed']">
+		<lootgroup name="attritionGun_groupWeaponsMedMedMed">
+			<item group="attritionGun_groupWeaponModsScaled" loot_prob_template="med" />
+			<item group="attritionGun_weaponParts" loot_prob_template="med" tags="spearSkill,clubSkill,sledgeSkill,knuckleSkill,bladeSkill,roboticsSkill,rifleSkill,shotgunSkill,handgunSkill,machinegunSkill,bowSkill,explosivesSkill" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponsMedLow']">
+		<lootgroup name="attritionGun_groupWeaponsMedLow">
+			<item group="attritionGun_groupWeaponModsScaled" loot_prob_template="medLow" />
+			<item group="attritionGun_weaponParts" loot_prob_template="high" tags="spearSkill,clubSkill,sledgeSkill,knuckleSkill,bladeSkill,roboticsSkill,rifleSkill,shotgunSkill,handgunSkill,machinegunSkill,bowSkill,explosivesSkill" />
+			<item group="attritionGun_groupWeaponsAllScaledNoStone" loot_prob_template="med" tags="spearSkill,clubSkill,sledgeSkill,knuckleSkill,bladeSkill,roboticsSkill,rifleSkill,shotgunSkill,handgunSkill,machinegunSkill,bowSkill,explosivesSkill" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponsMedMedHigh']">
+		<lootgroup name="attritionGun_groupWeaponsMedMedHigh">
+			<item group="attritionGun_groupWeaponsAllScaledNoStone" loot_prob_template="high" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupWeaponsHighMedLow']">
+		<lootgroup name="attritionGun_groupWeaponsHighMedLow">
+			<item group="attritionGun_groupWeaponModsScaled" loot_prob_template="high" />
+			<item group="attritionGun_weaponParts" loot_prob_template="med" tags="spearSkill,clubSkill,sledgeSkill,knuckleSkill,bladeSkill,roboticsSkill,rifleSkill,shotgunSkill,handgunSkill,machinegunSkill,bowSkill,explosivesSkill" />
+			<item group="attritionGun_groupWeaponsAllScaledNoStone" loot_prob_template="low" tags="spearSkill,clubSkill,sledgeSkill,knuckleSkill,bladeSkill,roboticsSkill,rifleSkill,shotgunSkill,handgunSkill,machinegunSkill,bowSkill,explosivesSkill" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupShotgunMessiahCrate01']">
+		<lootgroup name="attritionGun_groupShotgunMessiahCrate01">
+			<item group="attritionGun_groupWeaponsMedLow" />
+		</lootgroup>
+	</insertBefore>
+	<insertBefore xpath="/lootcontainers/lootgroup[@name='groupShotgunMessiahCrate03']">
+		<lootgroup name="attritionGun_groupShotgunMessiahCrate03">
+			<item group="groupAmmoSmall" loot_prob_template="med" tags="ammo9mm,ammo44Mag,ammo762mm,ammoShells" />
+			<item group="groupAmmoResourcesSmall" loot_prob_template="med" tags="ammo9mm,ammo44Mag,ammo762mm,ammoShells" />
+			<item group="attritionGun_weaponParts" loot_prob_template="medLow" tags="spearSkill,clubSkill,sledgeSkill,knuckleSkill,bladeSkill,roboticsSkill,rifleSkill,shotgunSkill,handgunSkill,machinegunSkill,bowSkill,explosivesSkill" />
+		</lootgroup>
+	</insertBefore>
+	<set xpath="/lootcontainers/lootgroup[@name='groupGunSafeSecure']/item[@group='groupWeaponsMedMedHigh']/@group">attritionGun_groupWeaponsMedMedHigh</set>
+	<set xpath="/lootcontainers/lootgroup[@name='groupGunSafeSecure']/item[@group='groupWeaponsMedMedMed']/@group">attritionGun_groupWeaponsMedMedMed</set>
+	<set xpath="/lootcontainers/lootgroup[@name='groupGunRack']/item[@group='groupWeaponsLowHighMed']/@group">attritionGun_groupWeaponsLowHighMed</set>
+	<set xpath="/lootcontainers/lootgroup[@name='groupGunRack']/item[@group='groupWeaponsHighMedLow']/@group">attritionGun_groupWeaponsHighMedLow</set>
+	<set xpath="/lootcontainers/lootgroup[@name='groupShotgunMessiahCrate']/item[@group='groupShotgunMessiahCrate01']/@group">attritionGun_groupShotgunMessiahCrate01</set>
+	<set xpath="/lootcontainers/lootgroup[@name='groupShotgunMessiahCrate']/item[@group='groupShotgunMessiahCrate03']/@group">attritionGun_groupShotgunMessiahCrate03</set>
+	<set xpath="/lootcontainers/lootgroup[@name='groupAmmoRackDisplay']/item[@group='groupWeaponsMedMedLow']/@group">attritionGun_groupWeaponsMedMedLow</set>
+	<set xpath="/lootcontainers/lootgroup[@name='groupAmmoPileSmall']/item[@group='groupWeaponsMedMedLow']/@group">attritionGun_groupWeaponsMedMedLow</set>
+	<set xpath="/lootcontainers/lootgroup[@name='groupAmmoPileMed']/item[@group='groupWeaponsMedMedMed']/@group">attritionGun_groupWeaponsMedMedMed</set>
+	<set xpath="/lootcontainers/lootgroup[@name='groupAmmoPileLarge']/item[@group='groupWeaponsLowMedHigh']/@group">attritionGun_groupWeaponsLowMedHigh</set>
+	<set xpath="/lootcontainers/lootgroup[@name='groupAmmoMunitions']/item[@group='groupWeaponsMedMedLow']/@group">attritionGun_groupWeaponsMedMedLow</set>
+	<!-- END gun-only containers -->
 </configs>
