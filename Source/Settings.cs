@@ -53,6 +53,11 @@ namespace Attrition
         public static bool Spill = true, Siege = true;
         public static float SpillHeat = 8f, SiegeRadius = 400f;
         public static int SiegeBase = 1, SiegePerWeek = 1, SiegeMax = 8;
+        public static bool Hordes = true;
+        public static bool Hearing = true;
+        public static float HearingPerNoise = 1.5f, HearingMax = 150f, HearingRunAt = 30f;
+        public static float HordeMinDistrict = 80f, HordeRadius = 120f, HordeShare = 0.2f;
+        public static int HordeMin = 8, HordeMax = 30;
 
         // Quests
         public static bool QuestDrawFromPopulation = true;
@@ -274,6 +279,24 @@ namespace Attrition
                     SiegeBase = (int)Float(lw, "siegeBase", SiegeBase);
                     SiegePerWeek = (int)Float(lw, "siegePerWeek", SiegePerWeek);
                     SiegeMax = (int)Float(lw, "siegeMax", SiegeMax);
+                }
+                XElement he = root.Element("Hearing");
+                if (he != null)
+                {
+                    Hearing = AttrBool(he, "enabled", Hearing);
+                    HearingPerNoise = Float(he, "metresPerNoise", HearingPerNoise);
+                    HearingMax = Float(he, "maxRange", HearingMax);
+                    HearingRunAt = Float(he, "runAt", HearingRunAt);
+                }
+                XElement hd = root.Element("Hordes");
+                if (hd != null)
+                {
+                    Hordes = AttrBool(hd, "enabled", Hordes);
+                    HordeMinDistrict = Float(hd, "minDistrict", HordeMinDistrict);
+                    HordeRadius = Math.Max(80f, Float(hd, "radius", HordeRadius));
+                    HordeShare = Mathf.Clamp01(Float(hd, "share", HordeShare));
+                    HordeMin = Math.Max(1, (int)Float(hd, "min", HordeMin));
+                    HordeMax = Math.Max(HordeMin, (int)Float(hd, "max", HordeMax));
                 }
                 XElement q = root.Element("Quests");
                 if (q != null)

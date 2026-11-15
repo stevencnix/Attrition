@@ -55,6 +55,24 @@
 	<LivingWorld spill="true" spillHeat="8"
 	             siege="true" siegeRadius="400" siegeBase="1" siegePerWeek="1" siegeMax="8" />
 
+	<!-- ===== HEARING =====
+	     Zombies hear. A noisy sound carries its noise value (sounds.xml) x metresPerNoise metres, up to maxRange:
+	       footsteps 3-15 -> 5-22 m (about half crouched), tools and doors 10-30 -> 15-45 m,
+	       guns 35-108 -> 50-150 m, explosions 120 -> 150 m.
+	     Awake zombies in range come to look; at runAt noise or more they come running. The farther away they
+	     heard it, the rougher their guess of where. A horde in range comes as one. Walls don't block it. -->
+	<Hearing enabled="true" metresPerNoise="1.5" maxRange="150" runAt="30" />
+
+	<!-- ===== HORDES =====
+	     Crowded districts hold a horde. Where the zombies left within radius (metres) of an area add up to
+	     minDistrict or more, that district keeps one horde on its streets: share of that population, at least
+	     min and at most max, gathered from the district's own zombies (nothing is created). It forms when you
+	     come within about 70 m, roams the district as one pack and turns on you together. Kill it and the
+	     district is that much emptier; walk away and it goes back into the count until you return.
+	     By day the horde is dayShare of its night size (see DayNight). With the defaults only downtown
+	     reaches 80: a full downtown district (16 x 9 areas) holds a horde of about 29. -->
+	<Hordes enabled="true" minDistrict="80" radius="120" share="0.2" min="8" max="30" />
+
 	<!-- ===== ENDGAME =====
 	     The county is every district on the map (non-wilderness areas, found at game start).
 	     Reclaiming goalPercent of them wins; milestones at the first district, 10/25/50/75/90% and
