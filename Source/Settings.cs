@@ -22,6 +22,17 @@ namespace Attrition
         public static float MigrationHeatPerZombie = 25f;
         public static int MigrationMaxPerTick = 3;
 
+        // Endgame, evolution, arrivals, goodwill, sync, factions, log
+        public static bool ReclaimedSafe = true, Evolution = true, Arrivals = false, PlaytestLog = true;
+        public static float GoalPercent = 100f, EvolveMax = 0.6f, SyncRadius = 300f;
+        public static int ArrivalsPerDay = 3;
+        public static float GoodwillPerDistrict = 0.02f, GoodwillRadius = 400f, GoodwillMax = 0.2f;
+        public static bool Bandits = true, Survivors = true, BanditScavenge = true;
+        public static int BanditFirstDay = 4, BanditIntervalMin = 3, BanditIntervalMax = 5, BanditMaxGroup = 6;
+        public static int SurvivorsMin = 1, SurvivorsMax = 3;
+        public static float ScavengePerDay = 0.005f, ScavengeMax = 0.3f;
+        public static List<string> BanditClassList = new List<string>(), SurvivorClassList = new List<string>();
+
         // Living world
         public static bool Spill = true, Siege = true;
         public static float SpillHeat = 8f, SiegeRadius = 400f;
@@ -153,6 +164,41 @@ namespace Attrition
                     MigrationHeatPerZombie = Math.Max(1f, Float(fw, "heatPerZombie", MigrationHeatPerZombie));
                     MigrationMaxPerTick = (int)Float(fw, "maxPerTick", MigrationMaxPerTick);
                 }
+                XElement eg = root.Element("Endgame");
+                if (eg != null)
+                {
+                    GoalPercent = Mathf.Clamp(Float(eg, "goalPercent", GoalPercent), 1f, 100f);
+                    ReclaimedSafe = AttrBool(eg, "reclaimedSafe", ReclaimedSafe);
+                    GoodwillPerDistrict = Float(eg, "goodwillPerDistrict", GoodwillPerDistrict);
+                    GoodwillRadius = Float(eg, "goodwillRadius", GoodwillRadius);
+                    GoodwillMax = Mathf.Clamp01(Float(eg, "goodwillMax", GoodwillMax));
+                }
+                XElement ev = root.Element("Evolution");
+                if (ev != null) { Evolution = AttrBool(ev, "enabled", Evolution); EvolveMax = Mathf.Clamp01(Float(ev, "max", EvolveMax)); }
+                XElement ar = root.Element("Arrivals");
+                if (ar != null) { Arrivals = AttrBool(ar, "enabled", Arrivals); ArrivalsPerDay = (int)Float(ar, "perDay", ArrivalsPerDay); }
+                XElement bd = root.Element("Bandits");
+                if (bd != null)
+                {
+                    Bandits = AttrBool(bd, "raids", Bandits);
+                    BanditFirstDay = (int)Float(bd, "firstDay", BanditFirstDay);
+                    BanditIntervalMin = Math.Max(1, (int)Float(bd, "intervalMin", BanditIntervalMin));
+                    BanditIntervalMax = Math.Max(BanditIntervalMin, (int)Float(bd, "intervalMax", BanditIntervalMax));
+                    BanditMaxGroup = Math.Max(1, (int)Float(bd, "maxGroup", BanditMaxGroup));
+                    BanditScavenge = AttrBool(bd, "scavenge", BanditScavenge);
+                    ScavengePerDay = Float(bd, "scavengePerDay", ScavengePerDay);
+                    ScavengeMax = Mathf.Clamp01(Float(bd, "scavengeMax", ScavengeMax));
+                    BanditClassList = (List(bd, "classes", new string[0]) ?? new string[0]).ToList();
+                }
+                XElement sv = root.Element("Survivors");
+                if (sv != null)
+                {
+                    Survivors = AttrBool(sv, "enabled", Survivors);
+                    SurvivorsMin = (int)Float(sv, "min", SurvivorsMin);
+                    SurvivorsMax = Math.Max(SurvivorsMin, (int)Float(sv, "max", SurvivorsMax));
+                    SurvivorClassList = (List(sv, "classes", new string[0]) ?? new string[0]).ToList();
+                }
+                PlaytestLog = Bool(root, "PlaytestLog", PlaytestLog);
                 XElement lw = root.Element("LivingWorld");
                 if (lw != null)
                 {
@@ -181,6 +227,7 @@ namespace Attrition
                     ScoutRadius = Float(cen, "scoutRadius", ScoutRadius);
                     DenseThreshold = (int)Float(cen, "dense", DenseThreshold);
                     ModerateThreshold = (int)Float(cen, "moderate", ModerateThreshold);
+                    SyncRadius = Math.Max(ScoutRadius, Float(cen, "syncRadius", SyncRadius));
                     ReclaimXP = (int)Float(cen, "reclaimXP", ReclaimXP);
                     ReclaimedLootBonus = Float(cen, "reclaimedLootBonus", ReclaimedLootBonus);
                 }

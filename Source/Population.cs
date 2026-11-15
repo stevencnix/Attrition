@@ -26,18 +26,25 @@ namespace Attrition
             return biome == null ? null : BiomeSpawningClass.list[biome.m_sBiomeName];
         }
 
-        /// <summary>Work out the area's POI tags (plus "military") and which spawn lines apply. Same rule as vanilla.</summary>
-        public static void EnsureTags(World w, ChunkAreaBiomeSpawnData sd)
+        /// <summary>Stable key of the 80 m area that contains a world position (area master chunk).</summary>
+        public static long KeyAt(Vector3 pos)
         {
-            if (sd == null || sd.checkedPOITags || sd.chunk == null) return;
-            BiomeSpawnEntityGroupList groups = GroupsFor(w, sd);
-            if (groups == null) return;
+            Vector3i m = Chunk.ToAreaMasterChunkPos(World.worldToBlockPos(pos));
+            return Key(m.x, m.z);
+        }
 
+        public static long Key(int masterChunkX, int masterChunkZ) => ((long)masterChunkX << 32) ^ (uint)masterChunkZ;
+
+        public static long KeyOf(ChunkAreaBiomeSpawnData sd) => Key(sd.chunk.X, sd.chunk.Z);
+
+        /// <summary>POI tags of an area (plus the virtual "military" tag), by area master chunk. Same box as vanilla.</summary>
+        public static FastTags<TagGroup.Poi> TagsForArea(World w, int masterChunkX, int masterChunkZ)
+        {
             FastTags<TagGroup.Poi> tags = FastTags<TagGroup.Poi>.none;
             bool military = false;
-            Vector3i wp = sd.chunk.GetWorldPos();
+            int x = masterChunkX * 16, z = masterChunkZ * 16;
             pis.Clear();
-            w.GetPOIsAtXZ(wp.x + 16, wp.x + 80 - 16, wp.z + 16, wp.z + 80 - 16, pis);
+            w.GetPOIsAtXZ(x + 16, x + 80 - 16, z + 16, z + 80 - 16, pis);
             foreach (PrefabInstance pi in pis)
             {
                 if (pi.prefab == null) continue;
@@ -46,7 +53,17 @@ namespace Attrition
             }
             pis.Clear();
             if (military) tags |= Zones.MilitaryTag;
+            return tags;
+        }
 
+        /// <summary>Work out the area's POI tags (plus "military") and which spawn lines apply. Same rule as vanilla.</summary>
+        public static void EnsureTags(World w, ChunkAreaBiomeSpawnData sd)
+        {
+            if (sd == null || sd.checkedPOITags || sd.chunk == null) return;
+            BiomeSpawnEntityGroupList groups = GroupsFor(w, sd);
+            if (groups == null) return;
+
+            FastTags<TagGroup.Poi> tags = TagsForArea(w, sd.chunk.X, sd.chunk.Z);
             bool isEmpty = tags.IsEmpty;
             int flags = 0;
             for (int k = 0; k < groups.list.Count && k < 32; k++)
@@ -59,6 +76,21 @@ namespace Attrition
             sd.poiTags = tags;
             sd.groupsEnabledFlags = flags;
             sd.checkedPOITags = true;
+        }
+
+        /// <summary>The starting population of an area's enemy lines (difficulty and density applied).</summary>
+        public static int Initial(World w, ChunkAreaBiomeSpawnData sd)
+        {
+            BiomeSpawnEntityGroupList groups = GroupsFor(w, sd);
+            if (groups == null) return 0;
+            int n = 0;
+            for (int k = 0; k < groups.list.Count && k < 32; k++)
+            {
+                BiomeSpawnEntityGroupData g = groups.list[k];
+                if ((sd.groupsEnabledFlags & (1 << k)) != 0 && EntityGroups.IsEnemyGroup(g.entityGroupName))
+                    n += Density(EntitySpawner.ModifySpawnCountByGameDifficulty(g.maxCount));
+            }
+            return n;
         }
 
         /// <summary>Give an area its starting population if it has never been visited (same as its first spawn would).</summary>
@@ -124,6 +156,7 @@ namespace Attrition
         /// <summary>Add one zombie to the area's first enemy line (it migrated in). False if the area has none.</summary>
         public static bool Give(World w, ChunkAreaBiomeSpawnData sd)
         {
+            if (Settings.ReclaimedSafe && HasFlag(sd, ReclaimedKey)) return false; // reclaimed ground stays clear
             EnsureInit(w, sd);
             foreach (var kv in EnemyEntries(w, sd))
             {

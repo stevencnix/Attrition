@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: higher death-drop chances for zombies; in a finite world every kill counts.
+     Vanilla already gives zombies themed loot bags (soldier, nurse, lab, utility, thug).
+     Bandit and survivor NPCs come from an NPC pack (e.g. 0-SCore + NPCCore); see settings.xml. -->
+<configs>
+	<set xpath="/entity_classes/entity_class[starts-with(@name,'zombie')]/property[@name='LootDropProb' and @value='.1']/@value">.15</set>
+	<set xpath="/entity_classes/entity_class[starts-with(@name,'zombie')]/property[@name='LootDropProb' and @value='.04']/@value">.07</set>
+
+</configs>

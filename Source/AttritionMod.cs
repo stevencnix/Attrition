@@ -13,6 +13,8 @@ namespace Attrition
             ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);
             ModEvents.GameUpdate.RegisterHandler(MovementTracker.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(OnServerUpdate);
+            ModEvents.GameUpdate.RegisterHandler(PopulationMap.OnUpdate);
+            ModEvents.GameUpdate.RegisterHandler(PlaytestLog.OnUpdate);
             Log.Out("[Attrition] Loaded");
         }
 
@@ -21,8 +23,11 @@ namespace Attrition
             World w = GameManager.Instance?.World;
             if (w == null || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
             Patch_NoiseMigration.Tick(w, UnityEngine.Time.deltaTime);
-            PopulationMap.Tick(w, UnityEngine.Time.deltaTime);
+            float dt = UnityEngine.Time.deltaTime;
             Siege.Tick(w);
+            Arrivals.Tick(w);
+            AreaSync.Tick(w, dt);
+            Factions.Tick(w, dt);
         }
 
         private static void OnGameStartDone(ref ModEvents.SGameStartDoneData _data)
@@ -33,6 +38,11 @@ namespace Attrition
             Blueprints.Init();
             Spill.Clear();
             Siege.Reset();
+            Arrivals.Reset();
+            Factions.Reset();
+            Factions.Discover();
+            AreaCache.Clear();
+            Registry.Init(GameManager.Instance.World);
 
             if (Settings.MaxAliveZombies > 0 && SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
             {

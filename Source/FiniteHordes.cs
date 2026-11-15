@@ -38,7 +38,12 @@ namespace Attrition
 
         public static void Postfix(World _world, bool __result, ChunkAreaBiomeSpawnData __state)
         {
-            if (__result && __state != null && Population.Take(_world, __state)) Census.Check(_world, __state);
+            if (__result && __state != null && Population.Take(_world, __state))
+            {
+                Registry.BloodMoonDrawn++;
+                PlaytestLog.BloodMoonDrawnTonight++;
+                Census.Check(_world, __state);
+            }
         }
     }
 

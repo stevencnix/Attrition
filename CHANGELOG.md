@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+- **Reclaim the county:** every district on the map is tracked (`atgoal`), with milestones and a final goal. Saved as `Attrition_world.xml`.
+- **Reclaimed ground is safe** (no siege, noise or arrival zombies), and **trader goodwill** improves prices near reclaimed districts.
+- **The last ones standing are the worst:** depleted areas spawn feral and radiated variants more often.
+- **Optional arrivals** from beyond the map for very long games (off by default).
+- **Bandits scavenge** unopened containers over time. **Bandit raids and survivor settlements** use an NPC pack (e.g. 0-SCore + NPCCore), detected automatically. 3.4 has no usable human NPC bodies of its own.
+- **Multiplayer sync:** the population map, entry hints and goodwill now work for every player.
+- **Playtest log:** one CSV row per in-game day for balance tuning.
+- Zombies drop their themed loot bags more often.
+
 ## 0.3.0
 - **Trader quests no longer create zombies.** A quest-reset building is repopulated from the unspawned population nearby (at least one per room, so "clear" quests still mean something). Quests prefer buildings you haven't cleared.
 - **POI spawner blocks** (dog packs, farms, soldier camps, caves) no longer start new waves.

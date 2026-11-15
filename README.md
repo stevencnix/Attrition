@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="7 Days to Die V3.4 tested" src="https://img.shields.io/badge/7%20Days%20to%20Die-V3.4-tested-8b1e14?style=for-the-badge">
-  <img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-3a2a2c?style=for-the-badge">
+  <img alt="Version 0.4.0" src="https://img.shields.io/badge/version-0.4.0-3a2a2c?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c0392b?style=for-the-badge">
   <img alt="Requires EAC off" src="https://img.shields.io/badge/EAC-off-555?style=for-the-badge">
   <img alt="Harmony mod" src="https://img.shields.io/badge/Harmony-C%23%20%2B%20XML-2b4a6b?style=for-the-badge">
@@ -71,13 +71,23 @@ Nothing in Attrition creates zombies out of thin air.
 
 * **Buildings spill.** Sustained gunfire or explosions next to a building wake one of its unopened rooms, and its occupants come out toward the noise. They're the building's own zombies, now in the street.
 * **The slow siege.** Every day a few zombies drift from the region toward your bedroll: one a day at first, one more each week, up to eight. It stops when the region runs dry, so clearing your surroundings is real defence.
+* **The last ones standing are the worst.** As an area empties, its remaining zombies more often come back feral, then radiated.
+* **Optional arrivals** *(off by default)*: for very long games, a trickle of zombies arrives from beyond the map, never into reclaimed districts.
+
+### Bandits and survivors
+
+* **Bandits scavenge.** Unopened containers in districts you haven't reached may already be picked clean. The chance grows with time, most in towns and least at military sites, and never in reclaimed districts or quest loot. Get to the good stuff first.
+* **Bandit raids and survivor settlements** run on human NPCs. 7 Days to Die 3.4 has no usable human NPC bodies (vanilla keeps its own survivors disabled), so these use an NPC pack such as [0-SCore + NPCCore](https://www.nexusmods.com/7daystodie/mods/8099). Attrition finds the pack's bandits and survivors automatically:
+  * **Raids:** a party every 3–5 days from day 4, 2 to 6 strong and growing over the weeks, hunting a player in daylight. They fight zombies and survivors too.
+  * **Settlements:** 1–3 friendly survivors move into each district you reclaim and defend it against zombies and bandits.
+  * Without an NPC pack, raids and settlements are simply off.
 
 ## <img src="assets/icons/crate.svg" width="32" align="center"> Every crate final
 
 * **Loot never respawns**, whatever *Loot Respawn Days* is set to. Your own storage is never touched.
 * **Risk equals reward.** Containers roll their loot the first time they're opened. In downtown and military buildings, loot stage gets a big bonus (level × 0.5 + 20/25); commercial gets a smaller one. High-tier loot exists from day one, but only where it's hard to survive.
 * **Patience pays.** +0.5 loot stage per in-game day (up to +40), so a city you leave alone gets richer.
-* **×2 XP per zombie kill** offsets the smaller population.
+* **×2 XP per zombie kill** offsets the smaller population, and zombies drop their themed loot bags (soldier, nurse, lab, utility…) more often.
 * Traders, quests and crafting stay renewable.
 
 ## <img src="assets/icons/practice.svg" width="32" align="center"> Learn by doing
@@ -113,9 +123,13 @@ Vanilla's +1 health and stamina per player level is removed; these replace it.
 ## <img src="assets/icons/census.svg" width="32" align="center"> Census and reclaiming
 
 * `atcensus [radius]` lists zombies left around you by district, with the nearest areas.
-* **Population map:** as you scout, districts get map markers. A red skull means dense, orange means moderate, and a green house means reclaimed. Walking into a dense or reclaimed district shows a hint. *(Single player and hosts for now.)*
+* **Population map:** as you scout, districts get map markers. A red skull means dense, orange means moderate, and a green house means reclaimed. Walking into a dense or reclaimed district shows a hint.
 * Clearing every zombie in a building puts a **Cleared** marker on your map.
 * Clearing a district's streets and all its buildings **reclaims** it: you get a one-time XP reward, a map marker, and a **permanent loot-stage bonus** there.
+* **Reclaimed ground is safe.** The siege, noise and arrivals never bring zombies into it, which makes it the natural place for a base.
+* **Trader goodwill:** each reclaimed district near a trader cuts their prices and raises what they pay you by 2%, up to 20%.
+* **Reclaim the county.** `atgoal` tracks every district on the map (328 on Navezgane), with milestones for your first district, 10/25/50/75/90%, every military site, and the county itself.
+* The population map and hints now work **in multiplayer** too: the server syncs nearby districts to each player.
 
 ## <img src="assets/icons/presets.svg" width="32" align="center"> Difficulty presets
 
@@ -145,7 +159,7 @@ Set it in `settings.xml` with `<Preset value="LastStand"/>`. Every individual nu
 
 | File | What's in it |
 |---|---|
-| `settings.xml` | preset, finite hordes and migration, living world (spill, siege), trader quests, census, population map and reclaiming, sleeper multipliers, military POI list, loot rules, kill XP, alive cap, debug log |
+| `settings.xml` | preset, endgame and goodwill, evolution, arrivals, bandits and survivors, playtest log, finite hordes and migration, living world (spill, siege), trader quests, census, population map and reclaiming, sleeper multipliers, military POI list, loot rules, kill XP, alive cap, debug log |
 | `skills.xml` | learn-by-doing costs, attribute map, blueprint and crafting XP, rules, activities, masteries, book series |
 | `Config/spawning.xml` | outdoor zombie counts per district (`maxcount`) |
 | `Config/entitygroups.xml` | military, rural and straggler mixes (raise `none` to make a place emptier) |
@@ -154,6 +168,8 @@ Set it in `settings.xml` with `<Preset value="LastStand"/>`. Every individual nu
 
 Out-of-range values are flagged in the game log at startup.
 
+**Playtest log:** every in-game day Attrition adds a row to `Attrition_playtest.csv` in your save folder: kills, skill XP, attributes, perks, blueprints, the population around you, county progress, blood moon size and raids. Send it along with feedback and balance can be tuned from real numbers.
+
 ### Console commands
 
 | Command | Shows |
@@ -161,6 +177,7 @@ Out-of-range values are flagged in the game log at startup.
 | `atskills` / `atskills all` | XP banked toward each perk, attribute and crafting skill; known and next blueprints |
 | `atcensus [radius]` | zombies left nearby by district, reclaimed districts |
 | `atbalance` | this session's pacing: kills and skill XP per hour, what you're training, the area you stand in |
+| `atgoal` | progress toward reclaiming the county, milestones, world statistics |
 | `atdebug …` | tuning helpers: `xp <name> <amount>`, `area [n]`, `blueprint <skill>`, `reset` (see `help atdebug`) |
 
 ## Build from source

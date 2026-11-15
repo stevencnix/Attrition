@@ -60,6 +60,7 @@ namespace Attrition
             if (Population.HasFlag(sd, Population.ReclaimedKey) || SleepersLeft(w, sd) > 0) return;
 
             Population.SetFlag(sd, Population.ReclaimedKey);
+            Registry.OnReclaimed(w, Population.KeyOf(sd), zone);
             Notify(w, sd, Loc.Format("attritionReclaimed", "District reclaimed: {0}. Loot here is better for you now.", Loc.ZoneName(zone)), Settings.ReclaimXP);
             if (Settings.Debug) Log.Out($"[Attrition] Reclaimed {zone} area {sd.area.x},{sd.area.y}");
         }

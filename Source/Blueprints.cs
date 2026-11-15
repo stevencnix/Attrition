@@ -182,6 +182,13 @@ namespace Attrition
             return false;
         }
 
+        public static int KnownCount(EntityPlayer p)
+        {
+            int n = 0;
+            foreach (var list in bySkill.Values) foreach (Blueprint b in list) if (Knows(p, b)) n++;
+            return n;
+        }
+
         public static bool KnowsAll(EntityPlayer p, string skill) =>
             bySkill.TryGetValue(skill, out var list) && list.All(b => Knows(p, b));
 

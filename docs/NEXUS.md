@@ -47,8 +47,11 @@ Guns train Perception, mining Strength, crafting Intellect, sprinting Agility, a
 [img]https://raw.githubusercontent.com/stevencnix/Attrition/main/assets/png/blueprint.png[/img] [b]Magazines are blueprints[/b]
 Reading teaches the next recipe; crafting and fighting raise the skill and the quality. You can craft blueprint copies to share with friends or trade. Magazines you've already learned aren't wasted.
 
+[b]Bandits and survivors[/b]
+Bandits scavenge the districts you haven't reached, so unopened crates may already be empty. With an NPC pack ([url=https://www.nexusmods.com/7daystodie/mods/8099]0-SCore + NPCCore[/url]), raiding parties hunt you every few days, and friendly survivors settle and defend the districts you reclaim. Attrition finds the NPCs automatically.
+
 [img]https://raw.githubusercontent.com/stevencnix/Attrition/main/assets/png/census.png[/img] [b]Census and reclaiming[/b]
-[i]atcensus[/i] shows what's left around you, and map markers show dense districts and cleared buildings. Clear a district's streets and every building in it to [b]reclaim[/b] it, for XP and a permanent loot bonus there.
+[i]atcensus[/i] shows what's left around you, and map markers show dense districts and cleared buildings. Clear a district's streets and every building in it to [b]reclaim[/b] it, for XP, a permanent loot bonus, safe ground and better trader prices. [i]atgoal[/i] tracks the whole county.
 
 [img]https://raw.githubusercontent.com/stevencnix/Attrition/main/assets/png/presets.png[/img] [b]Presets and config[/b]
 Scavenger, Survivor or Last Stand, and every number is in plain XML.
@@ -62,6 +65,7 @@ Scavenger, Survivor or Last Stand, and every number is in plain XML.
 [*]Start a new game for the intended experience.
 [/list]
 [b]Multiplayer:[/b] install on the server [b]and every client[/b].
+[b]Optional:[/b] 0-SCore + NPCCore for bandit raids and survivor settlements.
 Tested on [b]7 Days to Die V 3.4.0[/b].
 
 [size=5][b]Status[/b][/size]
