@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+- **Merged claim storage: fixed crates being left out.** The view was capped at 540 slots and filled in position order, so in a claim with 19 crates the crates holding items could be left out. The cap is now 900 slots, and crates holding items come first (most stacks first), so a cap only ever drops empty crates. A crate left out while holding items is logged as a warning.
+- Storage log: closing is labelled correctly, and repeated save/send lines are collapsed.
+
 ## 0.7.0
 - **Merged claim storage (experimental, off by default):** every crate in your land claim opens as one scrolling storage sized by their total slots (up to 540); items stay physically in their own crates. Saves always write each crate's own contents; the window closes if a crate in the view is broken.
 - **Detailed storage log** (`Attrition_storage.log` and the game log): crates in each merged view, every slot written back, saves while open, spare-slot handling, every ingredient craft-from-storage takes, and an item audit on every close that flags anything that appeared or vanished.

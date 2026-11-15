@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="7 Days to Die V3.4 tested" src="https://img.shields.io/badge/7%20Days%20to%20Die-V3.4-tested-8b1e14?style=for-the-badge">
-  <img alt="Version 0.7.0" src="https://img.shields.io/badge/version-0.7.0-3a2a2c?style=for-the-badge">
+  <img alt="Version 0.7.1" src="https://img.shields.io/badge/version-0.7.1-3a2a2c?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c0392b?style=for-the-badge">
   <img alt="Requires EAC off" src="https://img.shields.io/badge/EAC-off-555?style=for-the-badge">
   <img alt="Harmony mod" src="https://img.shields.io/badge/Harmony-C%23%20%2B%20XML-2b4a6b?style=for-the-badge">
@@ -130,7 +130,7 @@ Vanilla's +1 health and stamina per player level is removed; these replace it.
 * **Food pressure:** with finite loot, the land has to feed you. Crops and wild plants yield 50% more.
 * **Repairs matter:** salvaging yields 25% more parts, and a repair-kit recipe makes two.
 * **Craft from storage:** inside your own land claim, the storage boxes in that claim count toward crafting. The recipe list, ingredient counts, max-craft and the craft itself all see them, and ingredients come from your inventory first, then the boxes. Locked boxes you can't open are skipped. *(Single player and hosts for now.)*
-* **Merged claim storage** *(experimental, off by default)*: opening any crate in your claim shows every crate in the claim as one scrolling storage, sized by their total slots (up to 540). Items stay in their own crates, so breaking one drops only its contents. Turn it on with `<ClaimStorage merged="true"/>` and try it on a throwaway save first. Every action is logged to `Attrition_storage.log` in your save folder, with an item audit each time you close the window.
+* **Merged claim storage** *(experimental, off by default)*: opening any crate in your claim shows every crate in the claim as one scrolling storage, sized by their total slots (up to 900; crates holding items come first). Items stay in their own crates, so breaking one drops only its contents. Turn it on with `<ClaimStorage merged="true"/>` and try it on a throwaway save first. Every action is logged to `Attrition_storage.log` in your save folder, with an item audit each time you close the window.
 
 ## <img src="assets/icons/census.svg" width="32" align="center"> Census and reclaiming
 

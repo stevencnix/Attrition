@@ -88,11 +88,11 @@
 	<CraftFromStorage value="true" />
 
 	<!-- EXPERIMENTAL, off by default. merged: opening any crate in your own land claim shows every crate
-	     in the claim as one scrolling grid (9 wide, up to 540 slots). Items stay in their own crates;
+	     in the claim as one scrolling grid (9 wide, up to 900 slots; crates holding items come first). Items stay in their own crates;
 	     the merged grid is a view that writes back to them. Try it on a throwaway save first.
 	     log: detailed storage log (game log and Attrition_storage.log in the save folder), including
 	     an item audit every time the merged window closes. -->
-	<ClaimStorage merged="false" log="true" />
+	<ClaimStorage merged="true" log="true" />
 
 	<!-- Day and night: by day only dayShare of a town area's outdoor zombies are on the streets at
 	     once; the rest keep to the buildings until dark. 1 = no difference. -->
@@ -159,6 +159,6 @@
 	</LootStage>
 
 	<!-- Log what the mod does (zone, multiplier, swapped groups) to the game log. -->
-	<Debug value="false" />
+	<Debug value="true" />
 
 </Attrition>

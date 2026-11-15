@@ -45,7 +45,7 @@ namespace Attrition
     public static class ClaimStorage
     {
         public const int Columns = 9;
-        public const int MaxRows = 60;
+        public const int MaxRows = 100;
 
         private class Part
         {
@@ -68,7 +68,7 @@ namespace Attrition
 
         public static void TryOpen(XUiC_LootWindow window, TEFeatureStorage te)
         {
-            if (opened != null) Close("re-open before close");
+            if (opened != null) Close(te == null ? "window closed" : "another crate opened");
             if (!Settings.MergedClaimStorage || te?.itemGrid == null) return;
             EntityPlayerLocal p = window.xui?.playerUI?.entityPlayer;
             if (p == null) return;
@@ -78,13 +78,22 @@ namespace Attrition
             if (!boxes.Contains(te)) { StorageLog.Line($"merged view skipped: crate at {te.ToWorldPos()} is not in your land claim (or not player-placed)"); return; }
 
             parts.Clear();
+            // The opened crate first, then crates holding the most stacks, then empty ones (so a cap drops empties first).
             var ordered = new List<TEFeatureStorage> { te };
-            ordered.AddRange(boxes.Where(b => b != te).OrderBy(b => b.ToWorldPos().y).ThenBy(b => b.ToWorldPos().x).ThenBy(b => b.ToWorldPos().z));
+            ordered.AddRange(boxes.Where(b => b != te)
+                .OrderByDescending(Stacks)
+                .ThenBy(b => b.ToWorldPos().y).ThenBy(b => b.ToWorldPos().x).ThenBy(b => b.ToWorldPos().z));
             int cap = Columns * MaxRows, offset = 0;
             foreach (TEFeatureStorage b in ordered)
             {
                 int len = b.itemGrid.Length;
-                if (offset + len > cap) { StorageLog.Line($"  crate at {b.ToWorldPos()} ({len} slots) left out: merged view is capped at {cap} slots"); continue; }
+                if (offset + len > cap)
+                {
+                    int st = Stacks(b);
+                    string msg = $"crate at {b.ToWorldPos()} ({len} slots, {st} stacks) left out: merged view is capped at {cap} slots";
+                    if (st > 0) StorageLog.Warn(msg); else StorageLog.Line("  " + msg);
+                    continue;
+                }
                 var part = new Part { Storage = b, Grid = b.itemGrid, Offset = offset, Length = len, Pos = b.ToWorldPos(), LastType = new int[len], LastCount = new int[len] };
                 for (int j = 0; j < len; j++) Remember(part, j, b.itemGrid.items[j]);
                 parts.Add(part);
@@ -105,7 +114,7 @@ namespace Attrition
             foreach (Part pt in parts) pt.Storage.Parent.Destroyed += OnCrateDestroyed;
             snapshot = Totals(p);
 
-            StorageLog.Line($"OPEN merged view from crate at {te.ToWorldPos()}: {parts.Count} crates, {mapped} slots ({Columns}x{rows}, {Columns * rows - mapped} spare)");
+            StorageLog.Line($"OPEN merged view from crate at {te.ToWorldPos()}: {parts.Count} of {boxes.Count} crates, {mapped} slots ({Columns}x{rows}, {Columns * rows - mapped} spare), {parts.Sum(x => Stacks(x.Storage))} stacks");
             foreach (Part pt in parts)
                 StorageLog.Line($"  crate {pt.Pos}: slots {pt.Offset}-{pt.Offset + pt.Length - 1} ({pt.Length}), {pt.Grid.items.Count(s => s != null && !s.IsEmpty())} stacks");
         }
@@ -153,6 +162,17 @@ namespace Attrition
                 }
             }
             if (changes > 0) opened.SetModified();
+        }
+
+        private static int Stacks(TEFeatureStorage b) => b.itemGrid.items.Count(x => x != null && !x.IsEmpty());
+
+        private static float lastWriteLog = -10f;
+
+        public static void LogWrite(TEFeatureStorage st)
+        {
+            if (Time.time - lastWriteLog < 2f) return; // the game writes a crate several times per change; once is enough
+            lastWriteLog = Time.time;
+            StorageLog.Line($"save/send of crate {st.ToWorldPos()} while merged: wrote its own {OriginalOf(st).Length} slots");
         }
 
         private static void Remember(Part pt, int j, ItemStack s)
@@ -252,7 +272,7 @@ namespace Attrition
             ClaimStorage.SyncBack("save");
             __state = __instance.itemGrid;
             __instance.itemGrid = ClaimStorage.OriginalOf(__instance);
-            StorageLog.Line($"save/send of crate {__instance.ToWorldPos()} while merged: wrote its own {__instance.itemGrid.Length} slots");
+            ClaimStorage.LogWrite(__instance);
         }
 
         public static void Finalizer(TEFeatureStorage __instance, ItemStackGrid __state)
