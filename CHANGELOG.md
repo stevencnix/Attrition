@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.8.0
+- **Bigger stacks:** stackable items without quality stack ×4 by default (`<StackMultiplier>` in settings.xml), using the game's own Stack Size Multiplier (max 30000 per stack). A Stack Size Multiplier chosen in the sandbox options takes precedence.
+
 ## 0.7.1
 - **Merged claim storage: fixed crates being left out.** The view was capped at 540 slots and filled in position order, so in a claim with 19 crates the crates holding items could be left out. The cap is now 900 slots, and crates holding items come first (most stacks first), so a cap only ever drops empty crates. A crate left out while holding items is logged as a warning.
 - Storage log: closing is labelled correctly, and repeated save/send lines are collapsed.

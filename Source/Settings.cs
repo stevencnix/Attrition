@@ -37,6 +37,7 @@ namespace Attrition
         public static int AmbienceMin = 15;
 
         public static bool CraftFromStorage = true, MergedClaimStorage = false, StorageLog = true;
+        public static float StackMultiplier = 4f;
 
         // Living world
         public static bool Spill = true, Siege = true;
@@ -196,6 +197,8 @@ namespace Attrition
                     if (ut != null) UseTeaches = new HashSet<string>(ut);
                 }
                 CraftFromStorage = Bool(root, "CraftFromStorage", CraftFromStorage);
+                XElement sm = root.Element("StackMultiplier");
+                if (sm != null) StackMultiplier = Mathf.Clamp(Float(sm, "value", StackMultiplier), 0f, 100f);
                 XElement cs = root.Element("ClaimStorage");
                 if (cs != null) { MergedClaimStorage = AttrBool(cs, "merged", MergedClaimStorage); StorageLog = AttrBool(cs, "log", StorageLog); }
                 XElement dn = root.Element("DayNight");
