@@ -82,6 +82,11 @@
 	<ReverseEngineering enabled="true" base="0.15" perQuality="0.05" perIntellect="0.02" max="0.6"
 	                    useTeaches="drugPainkillers,drugVitamins" useChance="0.15" />
 
+	<!-- Craft from storage: while you stand in one of your own land claims, the player-placed storage
+	     boxes in that claim count toward crafting (ingredients are taken from your inventory first,
+	     then the boxes). Locked boxes you can't open are skipped. Single player and hosts. -->
+	<CraftFromStorage value="true" />
+
 	<!-- Day and night: by day only dayShare of a town area's outdoor zombies are on the streets at
 	     once; the rest keep to the buildings until dark. 1 = no difference. -->
 	<DayNight dayShare="0.4" />

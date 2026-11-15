@@ -1,0 +1,221 @@
+using System.Collections.Generic;
+using HarmonyLib;
+using Platform;
+using UnityEngine;
+
+namespace Attrition
+{
+    /// <summary>
+    /// Craft from storage. While you stand inside one of your own land claims, the player-placed
+    /// storage boxes in that claim count as part of your inventory for crafting: recipe lists, ingredient
+    /// counts, the max-craft button, the craft check and the removal itself. Removal takes from your
+    /// backpack and toolbelt first, then the boxes. Locked boxes you aren't allowed into are skipped.
+    ///
+    /// Only crafting sees the boxes (a context flag is set around the crafting UI calls), so ammo
+    /// counts, repairs and everything else still use your own inventory.
+    /// Single player and hosts: on a remote client, taking items out of a box without opening it would
+    /// not sync to the server, so the feature is off there.
+    /// </summary>
+    public static class CraftFromStorage
+    {
+        public static int Depth;
+        public static bool Active => Depth > 0 && Settings.CraftFromStorage;
+
+        private static int cachedFrame = -1;
+        private static readonly List<TEFeatureStorage> cache = new List<TEFeatureStorage>();
+
+        public static void Enter() => Depth++;
+        public static void Exit() { if (Depth > 0) Depth--; }
+
+        /// <summary>Storage in the land claim the local player stands in (empty if none or not allowed).</summary>
+        public static List<TEFeatureStorage> Boxes(EntityPlayerLocal p)
+        {
+            if (Time.frameCount == cachedFrame) return cache;
+            cachedFrame = Time.frameCount;
+            cache.Clear();
+            if (p == null || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return cache;
+
+            World w = p.world;
+            PersistentPlayerData ppd = GameManager.Instance.GetPersistentPlayerList()?.GetPlayerDataFromEntityID(p.entityId);
+            if (w == null || ppd?.LPBlocks == null || ppd.LPBlocks.Count == 0) return cache;
+
+            int half = GameStats.GetInt(EnumGameStats.LandClaimSize) / 2;
+            Vector3i? claim = null;
+            foreach (Vector3i lcb in ppd.LPBlocks)
+            {
+                if (Mathf.Abs(p.position.x - lcb.x) <= half + 0.5f && Mathf.Abs(p.position.z - lcb.z) <= half + 0.5f) { claim = lcb; break; }
+            }
+            if (claim == null) return cache;
+
+            Vector3i c = claim.Value;
+            var seenChunks = new HashSet<long>();
+            PlatformUserIdentifierAbs me = PlatformManager.InternalLocalUserIdentifier;
+            for (int x = c.x - half; x <= c.x + half + 15; x += 16)
+            {
+                for (int z = c.z - half; z <= c.z + half + 15; z += 16)
+                {
+                    if (!(w.GetChunkFromWorldPos(Mathf.Min(x, c.x + half), 0, Mathf.Min(z, c.z + half)) is Chunk chunk)) continue;
+                    if (!seenChunks.Add(chunk.Key)) continue;
+                    foreach (TileEntity te in chunk.tileEntities.list)
+                    {
+                        if (!(te is TileEntityComposite tec) || !tec.PlayerPlaced) continue;
+                        TEFeatureStorage st = tec.GetFeature<TEFeatureStorage>();
+                        if (st?.itemGrid == null) continue;
+                        Vector3i pos = te.ToWorldPos();
+                        if (Mathf.Abs(pos.x - c.x) > half || Mathf.Abs(pos.z - c.z) > half) continue;
+                        if (st.lockFeature != null && st.lockFeature.IsLocked() && !st.lockFeature.IsUserAllowed(me)) continue;
+                        cache.Add(st);
+                    }
+                }
+            }
+            return cache;
+        }
+
+        public static int Count(EntityPlayerLocal p, ItemValue iv)
+        {
+            int n = 0;
+            foreach (TEFeatureStorage st in Boxes(p))
+                foreach (ItemStack s in st.itemGrid.items)
+                    if (s != null && !s.IsEmpty() && s.itemValue.type == iv.type && (!s.itemValue.HasModSlots || !s.itemValue.HasMods()))
+                        n += s.count;
+            return n;
+        }
+
+        /// <summary>Take up to count of the item from the boxes. Returns how many were taken.</summary>
+        public static int Take(EntityPlayerLocal p, ItemValue iv, int count, IList<ItemStack> removed)
+        {
+            int taken = 0;
+            foreach (TEFeatureStorage st in Boxes(p))
+            {
+                bool changed = false;
+                ItemStack[] items = st.itemGrid.items;
+                for (int i = 0; i < items.Length && taken < count; i++)
+                {
+                    ItemStack s = items[i];
+                    if (s == null || s.IsEmpty() || s.itemValue.type != iv.type || s.itemValue.HasModSlots && s.itemValue.HasMods()) continue;
+                    int n = ItemClass.GetForId(s.itemValue.type).CanStack() ? Mathf.Min(s.count, count - taken) : 1;
+                    removed?.Add(new ItemStack(s.itemValue.Clone(), n));
+                    s.count -= n;
+                    taken += n;
+                    if (s.count <= 0) s.Clear();
+                    changed = true;
+                }
+                if (changed) st.Parent.SetModified();
+                if (taken >= count) break;
+            }
+            return taken;
+        }
+
+        public static EntityPlayerLocal Player(XUiM_PlayerInventory inv) => inv?.xui?.playerUI?.entityPlayer;
+    }
+
+    // ---- inventory: only while a crafting caller is asking ---------------------------------------
+
+    [HarmonyPatch(typeof(XUiM_PlayerInventory), nameof(XUiM_PlayerInventory.GetItemCount), typeof(ItemValue))]
+    public static class Patch_CfsCount
+    {
+        public static void Postfix(XUiM_PlayerInventory __instance, ItemValue _itemValue, ref int __result)
+        {
+            if (CraftFromStorage.Active && _itemValue != null) __result += CraftFromStorage.Count(CraftFromStorage.Player(__instance), _itemValue);
+        }
+    }
+
+    [HarmonyPatch(typeof(XUiM_PlayerInventory), nameof(XUiM_PlayerInventory.GetAllItemStacks))]
+    public static class Patch_CfsAllStacks
+    {
+        public static void Postfix(XUiM_PlayerInventory __instance, List<ItemStack> __result)
+        {
+            if (!CraftFromStorage.Active) return;
+            foreach (TEFeatureStorage st in CraftFromStorage.Boxes(CraftFromStorage.Player(__instance)))
+                foreach (ItemStack s in st.itemGrid.items)
+                    if (s != null && !s.IsEmpty()) __result.Add(s);
+        }
+    }
+
+    [HarmonyPatch(typeof(XUiM_PlayerInventory), nameof(XUiM_PlayerInventory.HasItems))]
+    public static class Patch_CfsHasItems
+    {
+        public static void Postfix(XUiM_PlayerInventory __instance, IList<ItemStack> _itemStacks, int _multiplier, ref bool __result)
+        {
+            if (__result || !CraftFromStorage.Active) return;
+            EntityPlayerLocal p = CraftFromStorage.Player(__instance);
+            foreach (ItemStack need in _itemStacks)
+            {
+                int have = __instance.backpack.GetItemCount(need.itemValue) + __instance.toolbelt.GetItemCount(need.itemValue) + CraftFromStorage.Count(p, need.itemValue);
+                if (have < need.count * _multiplier) return;
+            }
+            __result = true;
+        }
+    }
+
+    [HarmonyPatch(typeof(XUiM_PlayerInventory), nameof(XUiM_PlayerInventory.RemoveItems))]
+    public static class Patch_CfsRemove
+    {
+        public static bool Prefix(XUiM_PlayerInventory __instance, IList<ItemStack> _itemStacks, int _multiplier, IList<ItemStack> _removedItems)
+        {
+            if (!CraftFromStorage.Active || !__instance.HasItems(_itemStacks, _multiplier)) return true;
+            EntityPlayerLocal p = CraftFromStorage.Player(__instance);
+            foreach (ItemStack need in _itemStacks)
+            {
+                int n = need.count * _multiplier;
+                n -= __instance.backpack.DecItem(need.itemValue, n, _ignoreModdedItems: true, _removedItems);
+                if (n > 0) n -= __instance.toolbelt.DecItem(need.itemValue, n, _ignoreModdedItems: true, _removedItems);
+                if (n > 0) CraftFromStorage.Take(p, need.itemValue, n, _removedItems);
+            }
+            __instance.dispatchBackpackItemsChanged();
+            __instance.dispatchToolbeltItemsChanged();
+            return false;
+        }
+    }
+
+    // ---- crafting callers: switch the context on around them -----------------------------------------
+
+    [HarmonyPatch(typeof(ItemActionEntryCraft), nameof(ItemActionEntryCraft.OnActivated))]
+    public static class Ctx_CraftActivate
+    {
+        public static void Prefix() => CraftFromStorage.Enter();
+        public static void Finalizer() => CraftFromStorage.Exit();
+    }
+
+    [HarmonyPatch(typeof(ItemActionEntryCraft), nameof(ItemActionEntryCraft.hasItems))]
+    public static class Ctx_CraftHasItems
+    {
+        public static void Prefix() => CraftFromStorage.Enter();
+        public static void Finalizer() => CraftFromStorage.Exit();
+    }
+
+    [HarmonyPatch(typeof(XUiC_RecipeCraftCount), nameof(XUiC_RecipeCraftCount.calcMaxCraftable))]
+    public static class Ctx_MaxCraftable
+    {
+        public static void Prefix() => CraftFromStorage.Enter();
+        public static void Finalizer() => CraftFromStorage.Exit();
+    }
+
+    [HarmonyPatch(typeof(XUiC_IngredientEntry), nameof(XUiC_IngredientEntry.GetBindingValueInternal))]
+    public static class Ctx_IngredientCounts
+    {
+        public static void Prefix() => CraftFromStorage.Enter();
+        public static void Finalizer() => CraftFromStorage.Exit();
+    }
+
+    [HarmonyPatch(typeof(XUiC_RecipeTrackerIngredientEntry), nameof(XUiC_RecipeTrackerIngredientEntry.GetBindingValueInternal))]
+    public static class Ctx_TrackerCounts
+    {
+        public static void Prefix() => CraftFromStorage.Enter();
+        public static void Finalizer() => CraftFromStorage.Exit();
+    }
+
+    /// <summary>Recipe list highlighting: add the boxes to the list it checks (not for workstation input grids).</summary>
+    [HarmonyPatch(typeof(XUiC_RecipeList), nameof(XUiC_RecipeList.BuildRecipeInfosList))]
+    public static class Patch_CfsRecipeList
+    {
+        public static void Prefix(XUiC_RecipeList __instance, List<ItemStack> _items)
+        {
+            if (!Settings.CraftFromStorage || _items == null) return;
+            if (__instance.windowGroup?.Controller?.GetChildByType<XUiC_WorkstationInputGrid>() != null) return;
+            foreach (TEFeatureStorage st in CraftFromStorage.Boxes(__instance.xui?.playerUI?.entityPlayer))
+                foreach (ItemStack s in st.itemGrid.items)
+                    if (s != null && !s.IsEmpty()) _items.Add(s);
+        }
+    }
+}

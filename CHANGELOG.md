@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+- **Craft from storage:** inside your own land claim, player-placed storage boxes in the claim count toward crafting (recipe list, ingredient counts, max craft, craft), taken after your own inventory. Locked boxes you can't open are skipped. Single player and hosts.
+- Removed a self-referencing Harmony ordering rule (harmless warning in the log).
+
 ## 0.5.1
 - **Fixed: skill points could still be spent.** In learn-by-doing mode, perks and attributes can no longer be bought: the buy buttons are hidden and blocked, and any skill points a player gets (the intro quest's reward, refunds, events, older saves) are cleared. The intro quest now gives 5000 XP instead of 5 skill points, and the Forgetting Elixir can't be drunk (it would wipe practiced perks). `SkillPointsFromLevels` in skills.xml restores vanilla buying.
 

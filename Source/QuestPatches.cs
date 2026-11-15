@@ -65,7 +65,6 @@ namespace Attrition
 
     /// <summary>Runs after Patch_SleeperPopulate's scaling, when the volume populates.</summary>
     [HarmonyPatch(typeof(SleeperVolume), nameof(SleeperVolume.UpdatePlayerTouched))]
-    [HarmonyAfter("com.stevencnix.attrition")]
     public static class Patch_QuestRefillPopulate
     {
         [HarmonyPriority(Priority.Last)]

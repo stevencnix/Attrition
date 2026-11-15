@@ -36,6 +36,8 @@ namespace Attrition
         public static float DayShare = 0.4f, DeathPenalty = 0.2f, LearnTogether = 0.25f, LearnTogetherRadius = 20f;
         public static int AmbienceMin = 15;
 
+        public static bool CraftFromStorage = true;
+
         // Living world
         public static bool Spill = true, Siege = true;
         public static float SpillHeat = 8f, SiegeRadius = 400f;
@@ -193,6 +195,7 @@ namespace Attrition
                     string[] ut = List(re, "useTeaches", null);
                     if (ut != null) UseTeaches = new HashSet<string>(ut);
                 }
+                CraftFromStorage = Bool(root, "CraftFromStorage", CraftFromStorage);
                 XElement dn = root.Element("DayNight");
                 if (dn != null) DayShare = Mathf.Clamp01(Float(dn, "dayShare", DayShare));
                 XElement dp = root.Element("DeathPenalty");
