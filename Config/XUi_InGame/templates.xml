@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: show learn-by-doing progress under each row of the skills list (vanilla ships this bar commented out). -->
+<configs>
+	<append xpath="/templates/skill_entry/rect">
+		<sprite depth="3" pos="0,-41" height="3" width="640" color="[darkGrey]" foregroundlayer="true" visible="{skillpercentshouldshow}" type="sliced" />
+		<sprite depth="4" pos="0,-41" height="3" width="640" color="200,60,40,255" foregroundlayer="true" type="filled" fill="{skillpercentthislevel}" visible="{skillpercentshouldshow}" />
+	</append>
+</configs>

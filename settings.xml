@@ -72,6 +72,30 @@
 	     populated areas farthest from each player (never reclaimed ones). Off keeps the world finite. -->
 	<Arrivals enabled="false" perDay="3" />
 
+	<!-- ===== CRAFTING THE UNCRAFTABLE =====
+	     Reverse engineering: scrapping an item whose recipe you don't know may teach it.
+	     Chance = base + perQuality x quality + perIntellect x Intellect level, at most max.
+	     Works for every learnable recipe, including Attrition's new ones (small engines, solar cells,
+	     insulated liners, night vision, clothing). Beakers, acid, headlights and sewing kits are
+	     craftable from the start. Medicine in useTeaches may teach its formula when you take it
+	     (useChance per dose). -->
+	<ReverseEngineering enabled="true" base="0.15" perQuality="0.05" perIntellect="0.02" max="0.6"
+	                    useTeaches="drugPainkillers,drugVitamins" useChance="0.15" />
+
+	<!-- Day and night: by day only dayShare of a town area's outdoor zombies are on the streets at
+	     once; the rest keep to the buildings until dark. 1 = no difference. -->
+	<DayNight dayShare="0.4" />
+
+	<!-- Dying loses this share of the practice banked toward each next level (never levels). 0 = off. -->
+	<DeathPenalty practiceLost="0.2" />
+
+	<!-- Learning together: +bonusPerPartner skill XP for each party member within radius (up to 3). -->
+	<LearnTogether bonusPerPartner="0.25" radius="20" />
+
+	<!-- Distant zombie sounds from the densest nearby district, more often the more remain.
+	     Silent below minZombies within 250 m; reclaimed districts make no sound. -->
+	<Ambience enabled="true" minZombies="15" />
+
 	<!-- One CSV row per in-game day (Attrition_playtest.csv in the save folder) for balance tuning. -->
 	<PlaytestLog value="true" />
 

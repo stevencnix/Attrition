@@ -34,8 +34,10 @@ attritionCopy_craftingSpears,items,Item,,,Blueprint Copy: Spears
 attritionCopy_craftingTraps,items,Item,,,Blueprint Copy: Traps
 attritionCopy_craftingVehicles,items,Item,,,Blueprint Copy: Vehicles
 attritionCopy_craftingWorkstations,items,Item,,,Blueprint Copy: Workstations
+attritionDeathPenalty,ui,Text,,,Some of what you'd been practising is lost ({0:0}%).
 attritionEnterDense,ui,Text,,,{0}: heavy presence. About {1} of them in these streets.
 attritionEnterReclaimed,ui,Text,,,Reclaimed district: {0}. It's quiet here.
+attritionFormulaLearned,ui,Text,,,You recognise what's in it. You can make {0} now.
 attritionHordeThin,ui,Text,,,The night is quiet. Nothing is left nearby to answer the blood moon.
 attritionImproved,ui,Text,,,{0} improved to {1} by practice
 attritionMagazineKnown,ui,Text,,,You already know every {0} blueprint. Sell or trade this one.
@@ -46,9 +48,14 @@ attritionMilestoneMilitary,ui,Text,,,Every military site is reclaimed. The army'
 attritionMilestonePct,ui,Text,,,{0}% of the county reclaimed.
 attritionMilestoneWon,ui,Text,,,"The county is reclaimed. Day {0}, {1} zombies put down. Type atgoal for the full record."
 attritionReclaimed,ui,Text,,,District reclaimed: {0}. Loot here is better for you now.
+attritionReverseFail,ui,Text,,,"You take the {0} apart, but can't work out how it was made."
+attritionReverseLearned,ui,Text,,,"Taking it apart, you work out how to make it: {0}"
 attritionSeriesComplete,ui,Text,,,Series complete!
 attritionSiege,ui,Text,,,Something is drawn to your camp. More of them are out there tonight.
 attritionStreetsClear,ui,Text,,,{0}: the streets are clear. The buildings are not.
+attritionUiCounty,ui,Text,,,County reclaimed: {0:0}% ({1}/{2})
+attritionUiMastered,ui,Text,,,Mastered
+attritionUiPractice,ui,Text,,,Practice {0:0} / {1} XP
 attritionZoneCommercial,ui,Text,,,Commercial / industrial
 attritionZoneDowntown,ui,Text,,,Downtown
 attritionZoneMilitary,ui,Text,,,Military site

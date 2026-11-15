@@ -23,6 +23,7 @@ namespace Attrition
     {
         public static readonly Dictionary<long, AreaInfo> Areas = new Dictionary<long, AreaInfo>();
         public static float Updated = -1f;
+        public static int CountyReclaimed, CountyTotal;
 
         public static void Set(List<AreaInfo> list)
         {
@@ -40,7 +41,7 @@ namespace Attrition
             return n;
         }
 
-        public static void Clear() { Areas.Clear(); Updated = -1f; }
+        public static void Clear() { Areas.Clear(); Updated = -1f; CountyReclaimed = CountyTotal = 0; }
     }
 
     /// <summary>Server: every 5 seconds, send each player the districts around them.</summary>
@@ -56,9 +57,10 @@ namespace Attrition
             foreach (EntityPlayer p in w.GetPlayers())
             {
                 List<AreaInfo> list = Build(w, p.position, Settings.SyncRadius);
-                if (p is EntityPlayerLocal) AreaCache.Set(list);
+                int rec = Registry.Reclaimed.Count, tot = Registry.Total;
+                if (p is EntityPlayerLocal) { AreaCache.Set(list); AreaCache.CountyReclaimed = rec; AreaCache.CountyTotal = tot; }
                 else SingletonMonoBehaviour<ConnectionManager>.Instance.SendPackage(
-                    NetPackageManager.GetPackage<NetPackageAttritionAreas>().Setup(list), _onlyClientsAttachedToAnEntity: false, p.entityId);
+                    NetPackageManager.GetPackage<NetPackageAttritionAreas>().Setup(list, rec, tot), _onlyClientsAttachedToAnEntity: false, p.entityId);
             }
         }
 
@@ -86,17 +88,22 @@ namespace Attrition
     public class NetPackageAttritionAreas : NetPackage
     {
         private List<AreaInfo> areas = new List<AreaInfo>();
+        private int reclaimed, total;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
-        public NetPackageAttritionAreas Setup(List<AreaInfo> list)
+        public NetPackageAttritionAreas Setup(List<AreaInfo> list, int countyReclaimed, int countyTotal)
         {
             areas = list;
+            reclaimed = countyReclaimed;
+            total = countyTotal;
             return this;
         }
 
         public override void read(PooledBinaryReader br)
         {
+            reclaimed = br.ReadInt32();
+            total = br.ReadInt32();
             int n = br.ReadInt32();
             areas = new List<AreaInfo>(n);
             for (int i = 0; i < n; i++)
@@ -113,6 +120,8 @@ namespace Attrition
         {
             base.write(bw);
             System.IO.BinaryWriter w = bw;
+            w.Write((int)reclaimed);
+            w.Write((int)total);
             w.Write((int)areas.Count);
             foreach (AreaInfo a in areas)
             {
@@ -124,7 +133,10 @@ namespace Attrition
 
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
-            if (_world != null) AreaCache.Set(areas);
+            if (_world == null) return;
+            AreaCache.Set(areas);
+            AreaCache.CountyReclaimed = reclaimed;
+            AreaCache.CountyTotal = total;
         }
     }
 }

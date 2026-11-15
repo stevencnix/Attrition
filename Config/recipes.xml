@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Attrition: blueprint copy recipes (generated). "learnable": unlocked per player once a copyable blueprint is known. -->
 <configs>
+	<!-- Repairs matter: a repair kit recipe makes two. -->
+	<set xpath="/recipes/recipe[@name='resourceRepairKit']/@count">2</set>
 	<append xpath="/recipes">
 		<recipe name="attritionCopy_craftingHarvestingTools" count="1" craft_time="30" tags="learnable">
 			<ingredient name="resourcePaper" count="20"/>
@@ -97,6 +99,115 @@
 		<recipe name="attritionCopy_craftingVehicles" count="1" craft_time="30" tags="learnable">
 			<ingredient name="resourcePaper" count="20"/>
 			<ingredient name="resourceGlue" count="1"/>
+		</recipe>
+	</append>
+
+	<!-- Things vanilla never lets you make. In a finite world they would run out for good.
+	     Basic materials are known from the start; the rest are "learnable": you learn them by
+	     taking one apart (scrapping), or for medicine by using it. -->
+	<append xpath="/recipes">
+		<recipe name="toolBeaker" count="1" craft_area="workbench" craft_time="40">
+			<ingredient name="resourceBrokenGlass" count="15"/>
+			<ingredient name="resourceDuctTape" count="1"/>
+		</recipe>
+		<recipe name="resourceAcid" count="1" craft_area="chemistryStation" craft_tool="toolBeaker" craft_time="30">
+			<ingredient name="resourcePotassiumNitratePowder" count="6"/>
+			<ingredient name="resourceCoal" count="4"/>
+			<ingredient name="drinkJarBoiledWater" count="1"/>
+		</recipe>
+		<recipe name="resourceHeadlight" count="1" craft_area="workbench" craft_time="30">
+			<ingredient name="resourceElectricParts" count="2"/>
+			<ingredient name="resourceBrokenGlass" count="4"/>
+			<ingredient name="resourceScrapPolymers" count="2"/>
+		</recipe>
+		<recipe name="resourceSewingKit" count="1" craft_time="20">
+			<ingredient name="resourceCloth" count="6"/>
+			<ingredient name="resourceScrapIron" count="2"/>
+		</recipe>
+
+		<recipe name="smallEngine" count="1" craft_area="workbench" craft_time="120" tags="learnable">
+			<ingredient name="resourceForgedIron" count="20"/>
+			<ingredient name="resourceMechanicalParts" count="10"/>
+			<ingredient name="resourceSpring" count="4"/>
+			<ingredient name="resourceOil" count="2"/>
+		</recipe>
+		<recipe name="solarCell" count="1" craft_area="workbench" craft_time="180" tags="learnable">
+			<ingredient name="resourceElectricParts" count="12"/>
+			<ingredient name="resourceBrokenGlass" count="10"/>
+			<ingredient name="resourceScrapPolymers" count="8"/>
+			<ingredient name="resourceForgedSteel" count="2"/>
+		</recipe>
+		<recipe name="modArmorInsulatedLinerT1" count="1" craft_area="workbench" craft_time="40" tags="learnable">
+			<ingredient name="resourceCloth" count="15"/>
+			<ingredient name="resourceLeather" count="5"/>
+		</recipe>
+		<recipe name="modArmorInsulatedLinerT2" count="1" craft_area="workbench" craft_time="60" tags="learnable">
+			<ingredient name="resourceCloth" count="25"/>
+			<ingredient name="resourceLeather" count="15"/>
+			<ingredient name="resourceDuctTape" count="2"/>
+		</recipe>
+		<recipe name="modArmorInsulatedLinerT3" count="1" craft_area="workbench" craft_time="90" tags="learnable">
+			<ingredient name="resourceCloth" count="40"/>
+			<ingredient name="resourceLeather" count="25"/>
+			<ingredient name="resourceScrapPolymers" count="10"/>
+			<ingredient name="resourceDuctTape" count="4"/>
+		</recipe>
+		<recipe name="modArmorNightVision" count="1" craft_area="workbench" craft_time="120" tags="learnable">
+			<ingredient name="resourceElectricParts" count="15"/>
+			<ingredient name="resourceBrokenGlass" count="8"/>
+			<ingredient name="resourceScrapPolymers" count="6"/>
+		</recipe>
+		<recipe name="clothingHeadT1" count="1" craft_time="20" tags="learnable">
+			<ingredient name="resourceCloth" count="8"/>
+		</recipe>
+		<recipe name="clothingOutfitT1" count="1" craft_time="20" tags="learnable">
+			<ingredient name="resourceCloth" count="8"/>
+		</recipe>
+		<recipe name="clothingHandsT1" count="1" craft_time="20" tags="learnable">
+			<ingredient name="resourceCloth" count="8"/>
+		</recipe>
+		<recipe name="clothingFeetT1" count="1" craft_time="20" tags="learnable">
+			<ingredient name="resourceCloth" count="8"/>
+		</recipe>
+		<recipe name="clothingHeadT2" count="1" craft_time="40" tags="learnable">
+			<ingredient name="resourceCloth" count="14"/>
+			<ingredient name="resourceLeather" count="4"/>
+		</recipe>
+		<recipe name="clothingOutfitT2" count="1" craft_time="40" tags="learnable">
+			<ingredient name="resourceCloth" count="14"/>
+			<ingredient name="resourceLeather" count="4"/>
+		</recipe>
+		<recipe name="clothingHandsT2" count="1" craft_time="40" tags="learnable">
+			<ingredient name="resourceCloth" count="14"/>
+			<ingredient name="resourceLeather" count="4"/>
+		</recipe>
+		<recipe name="clothingFeetT2" count="1" craft_time="40" tags="learnable">
+			<ingredient name="resourceCloth" count="14"/>
+			<ingredient name="resourceLeather" count="4"/>
+		</recipe>
+		<recipe name="clothingHeadT3" count="1" craft_time="60" tags="learnable">
+			<ingredient name="resourceCloth" count="20"/>
+			<ingredient name="resourceLeather" count="10"/>
+		</recipe>
+		<recipe name="clothingOutfitT3" count="1" craft_time="60" tags="learnable">
+			<ingredient name="resourceCloth" count="20"/>
+			<ingredient name="resourceLeather" count="10"/>
+		</recipe>
+		<recipe name="clothingHandsT3" count="1" craft_time="60" tags="learnable">
+			<ingredient name="resourceCloth" count="20"/>
+			<ingredient name="resourceLeather" count="10"/>
+		</recipe>
+		<recipe name="clothingFeetT3" count="1" craft_time="60" tags="learnable">
+			<ingredient name="resourceCloth" count="20"/>
+			<ingredient name="resourceLeather" count="10"/>
+		</recipe>
+		<recipe name="drugPainkillers" count="1" craft_area="chemistryStation" craft_tool="toolBeaker" craft_time="30" tags="learnable">
+			<ingredient name="resourceCropChrysanthemumPlant" count="3"/>
+			<ingredient name="drinkJarBoiledWater" count="1"/>
+		</recipe>
+		<recipe name="drugVitamins" count="1" craft_area="chemistryStation" craft_tool="toolBeaker" craft_time="30" tags="learnable">
+			<ingredient name="resourceCropGoldenrodPlant" count="2"/>
+			<ingredient name="resourceCropChrysanthemumPlant" count="2"/>
 		</recipe>
 	</append>
 </configs>

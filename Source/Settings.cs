@@ -28,6 +28,14 @@ namespace Attrition
         public static int ArrivalsPerDay = 3;
         public static float GoodwillPerDistrict = 0.02f, GoodwillRadius = 400f, GoodwillMax = 0.2f;
 
+        // Research, day/night, death, learning together, ambience
+        public static bool ReverseEngineering = true, Ambience = true;
+        public static float ReverseBase = 0.15f, ReversePerQuality = 0.05f, ReversePerIntellect = 0.02f, ReverseMax = 0.6f;
+        public static HashSet<string> UseTeaches = new HashSet<string> { "drugPainkillers", "drugVitamins" };
+        public static float UseTeachChance = 0.15f;
+        public static float DayShare = 0.4f, DeathPenalty = 0.2f, LearnTogether = 0.25f, LearnTogetherRadius = 20f;
+        public static int AmbienceMin = 15;
+
         // Living world
         public static bool Spill = true, Siege = true;
         public static float SpillHeat = 8f, SiegeRadius = 400f;
@@ -173,6 +181,26 @@ namespace Attrition
                 XElement ar = root.Element("Arrivals");
                 if (ar != null) { Arrivals = AttrBool(ar, "enabled", Arrivals); ArrivalsPerDay = (int)Float(ar, "perDay", ArrivalsPerDay); }
                 PlaytestLog = Bool(root, "PlaytestLog", PlaytestLog);
+                XElement re = root.Element("ReverseEngineering");
+                if (re != null)
+                {
+                    ReverseEngineering = AttrBool(re, "enabled", ReverseEngineering);
+                    ReverseBase = Float(re, "base", ReverseBase);
+                    ReversePerQuality = Float(re, "perQuality", ReversePerQuality);
+                    ReversePerIntellect = Float(re, "perIntellect", ReversePerIntellect);
+                    ReverseMax = Mathf.Clamp01(Float(re, "max", ReverseMax));
+                    UseTeachChance = Mathf.Clamp01(Float(re, "useChance", UseTeachChance));
+                    string[] ut = List(re, "useTeaches", null);
+                    if (ut != null) UseTeaches = new HashSet<string>(ut);
+                }
+                XElement dn = root.Element("DayNight");
+                if (dn != null) DayShare = Mathf.Clamp01(Float(dn, "dayShare", DayShare));
+                XElement dp = root.Element("DeathPenalty");
+                if (dp != null) DeathPenalty = Mathf.Clamp01(Float(dp, "practiceLost", DeathPenalty));
+                XElement lt = root.Element("LearnTogether");
+                if (lt != null) { LearnTogether = Float(lt, "bonusPerPartner", LearnTogether); LearnTogetherRadius = Float(lt, "radius", LearnTogetherRadius); }
+                XElement am = root.Element("Ambience");
+                if (am != null) { Ambience = AttrBool(am, "enabled", Ambience); AmbienceMin = (int)Float(am, "minZombies", AmbienceMin); }
                 XElement lw = root.Element("LivingWorld");
                 if (lw != null)
                 {

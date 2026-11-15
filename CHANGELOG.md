@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0
+- **Skills window integration:** practice bars and percentages on every perk, attribute and crafting skill row; practice XP in the info panel; county progress in the header.
+- **Reverse engineering:** scrapping an item can teach its recipe (chance by quality and Intellect).
+- **Crafting the uncraftable:** new recipes for beakers, acid, headlights, sewing kits (known), small engines, solar cells, insulated liners, night vision, clothing (by reverse engineering), painkillers and vitamins (learned by using them).
+- **Day and night:** by day most town zombies keep to the buildings; the streets fill at night.
+- **Death costs practice** (20% of banked progress, optional). **Learning together:** +25% skill XP per nearby party member.
+- **Food pressure and repairs:** +50% crop yields, +25% salvage, repair kits craft in twos.
+- **Ambience** follows the population: distant zombie sounds from dense districts.
+- **Compatibility** section and a startup warning for known overhauls.
+
 ## 0.4.1
 - Bandits, survivor NPCs and bandit scavenging are left out for now (they need an NPC pack in 3.4). Raid statistics are removed from `atgoal` and the playtest log.
 

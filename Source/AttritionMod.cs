@@ -15,6 +15,8 @@ namespace Attrition
             ModEvents.GameUpdate.RegisterHandler(OnServerUpdate);
             ModEvents.GameUpdate.RegisterHandler(PopulationMap.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(PlaytestLog.OnUpdate);
+            ModEvents.GameUpdate.RegisterHandler(Ambience.OnUpdate);
+            Compatibility.Check();
             Log.Out("[Attrition] Loaded");
         }
 

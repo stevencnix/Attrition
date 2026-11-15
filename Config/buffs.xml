@@ -2,6 +2,14 @@
 <!-- Attrition: max health and stamina come from Fortitude and Agility (progression.xml),
      not from player level. Vanilla's +1 per level water bonus is left alone. -->
 <configs>
+	<!-- Food pressure: loot is finite, so the land has to feed you. Crops and wild plants yield 50% more.
+	     Repairs matter: salvaging yields 25% more parts, so found gear can be kept running. -->
+	<append xpath="/buffs/buff[@name='buffStatusCheck01']">
+		<effect_group>
+			<passive_effect name="HarvestCount" operation="perc_add" value=".5" tags="cropHarvest,wildCropsHarvest"/>
+			<passive_effect name="HarvestCount" operation="perc_add" value=".25" tags="salvageHarvest"/>
+		</effect_group>
+	</append>
 	<remove xpath="/buffs/buff[@name='buffStatusCheck01']/effect_group/passive_effect[@name='HealthMax' and @value='@$PlayerLevelBonus']" />
 	<remove xpath="/buffs/buff[@name='buffStatusCheck01']/effect_group/passive_effect[@name='StaminaMax' and @value='@$PlayerLevelBonus']" />
 </configs>

@@ -90,7 +90,7 @@ namespace Attrition
                     break;
             }
 
-            float scale = SkillConfig.Scale;
+            float scale = SkillConfig.Scale * Social.Factor(p);
 
             // Automatic routing by the item's own tags.
             float auto = exp * SkillConfig.XPTypeScale(type) * scale;
@@ -139,7 +139,7 @@ namespace Attrition
             int n = Math.Min(count, 1000);
             for (int i = 0; i < n; i++)
                 mult += Math.Max(SkillConfig.CraftMinFactor, 1f / (1f + SkillConfig.CraftDiminish * (timesMadeBefore + i)));
-            float xp = craftExp * SkillConfig.CraftScale * mult * SkillConfig.Scale;
+            float xp = craftExp * SkillConfig.CraftScale * mult * SkillConfig.Scale * Social.Factor(p);
             if (xp <= 0f) return;
 
             ItemRoute route = RouteFor(item);
@@ -186,7 +186,7 @@ namespace Attrition
                     continue;
                 }
 
-                foreach (Grant g in a.Give) AddXP(p, g.Name, amount * times * g.Scale * SkillConfig.Scale);
+                foreach (Grant g in a.Give) AddXP(p, g.Name, amount * times * g.Scale * SkillConfig.Scale * Social.Factor(p));
             }
         }
 
@@ -424,6 +424,21 @@ namespace Attrition
                 if (!string.IsNullOrEmpty(s)) return s;
             }
             return pc.Name;
+        }
+
+        /// <summary>Practice progress toward the next level: banked XP and the cost of that level. False at max level.</summary>
+        public static bool Progress(EntityPlayer p, ProgressionValue pv, out float bank, out int cost)
+        {
+            bank = 0f; cost = 0;
+            ProgressionClass pc = pv?.ProgressionClass;
+            if (pc == null || p == null || pv.Level >= pc.MaxLevel) return false;
+            int next = pv.Level + 1;
+            if (pc.IsPerk) cost = SkillConfig.PerkRankCost(next);
+            else if (pc.IsAttribute) cost = SkillConfig.AttributeLevelCost(next);
+            else if (pc.IsCrafting) cost = (int)SkillConfig.CraftingLevelCost(pv.Level);
+            else return false;
+            bank = p.Buffs.GetCustomVar(Bank + pc.Name);
+            return true;
         }
 
         /// <summary>Lines for the atskills console command.</summary>

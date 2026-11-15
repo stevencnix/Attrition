@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="7 Days to Die V3.4 tested" src="https://img.shields.io/badge/7%20Days%20to%20Die-V3.4-tested-8b1e14?style=for-the-badge">
-  <img alt="Version 0.4.1" src="https://img.shields.io/badge/version-0.4.1-3a2a2c?style=for-the-badge">
+  <img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-3a2a2c?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c0392b?style=for-the-badge">
   <img alt="Requires EAC off" src="https://img.shields.io/badge/EAC-off-555?style=for-the-badge">
   <img alt="Harmony mod" src="https://img.shields.io/badge/Harmony-C%23%20%2B%20XML-2b4a6b?style=for-the-badge">
@@ -72,6 +72,8 @@ Nothing in Attrition creates zombies out of thin air.
 * **Buildings spill.** Sustained gunfire or explosions next to a building wake one of its unopened rooms, and its occupants come out toward the noise. They're the building's own zombies, now in the street.
 * **The slow siege.** Every day a few zombies drift from the region toward your bedroll: one a day at first, one more each week, up to eight. It stops when the region runs dry, so clearing your surroundings is real defence.
 * **The last ones standing are the worst.** As an area empties, its remaining zombies more often come back feral, then radiated.
+* **Day and night.** By day most of a town's zombies keep to the buildings; at night they fill the streets. It's the same finite population, it just moves.
+* **City ambience follows the census.** The more zombies remain nearby, the more often you hear them in the distance, from the direction of the densest district. Reclaimed ground goes quiet.
 * **Optional arrivals** *(off by default)*: for very long games, a trickle of zombies arrives from beyond the map, never into reclaimed districts.
 
 ## <img src="assets/icons/crate.svg" width="32" align="center"> Every crate final
@@ -89,6 +91,9 @@ Level-ups give **no skill points**. Everything is earned by doing related things
 * **Weapons and tools teach themselves.** Pistol kills train *Gunslinger*, mining trains *Miner 69'er* and *Mother Lode*, and so on. This comes from the items' own tags, so modded items tagged like vanilla work automatically.
 * **Everything else is a rule**: selling → Better Barter, looting → Lucky Looter, cooking → Master Chef, sneak kills → Hidden Strike, sprinting → Cardio, jumping → Parkour, getting hit → Pain Tolerance and your armor's perk, lockpicking, healing, driving, carrying a full pack, planting… Every vanilla perk has a route.
 * **No attribute gates on perks.** You get good at what you do.
+* **See it in the game.** In the skills window every perk, attribute and crafting skill has a practice bar and its percentage toward the next level. The info panel shows practice XP against what's needed, and the header shows how much of the county you've reclaimed.
+* **Learning together:** practising near party members gives +25% skill XP each, for up to three partners.
+* **Death costs practice** *(optional, on by default)*: dying loses 20% of the practice banked toward each next level. Levels are never lost.
 * **Books** arrive with experience: every 25k XP in a series' perks gives you the next volume, and the series bonus still applies. Books you find still work.
 
 ### Attributes follow your activity
@@ -111,6 +116,19 @@ Vanilla's +1 health and stamina per player level is removed; these replace it.
 * **Blueprint copies:** craft one from paper and glue. It holds your most advanced blueprint of that skill, and whoever reads it learns exactly that one. Great for co-op and trading.
 * Magazines and copies that would teach you nothing **can't be read and aren't used up**, so you can sell them. Traders stock every magazine.
 * The skill window shows which blueprints you know and what quality your level gives.
+
+### Crafting the uncraftable
+
+* **Reverse engineering:** scrapping something you can't make yet may teach you its recipe. The chance goes up with the item's quality and your Intellect. It works for every learnable recipe: weapons, tools, armor and more.
+* **New recipes for things vanilla never lets you make** (in a finite world they'd run out for good):
+  * known from the start: beakers, acid, headlights, sewing kits
+  * learned by taking one apart: small engines, solar cells, insulated armor liners, night vision, clothing
+  * learned by using them: painkillers and vitamins
+
+### Living off the land
+
+* **Food pressure:** with finite loot, the land has to feed you. Crops and wild plants yield 50% more.
+* **Repairs matter:** salvaging yields 25% more parts, and a repair-kit recipe makes two.
 
 ## <img src="assets/icons/census.svg" width="32" align="center"> Census and reclaiming
 
@@ -171,6 +189,15 @@ Out-of-range values are flagged in the game log at startup.
 | `atbalance` | this session's pacing: kills and skill XP per hour, what you're training, the area you stand in |
 | `atgoal` | progress toward reclaiming the county, milestones, world statistics |
 | `atdebug …` | tuning helpers: `xp <name> <amount>`, `area [n]`, `blueprint <skill>`, `reset` (see `help atdebug`) |
+
+## Compatibility
+
+Attrition rewrites how zombies spawn, how loot respawns, and how progression works, so it doesn't mix with mods that replace the same systems.
+
+* **Not compatible:** large overhauls such as Darkness Falls, Undead Legacy, Rebirth, Ravenhearst, War3zuk and Afterlife. Attrition warns in the game log if it sees one.
+* **Partly compatible:** mods that add **biome spawn lines** (`spawning.xml`). Their zombies keep vanilla respawn timers; set their `respawndelay` to `50000` to make them finite. The same applies to mods that change **progression** or **skill points**.
+* **Fine:** UI mods, weapon and item packs (new items learn by their tags automatically), POI and map packs, and quality-of-life mods.
+* **Load order:** Attrition should load after mods whose spawns or progression it should override.
 
 ## Build from source
 

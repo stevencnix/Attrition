@@ -45,13 +45,13 @@ No skill points. Pistol kills train Gunslinger, mining trains Miner 69'er, selli
 Guns train Perception, mining Strength, crafting Intellect, sprinting Agility, and taking hits Fortitude. Each one gives matching bonuses: [b]+90 max health[/b] from Fortitude and [b]+90 max stamina[/b] from Agility replace the per-level bonus.
 
 [img]https://raw.githubusercontent.com/stevencnix/Attrition/main/assets/png/blueprint.png[/img] [b]Magazines are blueprints[/b]
-Reading teaches the next recipe; crafting and fighting raise the skill and the quality. You can craft blueprint copies to share with friends or trade. Magazines you've already learned aren't wasted.
+Reading teaches the next recipe; crafting and fighting raise the skill and the quality. You can craft blueprint copies to share with friends or trade. Magazines you've already learned aren't wasted. [b]Reverse engineering:[/b] scrapping an item can teach you to make it, and engines, solar cells, armor liners, medicine and more become craftable.
 
 [img]https://raw.githubusercontent.com/stevencnix/Attrition/main/assets/png/census.png[/img] [b]Census and reclaiming[/b]
 [i]atcensus[/i] shows what's left around you, and map markers show dense districts and cleared buildings. Clear a district's streets and every building in it to [b]reclaim[/b] it, for XP, a permanent loot bonus, safe ground and better trader prices. [i]atgoal[/i] tracks the whole county.
 
 [img]https://raw.githubusercontent.com/stevencnix/Attrition/main/assets/png/presets.png[/img] [b]Presets and config[/b]
-Scavenger, Survivor or Last Stand, and every number is in plain XML.
+Scavenger, Survivor or Last Stand, and every number is in plain XML. Your practice progress shows right in the skills window.
 
 [line]
 
