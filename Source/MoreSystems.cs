@@ -15,13 +15,19 @@ namespace Attrition
     {
         public static void Postfix(ChunkAreaBiomeSpawnData __instance, int _idHash, ref bool __result)
         {
-            if (!__result || Settings.DayShare >= 1f) return;
+            if (!__result) return;
             World w = GameManager.Instance?.World;
-            if (w == null || !w.IsDaytime()) return;
+            if (w == null) return;
+            float share = w.IsDaytime() ? Settings.DayShare : 1f;
+            // Weather moves the dead: heavy rain or snow keeps them indoors, day or night.
+            WeatherManager wm = WeatherManager.Instance;
+            if (wm != null && Settings.StormShare < 1f && Mathf.Max(wm.GetCurrentRainfallPercent(), wm.GetCurrentSnowfallPercent()) >= 0.5f)
+                share *= Settings.StormShare;
+            if (share >= 1f) return;
             if (!__instance.entitesSpawned.TryGetValue(_idHash, out var v)) return;
             Zone z = Zones.ClassifyTags(__instance.poiTags);
             if (z != Zone.Downtown && z != Zone.Commercial && z != Zone.Residential) return;
-            int allowed = Mathf.CeilToInt(v.maxCount * Settings.DayShare);
+            int allowed = Mathf.CeilToInt(v.maxCount * share);
             if (v.count >= allowed) __result = false;
         }
     }
@@ -32,6 +38,7 @@ namespace Attrition
     {
         public static void Postfix(EntityPlayerLocal __instance)
         {
+            if (Settings.OneLife) { OneLife.Reset(__instance); return; }
             if (!SkillConfig.Enabled || Settings.DeathPenalty <= 0f || Progression.ProgressionClasses == null) return;
             float keep = 1f - Mathf.Clamp01(Settings.DeathPenalty);
             foreach (ProgressionClass pc in Progression.ProgressionClasses.Values)
@@ -42,6 +49,32 @@ namespace Attrition
                 if (bank > 0f) __instance.Buffs.SetCustomVar(cvar, bank * keep, _netSync: false);
             }
             GameManager.ShowTooltip(__instance, Loc.Format("attritionDeathPenalty", "Some of what you'd been practising is lost ({0:0}%).", Settings.DeathPenalty * 100f));
+        }
+    }
+
+    /// <summary>
+    /// One-life mode (off by default): death wipes everything you learned in Attrition: perks,
+    /// attributes and crafting skills back to their start, practice banks and books cleared, blueprints
+    /// back to the starter set. Combine with the game's "Permanent" death penalty to also reset level.
+    /// </summary>
+    public static class OneLife
+    {
+        public static void Reset(EntityPlayerLocal p)
+        {
+            foreach (ProgressionClass pc in Progression.ProgressionClasses.Values)
+            {
+                if (!(pc.IsPerk || pc.IsAttribute || pc.IsCrafting || pc.IsBook)) continue;
+                ProgressionValue pv = p.Progression.GetProgressionValue(pc.Name);
+                if (pv != null) pv.Level = pc.IsAttribute ? Mathf.Max(1, pc.MinLevel) : Mathf.Max(0, pc.MinLevel);
+                p.Buffs.SetCustomVar("_lh_" + pc.Name, 0f, _netSync: false);
+            }
+            foreach (BookSeries b in SkillConfig.Books) p.Buffs.SetCustomVar("_lh_book_" + b.Group, 0f, _netSync: false);
+            Blueprints.ForgetAll(p);
+            p.Progression.SkillPoints = 0;
+            p.Progression.bProgressionStatsChanged = true;
+            p.bPlayerStatsChanged = true;
+            GameManager.ShowTooltip(p, Loc.Get("attritionOneLife", "One life. Everything you learned died with you. Start again."));
+            Log.Out("[Attrition] One-life mode: learning reset on death");
         }
     }
 

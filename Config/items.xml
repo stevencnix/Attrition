@@ -133,4 +133,19 @@
 			<property name="CustomIconTint" value="190,215,255"/>
 		</item>
 	</append>
+	<!-- Scout's notes: reading reveals unreclaimed districts within 2 km (Attrition.dll). -->
+	<append xpath="/items">
+		<item name="attritionScoutNotes">
+			<property name="Extends" value="noteDuke01"/>
+			<property name="CreativeMode" value="Player"/>
+			<property name="Stacknumber" value="10"/>
+			<property name="EconomicValue" value="80"/>
+			<property name="DescriptionKey" value="attritionScoutNotesDesc"/>
+			<property class="Action0">
+				<property name="Class" value="Eat"/>
+				<property name="Delay" value="1.0"/>
+				<property name="Sound_start" value="ui_mag_read"/>
+			</property>
+		</item>
+	</append>
 </configs>

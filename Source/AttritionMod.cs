@@ -5,8 +5,11 @@ namespace Attrition
 {
     public class AttritionMod : IModApi
     {
+        public static string ModPath;
+
         public void InitMod(Mod _modInstance)
         {
+            ModPath = _modInstance.Path;
             Settings.Load(_modInstance.Path);
             SkillConfig.Load(_modInstance.Path);
             new Harmony("com.stevencnix.attrition").PatchAll(Assembly.GetExecutingAssembly());

@@ -28,6 +28,7 @@ namespace Attrition
         {
             Districts.Clear(); Reclaimed.Clear(); Milestones.Clear();
             Regrowth.Load(null);
+            Contracts.Load(null);
             ZombiesKilled = BloodMoonDrawn = 0;
             Loaded = false;
             if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
@@ -67,6 +68,7 @@ namespace Attrition
             if (!Loaded) return;
             if (!Districts.ContainsKey(key)) Districts[key] = zone; // found by play though missed by the scan
             if (!Reclaimed.Add(key)) return;
+            Contracts.OnReclaimed(w, key);
 
             if (Reclaimed.Count == 1) Announce(w, "first", Loc.Get("attritionMilestoneFirst", "Your first district is reclaimed. The county is a little smaller tonight."));
             foreach (int pct in new[] { 10, 25, 50, 75, 90 })
@@ -85,6 +87,13 @@ namespace Attrition
             if (!Milestones.Add(id)) return;
             foreach (EntityPlayer p in w.GetPlayers()) GameManager.ShowTooltipMP(p, text, "quest_master_complete");
             Log.Out("[Attrition] Milestone: " + text);
+            if (id == "won")
+            {
+                string record = string.Join("\n", Report(w));
+                foreach (EntityPlayer p in w.GetPlayers())
+                    if (p is EntityPlayerLocal lp && lp.PlayerUI?.xui != null)
+                        XUiC_MessageBoxWindowGroup.ShowOk(lp.PlayerUI.xui, Loc.Get("attritionRecordTitle", "The county is reclaimed"), record, "", null, false, true);
+            }
         }
 
         public static IEnumerable<string> Report(World w)
@@ -107,6 +116,7 @@ namespace Attrition
                         new XAttribute("bloodMoonDrawn", BloodMoonDrawn)),
                     new XElement("Milestones", string.Join(",", Milestones)),
                     Regrowth.Save(),
+                    Contracts.Save(),
                     new XElement("Districts", Districts.Select(d =>
                         new XElement("D", new XAttribute("k", d.Key), new XAttribute("z", (int)d.Value),
                             Reclaimed.Contains(d.Key) ? new XAttribute("r", 1) : null))));
@@ -128,6 +138,7 @@ namespace Attrition
                     BloodMoonDrawn = (int?)st.Attribute("bloodMoonDrawn") ?? 0;
                 }
                 Regrowth.Load(root.Element("Regrow"));
+                Contracts.Load(root.Element("Contracts"));
                 foreach (string m in ((string)root.Element("Milestones") ?? "").Split(','))
                     if (m.Length > 0) Milestones.Add(m);
                 foreach (XElement d in root.Element("Districts")?.Elements("D") ?? Enumerable.Empty<XElement>())

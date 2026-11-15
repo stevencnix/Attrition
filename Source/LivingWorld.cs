@@ -118,7 +118,10 @@ namespace Attrition
                 Vector3 home = ppd.BedrollPos.ToVector3();
                 ChunkAreaBiomeSpawnData target = Population.AreaAt(w, home);
                 if (target == null) continue; // base not loaded: keep owing
-                int moved = Drift(w, target, home, kv.Value);
+                float fort = Fortification(w, ppd.BedrollPos);
+                int want = Mathf.RoundToInt(kv.Value * (1f - fort));
+                int moved = want > 0 ? Drift(w, target, home, want) : 0;
+                if (fort > 0f && Settings.Debug) Log.Out($"[Attrition] Siege at {ppd.BedrollPos}: fortifications cut it by {fort * 100f:0}% ({kv.Value} -> {want})");
                 if (moved > 0 && Settings.Debug) Log.Out($"[Attrition] Siege: {moved} zombies drifted toward base at {ppd.BedrollPos}");
                 if (moved > 0)
                 {
@@ -148,6 +151,28 @@ namespace Attrition
                 if (moved >= want) break;
             }
             return moved;
+        }
+
+        /// <summary>
+        /// Barricades slow the siege: built blocks within fortRadius of the bedroll (walls, floors, spikes,
+        /// fences, doors...; not terrain or nature) cut the daily drift, up to fortMax at fortBlocks blocks.
+        /// </summary>
+        public static float Fortification(World w, Vector3i bed)
+        {
+            if (Settings.FortBlocks <= 0) return 0f;
+            int r = Settings.FortRadius, n = 0;
+            for (int x = -r; x <= r; x++)
+                for (int z = -r; z <= r; z++)
+                    for (int y = -2; y <= 8; y++)
+                    {
+                        BlockValue b = w.GetBlock(bed + new Vector3i(x, y, z));
+                        if (b.isair) continue;
+                        Block blk = b.Block;
+                        if (blk == null || blk.shape != null && blk.shape.IsTerrain()) continue;
+                        if (blk.IsDecoration || blk.IsTerrainDecoration || Regrowth.KindOf(blk) != Regrowth.Kind.None) continue;
+                        n++;
+                    }
+            return Mathf.Min(Settings.FortMax, (float)n / Settings.FortBlocks * Settings.FortMax);
         }
 
         public static void Reset() { lastDay = -1; owed.Clear(); }

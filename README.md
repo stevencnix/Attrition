@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="7 Days to Die V3.4 tested" src="https://img.shields.io/badge/7%20Days%20to%20Die-V3.4-tested-8b1e14?style=for-the-badge">
-  <img alt="Version 0.10.1" src="https://img.shields.io/badge/version-0.10.1-3a2a2c?style=for-the-badge">
+  <img alt="Version 0.11.0" src="https://img.shields.io/badge/version-0.11.0-3a2a2c?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c0392b?style=for-the-badge">
   <img alt="Requires EAC off" src="https://img.shields.io/badge/EAC-off-555?style=for-the-badge">
   <img alt="Harmony mod" src="https://img.shields.io/badge/Harmony-C%23%20%2B%20XML-2b4a6b?style=for-the-badge">
@@ -70,9 +70,9 @@ Nothing in Attrition creates zombies out of thin air.
 ### A living world
 
 * **Buildings spill.** Sustained gunfire or explosions next to a building wake one of its unopened rooms, and its occupants come out toward the noise. They're the building's own zombies, now in the street.
-* **The slow siege.** Every day a few zombies drift from the region toward your bedroll: one a day at first, one more each week, up to eight. It stops when the region runs dry, so clearing your surroundings is real defence.
+* **The slow siege.** Every day a few zombies drift from the region toward your bedroll: one a day at first, one more each week, up to eight. It stops when the region runs dry, so clearing your surroundings is real defence. **Fortifications** around your bedroll cut it by up to 75%.
 * **The last ones standing are the worst.** As an area empties, its remaining zombies more often come back feral, then radiated.
-* **Day and night.** By day most of a town's zombies keep to the buildings; at night they fill the streets. It's the same finite population, it just moves.
+* **Day and night, and weather.** By day most of a town's zombies keep to the buildings; at night they fill the streets. Heavy rain or snow drives them back indoors. It's the same finite population, it just moves.
 * **City ambience follows the census.** The more zombies remain nearby, the more often you hear them in the distance, from the direction of the densest district. Reclaimed ground goes quiet.
 * **Optional arrivals** *(off by default)*: for very long games, a trickle of zombies arrives from beyond the map, never into reclaimed districts.
 
@@ -103,6 +103,7 @@ There are **no skill points**: perks and attributes can't be bought, only practi
 * **See it in the game.** In the skills window every perk, attribute and crafting skill has a practice bar and its percentage toward the next level. The info panel shows practice XP against what's needed, and the header shows how much of the county you've reclaimed.
 * **Learning together:** practising near party members gives +25% skill XP each, for up to three partners.
 * **Death costs practice** *(optional, on by default)*: dying loses 20% of the practice banked toward each next level. Levels are never lost.
+* **One-life mode** *(optional, off)*: dying wipes everything you learned. Combine it with the game's Permanent death penalty for a true fresh start.
 * **Books** arrive with experience: every 25k XP in a series' perks gives you the next volume, and the series bonus still applies. Books you find still work.
 
 ### Attributes follow your activity
@@ -142,7 +143,7 @@ Vanilla's +1 health and stamina per player level is removed; these replace it.
 * **A cure is always within reach:** herbal antibiotics are known from the start (campfire and cooking pot), and every trader always has antibiotics for sale.
 * **Repairs matter:** salvaging yields 25% more parts, and a repair-kit recipe makes two.
 * **Bigger stacks:** stackable items without quality stack ×4 (resources 24,000, blocks 2,000, food and medicine 40). This uses the game's own Stack Size Multiplier, and your sandbox choice wins if you set one.
-* **Craft from storage:** inside your own land claim, the storage boxes in that claim count toward crafting. The recipe list, ingredient counts, max-craft and the craft itself all see them, and ingredients come from your inventory first, then the boxes. Locked boxes you can't open are skipped. *(Single player and hosts for now.)*
+* **Craft from storage:** inside your own land claim, the storage boxes in that claim count toward crafting. The recipe list, ingredient counts, max-craft and the craft itself all see them, and ingredients come from your inventory first, then the boxes. Locked boxes you can't open are skipped. It works in multiplayer too: the server takes the items for clients.
 * **Merged claim storage** *(experimental, off by default)*: opening any crate in your claim shows every crate in the claim as one scrolling storage, sized by their total slots (up to 900; crates holding items come first). Items stay in their own crates, so breaking one drops only its contents. Turn it on with `<ClaimStorage merged="true"/>` and try it on a throwaway save first. Every action is logged to `Attrition_storage.log` in your save folder, with an item audit each time you close the window.
 
 ## <img src="assets/icons/census.svg" width="32" align="center"> Census and reclaiming
@@ -153,7 +154,9 @@ Vanilla's +1 health and stamina per player level is removed; these replace it.
 * Clearing a district's streets and all its buildings **reclaims** it: you get a one-time XP reward, a map marker, and a **permanent loot-stage bonus** there.
 * **Reclaimed ground is safe.** The siege, noise and arrivals never bring zombies into it, which makes it the natural place for a base.
 * **Trader goodwill:** each reclaimed district near a trader cuts their prices and raises what they pay you by 2%, up to 20%.
-* **Reclaim the county.** `atgoal` tracks every district on the map (328 on Navezgane), with milestones for your first district, 10/25/50/75/90%, every military site, and the county itself.
+* **Reclaim contracts:** every trader visit pays a finished contract or hands you a new one: reclaim the nearest unreclaimed district (marked on your map) for 300–1,500 dukes and XP.
+* **Scout's notes** turn up among books. Reading one marks unreclaimed districts within 2 km on your map, with a population estimate.
+* **Reclaim the county.** `atgoal` tracks every district on the map (328 on Navezgane), with milestones for your first district, 10/25/50/75/90%, every military site, and the county itself. Reclaiming it shows your full record.
 * The population map and hints now work **in multiplayer** too: the server syncs nearby districts to each player.
 
 ## <img src="assets/icons/presets.svg" width="32" align="center"> Difficulty presets
@@ -203,6 +206,7 @@ Out-of-range values are flagged in the game log at startup.
 | `atcensus [radius]` | zombies left nearby by district, reclaimed districts |
 | `atbalance` | this session's pacing: kills and skill XP per hour, what you're training, the area you stand in |
 | `atgoal` | progress toward reclaiming the county, milestones, world statistics |
+| `atsettings [Element] [attr] value` | list or change any setting in game (saved to settings.xml) |
 | `atdebug …` | tuning helpers: `xp <name> <amount>`, `area [n]`, `blueprint <skill>`, `reset` (see `help atdebug`) |
 
 ## Compatibility

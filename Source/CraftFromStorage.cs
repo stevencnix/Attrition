@@ -33,11 +33,29 @@ namespace Attrition
             if (Time.frameCount == cachedFrame) return cache;
             cachedFrame = Time.frameCount;
             cache.Clear();
-            if (p == null || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return cache;
+            if (p == null) return cache;
+            // Clients read their synced copy of the crates; the server does the actual taking (NetPackageAttritionTake).
+            if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer && !Settings.CraftFromStorageClients) return cache;
+            Collect(p, PlatformManager.InternalLocalUserIdentifier, cache);
+            return cache;
+        }
+
+        /// <summary>Server: the claim storage around any player (for client requests).</summary>
+        public static List<TEFeatureStorage> BoxesFor(EntityPlayer p)
+        {
+            var list = new List<TEFeatureStorage>();
+            PlatformUserIdentifierAbs id = GameManager.Instance.GetPersistentPlayerList()?.GetPlayerDataFromEntityID(p.entityId)?.PrimaryId;
+            Collect(p, id, list);
+            return list;
+        }
+
+        private static void Collect(EntityPlayer p, PlatformUserIdentifierAbs me, List<TEFeatureStorage> into)
+        {
+            List<TEFeatureStorage> cache = into;
 
             World w = p.world;
             PersistentPlayerData ppd = GameManager.Instance.GetPersistentPlayerList()?.GetPlayerDataFromEntityID(p.entityId);
-            if (w == null || ppd?.LPBlocks == null || ppd.LPBlocks.Count == 0) return cache;
+            if (w == null || ppd?.LPBlocks == null || ppd.LPBlocks.Count == 0) return;
 
             int half = GameStats.GetInt(EnumGameStats.LandClaimSize) / 2;
             Vector3i? claim = null;
@@ -45,11 +63,10 @@ namespace Attrition
             {
                 if (Mathf.Abs(p.position.x - lcb.x) <= half + 0.5f && Mathf.Abs(p.position.z - lcb.z) <= half + 0.5f) { claim = lcb; break; }
             }
-            if (claim == null) return cache;
+            if (claim == null) return;
 
             Vector3i c = claim.Value;
             var seenChunks = new HashSet<long>();
-            PlatformUserIdentifierAbs me = PlatformManager.InternalLocalUserIdentifier;
             for (int x = c.x - half; x <= c.x + half + 15; x += 16)
             {
                 for (int z = c.z - half; z <= c.z + half + 15; z += 16)
@@ -63,12 +80,11 @@ namespace Attrition
                         if (st?.itemGrid == null) continue;
                         Vector3i pos = te.ToWorldPos();
                         if (Mathf.Abs(pos.x - c.x) > half || Mathf.Abs(pos.z - c.z) > half) continue;
-                        if (st.lockFeature != null && st.lockFeature.IsLocked() && !st.lockFeature.IsUserAllowed(me)) continue;
+                        if (st.lockFeature != null && st.lockFeature.IsLocked() && (me == null || !st.lockFeature.IsUserAllowed(me))) continue;
                         cache.Add(st);
                     }
                 }
             }
-            return cache;
         }
 
         public static int Count(EntityPlayerLocal p, ItemValue iv)
@@ -82,10 +98,12 @@ namespace Attrition
         }
 
         /// <summary>Take up to count of the item from the boxes. Returns how many were taken.</summary>
-        public static int Take(EntityPlayerLocal p, ItemValue iv, int count, IList<ItemStack> removed)
+        public static int Take(EntityPlayerLocal p, ItemValue iv, int count, IList<ItemStack> removed) => TakeFrom(Boxes(p), iv, count, removed);
+
+        public static int TakeFrom(List<TEFeatureStorage> boxes, ItemValue iv, int count, IList<ItemStack> removed)
         {
             int taken = 0;
-            foreach (TEFeatureStorage st in Boxes(p))
+            foreach (TEFeatureStorage st in boxes)
             {
                 bool changed = false;
                 ItemStack[] items = ClaimStorage.OriginalOf(st).items; // a crate's own grid, even while the merged view is open
@@ -161,7 +179,16 @@ namespace Attrition
                 int n = need.count * _multiplier;
                 n -= __instance.backpack.DecItem(need.itemValue, n, _ignoreModdedItems: true, _removedItems);
                 if (n > 0) n -= __instance.toolbelt.DecItem(need.itemValue, n, _ignoreModdedItems: true, _removedItems);
-                if (n > 0) CraftFromStorage.Take(p, need.itemValue, n, _removedItems);
+                if (n > 0)
+                {
+                    int took = CraftFromStorage.Take(p, need.itemValue, n, _removedItems); // local copy (instant UI)
+                    if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer && took > 0)
+                    {
+                        SingletonMonoBehaviour<ConnectionManager>.Instance.SendToServer(
+                            NetPackageManager.GetPackage<NetPackageAttritionTake>().Setup(p.entityId, need.itemValue.type, took));
+                        StorageLog.Line($"asked the server to take {need.itemValue.ItemClass?.Name} x{took} from claim storage");
+                    }
+                }
             }
             __instance.dispatchBackpackItemsChanged();
             __instance.dispatchToolbeltItemsChanged();
@@ -217,6 +244,40 @@ namespace Attrition
             foreach (TEFeatureStorage st in CraftFromStorage.Boxes(__instance.xui?.playerUI?.entityPlayer))
                 foreach (ItemStack s in ClaimStorage.OriginalOf(st).items)
                     if (s != null && !s.IsEmpty()) _items.Add(s);
+        }
+    }
+}
+
+namespace Attrition
+{
+    /// <summary>Client to server: take items from the claim storage around this player (craft from storage).</summary>
+    [UnityEngine.Scripting.Preserve]
+    public class NetPackageAttritionTake : NetPackage
+    {
+        private int entityId, itemType, count;
+
+        public override NetPackageDirection PackageDirection => NetPackageDirection.ToServer;
+
+        public NetPackageAttritionTake Setup(int id, int type, int n) { entityId = id; itemType = type; count = n; return this; }
+
+        public override void read(PooledBinaryReader br) { entityId = br.ReadInt32(); itemType = br.ReadInt32(); count = br.ReadInt32(); }
+
+        public override void write(PooledBinaryWriter bw)
+        {
+            base.write(bw);
+            System.IO.BinaryWriter w = bw;
+            w.Write((int)entityId); w.Write((int)itemType); w.Write((int)count);
+        }
+
+        public override void ProcessPackage(World _world, GameManager _callbacks)
+        {
+            if (!Settings.CraftFromStorage || !Settings.CraftFromStorageClients || count <= 0) return;
+            if (!(_world?.GetEntity(entityId) is EntityPlayer p)) return;
+            int took = CraftFromStorage.TakeFrom(CraftFromStorage.BoxesFor(p), new ItemValue(itemType), count, null);
+            if (took < count)
+                StorageLog.Warn($"client {p.EntityName} asked for {ItemClass.GetForId(itemType)?.Name} x{count} from claim storage, only {took} were there (stale copy)");
+            else
+                StorageLog.Line($"took {ItemClass.GetForId(itemType)?.Name} x{took} from claim storage for {p.EntityName}");
         }
     }
 }

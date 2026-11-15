@@ -102,7 +102,7 @@ namespace Attrition
             }
         }
 
-        private static void GiveXP(EntityPlayer p, int xp)
+        public static void GiveXP(EntityPlayer p, int xp)
         {
             if (p is EntityPlayerLocal)
             {

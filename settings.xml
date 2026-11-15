@@ -84,13 +84,34 @@
 
 	<!-- Craft from storage: while you stand in one of your own land claims, the player-placed storage
 	     boxes in that claim count toward crafting (ingredients are taken from your inventory first,
-	     then the boxes). Locked boxes you can't open are skipped. Single player and hosts. -->
-	<CraftFromStorage value="true" />
+	     then the boxes). Locked boxes you can't open are skipped. clients: multiplayer clients can use it too (the server
+	     takes the items from the crates). The merged storage view below stays single player and host only. -->
+	<CraftFromStorage value="true" clients="true" />
 
 	<!-- Infection: herbal antibiotics (campfire + cooking pot: blueberries, mushrooms, chrysanthemum,
 	     potassium nitrate, boiled water) are known from the start, so a cure is always within reach.
 	     Infection clears on death as in vanilla. The game's Infection Rate sandbox option sets its speed. -->
 	<Infection herbalAntibioticsKnown="true" />
+
+	<!-- Weather moves the dead: in heavy rain or snow only this share of a town's outdoor zombies are
+	     on the streets (day or night); the rest shelter in the buildings. 1 = no effect. -->
+	<Weather stormShare="0.5" />
+
+	<!-- Barricades slow the siege: built blocks within radius of your bedroll cut the daily drift,
+	     up to max (75%) at this many blocks. -->
+	<Fortification radius="12" blocks="400" max="0.75" />
+
+	<!-- One-life mode: dying wipes everything you learned (perks, attributes, crafting skills, books,
+	     blueprints back to the starter set). Combine with the game's "Permanent" death penalty to also
+	     reset your level. Off by default. -->
+	<OneLife value="false" />
+
+	<!-- Reclaim contracts: each trader visit pays a finished contract or offers the nearest unreclaimed
+	     district within radius (marked on your map). Pay: rural 300 ... military 1500 dukes, x pay, plus XP. -->
+	<Contracts enabled="true" radius="1500" pay="1" />
+
+	<!-- Scout's notes in book piles and bookcases: reading one marks unreclaimed districts within 2 km. -->
+	<ScoutNotes value="true" />
 
 	<!-- Natural resources regrow (loot and zombies don't): felled trees, harvested stumps, mined
 	     boulders and picked wild plants grow back after these many days, if the spot is still empty

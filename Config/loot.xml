@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: scout's notes turn up among books. -->
+<configs>
+	<append xpath="/lootcontainers/lootgroup[@name='groupBookPile']">
+		<item name="attritionScoutNotes" prob="0.25"/>
+	</append>
+	<append xpath="/lootcontainers/lootgroup[@name='groupBookcase']">
+		<item name="attritionScoutNotes" prob="0.25"/>
+	</append>
+</configs>

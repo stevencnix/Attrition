@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.0
+- **Reclaim contracts:** trader visits pay finished contracts or offer the nearest unreclaimed district (map marker, 300–1,500 dukes plus XP by district). Saved with the world; works in multiplayer.
+- **Scout's notes** (book piles, bookcases): reading marks unreclaimed districts within 2 km with a population estimate.
+- **Weather moves the dead:** heavy rain or snow keeps half of a town's outdoor zombies indoors.
+- **Barricades slow the siege:** built blocks around your bedroll cut the daily drift, up to 75%.
+- **One-life mode** (off by default): death wipes everything learned.
+- **End-of-run record** window when the county is reclaimed.
+- **Craft from storage for multiplayer clients:** the server takes the items from the crates. Merged storage stays single player and host.
+- **`atsettings`**: list and change settings in game.
+
 ## 0.10.1
 - **Regrowth respects your builds:** before anything regrows, the space it would grow into is checked (trees 2 blocks around and 10 up, rocks 1 around and 3 up, plants the spot and 1 up). Anything built there cancels the regrowth for good, so a tree can no longer grow up through a floor or wall built over its old spot.
 

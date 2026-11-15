@@ -148,6 +148,16 @@ namespace Attrition
             foreach (string skill in bySkill.Keys) BlueprintCopies.UpdateCopyRecipe(p, skill);
         }
 
+        /// <summary>One-life mode: forget every blueprint; the starter set is granted again.</summary>
+        public static void ForgetAll(EntityPlayerLocal p)
+        {
+            foreach (var list in bySkill.Values)
+                foreach (Blueprint b in list)
+                    foreach (string r in b.Recipes) if (p.GetCVar(r) > 0f) p.Buffs.SetCustomVar(r, 0f);
+            foreach (string skill in bySkill.Keys) p.Buffs.SetCustomVar(BlueprintCopies.Prefix + skill, 0f);
+            starterGrantedFor = null;
+        }
+
         public static bool Knows(EntityPlayer p, Blueprint b) => b.Recipes.All(r => p.GetCVar(r) > 0f);
 
         public static Blueprint Get(string skill, int index) =>

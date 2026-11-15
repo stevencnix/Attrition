@@ -8,6 +8,11 @@ attritionAllBlueprintsKnown,ui,Text,,,You already know every {0} blueprint.
 attritionBlueprintCopyDesc,items,Item,,,"A hand-copied blueprint. Reading it teaches the exact plans written in it. It's blank until crafted, and you can't learn from a copy of something you already know."
 attritionBlueprintLearned,ui,Text,,,Blueprint learned ({0}): {1}
 attritionBookLearned,ui,Text,,,Learned by experience: {0}.
+attritionContractDone,ui,Text,,,Contract fulfilled. Collect your pay at any trader.
+attritionContractNone,ui,Text,,,Nothing left to reclaim near here. Good work.
+attritionContractOffer,ui,Text,,,New contract: reclaim the {0} district {1:0} m {2}. Pays {3} dukes. It's on your map.
+attritionContractPaid,ui,Text,,,Contract paid: {0} dukes for the {1} district.
+attritionContractRemind,ui,Text,,,Your contract stands: reclaim the {0} district {1:0} m {2}. Streets and every building.
 attritionCopyBlank,ui,Text,,,This copy is blank.
 attritionCopyKnown,ui,Text,,,You already know this blueprint: {0}
 attritionCopy_craftingArmor,items,Item,,,Blueprint Copy: Armor
@@ -40,9 +45,14 @@ attritionEnterReclaimed,ui,Text,,,Reclaimed district: {0}. It's quiet here.
 attritionFormulaLearned,ui,Text,,,You recognise what's in it. You can make {0} now.
 attritionHordeThin,ui,Text,,,The night is quiet. Nothing is left nearby to answer the blood moon.
 attritionImproved,ui,Text,,,{0} improved to {1} by practice
+attritionIntel,ui,Text,,,The notes describe a {0} district {1:0} m {2}: {3}.
+attritionIntelCount,ui,Text,,,about {0} of them in the streets
+attritionIntelGuess,ui,Text,,,"around {0} of them in the streets, last anyone saw"
+attritionIntelNone,ui,Text,,,The notes describe places you've already reclaimed.
 attritionLegendaryScrap,ui,Text,,,Something exceptional was built into it: you recover a Legendary Part.
 attritionMagazineKnown,ui,Text,,,You already know every {0} blueprint. Sell or trade this one.
 attritionMarkerCleared,ui,Text,,,Cleared: {0}
+attritionMarkerContract,ui,Text,,,Contract: {0}
 attritionMarkerReclaimed,ui,Text,,,Reclaimed
 attritionMilestoneFirst,ui,Text,,,Your first district is reclaimed. The county is a little smaller tonight.
 attritionMilestoneMilitary,ui,Text,,,Every military site is reclaimed. The army's war is over; yours almost is.
@@ -50,9 +60,13 @@ attritionMilestonePct,ui,Text,,,{0}% of the county reclaimed.
 attritionMilestoneWon,ui,Text,,,"The county is reclaimed. Day {0}, {1} zombies put down. Type atgoal for the full record."
 attritionNoBuying,ui,Text,,,Skills aren't bought here. They grow as you practise them.
 attritionNoElixir,ui,Text,,,What you've learned by doing can't be forgotten.
+attritionOneLife,ui,Text,,,One life. Everything you learned died with you. Start again.
 attritionReclaimed,ui,Text,,,District reclaimed: {0}. Loot here is better for you now.
+attritionRecordTitle,ui,Text,,,The county is reclaimed
 attritionReverseFail,ui,Text,,,"You take the {0} apart, but can't work out how it was made."
 attritionReverseLearned,ui,Text,,,"Taking it apart, you work out how to make it: {0}"
+attritionScoutNotes,items,Item,,,Scout's Notes
+attritionScoutNotesDesc,items,Item,,,"Someone's notes on the districts around here: what's left in the streets, and where. Read them to mark the places on your map."
 attritionSeriesComplete,ui,Text,,,Series complete!
 attritionSiege,ui,Text,,,Something is drawn to your camp. More of them are out there tonight.
 attritionStreetsClear,ui,Text,,,{0}: the streets are clear. The buildings are not.

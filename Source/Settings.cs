@@ -39,7 +39,10 @@ namespace Attrition
         public static bool CraftFromStorage = true, MergedClaimStorage = false, StorageLog = true;
         public static float StackMultiplier = 4f;
         public static bool HerbalAntibioticsKnown = true;
-        public static bool Regrowth = true;
+        public static bool Regrowth = true, OneLife = false, ContractsEnabled = true, ScoutNotes = true, CraftFromStorageClients = true;
+        public static float StormShare = 0.5f, FortMax = 0.75f;
+        public static int FortRadius = 12, FortBlocks = 400, ContractRadius = 1500;
+        public static float ContractPayMultiplier = 1f;
         public static float RegrowTreeDays = 5f, RegrowRockDays = 10f, RegrowPlantDays = 3f, LegendaryScrapChance = 0.1f;
 
         // Living world
@@ -213,6 +216,15 @@ namespace Attrition
                 {
                     HerbalAntibioticsKnown = AttrBool(inf, "herbalAntibioticsKnown", HerbalAntibioticsKnown);
                 }
+                StormShare = Mathf.Clamp01(Float(root.Element("Weather"), "stormShare", StormShare));
+                XElement fo = root.Element("Fortification");
+                if (fo != null) { FortRadius = (int)Float(fo, "radius", FortRadius); FortBlocks = (int)Float(fo, "blocks", FortBlocks); FortMax = Mathf.Clamp01(Float(fo, "max", FortMax)); }
+                OneLife = Bool(root, "OneLife", OneLife);
+                XElement ct = root.Element("Contracts");
+                if (ct != null) { ContractsEnabled = AttrBool(ct, "enabled", ContractsEnabled); ContractRadius = (int)Float(ct, "radius", ContractRadius); ContractPayMultiplier = Float(ct, "pay", ContractPayMultiplier); }
+                ScoutNotes = Bool(root, "ScoutNotes", ScoutNotes);
+                XElement cfsEl = root.Element("CraftFromStorage");
+                if (cfsEl != null) CraftFromStorageClients = AttrBool(cfsEl, "clients", CraftFromStorageClients);
                 XElement rg = root.Element("Regrowth");
                 if (rg != null)
                 {
