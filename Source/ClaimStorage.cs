@@ -10,20 +10,28 @@ namespace Attrition
     /// <summary>Detailed storage log: game log ([Attrition][Storage]) and Attrition_storage.log in the save folder.</summary>
     public static class StorageLog
     {
+        // Lines are buffered and written to the file once per frame (Flush), not opened and closed per line.
+        private static readonly System.Text.StringBuilder pending = new System.Text.StringBuilder();
+
         public static void Line(string text)
         {
             if (!Settings.StorageLog) return;
             Log.Out("[Attrition][Storage] " + text);
-            try { File.AppendAllText(Path.Combine(GameIO.GetSaveGameDir(), "Attrition_storage.log"), DateTime.Now.ToString("HH:mm:ss.fff ") + text + "\n"); }
-            catch { /* the game log has it */ }
+            pending.Append(DateTime.Now.ToString("HH:mm:ss.fff ")).Append(text).Append('\n');
         }
 
         public static void Warn(string text)
         {
             Log.Warning("[Attrition][Storage] " + text);
-            if (Settings.StorageLog)
-                try { File.AppendAllText(Path.Combine(GameIO.GetSaveGameDir(), "Attrition_storage.log"), DateTime.Now.ToString("HH:mm:ss.fff ") + "WARNING " + text + "\n"); }
-                catch { }
+            if (Settings.StorageLog) pending.Append(DateTime.Now.ToString("HH:mm:ss.fff ")).Append("WARNING ").Append(text).Append('\n');
+        }
+
+        public static void Flush()
+        {
+            if (pending.Length == 0) return;
+            try { File.AppendAllText(Path.Combine(GameIO.GetSaveGameDir(), "Attrition_storage.log"), pending.ToString()); }
+            catch { /* the game log has it */ }
+            pending.Clear();
         }
 
         public static string Item(ItemStack s) =>
@@ -145,7 +153,11 @@ namespace Attrition
                     changed = true;
                     changes++;
                 }
-                if (changed) pt.Storage.Parent.SetModified();
+                if (!changed) continue;
+                // The opened crate: vanilla already marked it modified for UI changes, and SetModified would
+                // redraw the whole merged window and re-send it. Marking its chunk is enough to save it.
+                if (pt.Storage == opened) pt.Storage.Parent.SetChunkModified();
+                else pt.Storage.Parent.SetModified();
             }
             // Spare slots past the last crate belong to nobody: move anything there into free mapped slots.
             for (int i = mapped; i < combined.items.Length; i++)
@@ -161,7 +173,7 @@ namespace Attrition
                     changes++;
                 }
             }
-            if (changes > 0) opened.SetModified();
+            if (changes > 0) opened.Parent.SetChunkModified();
         }
 
         private static int Stacks(TEFeatureStorage b) => b.itemGrid.items.Count(x => x != null && !x.IsEmpty());
@@ -182,9 +194,34 @@ namespace Attrition
             pt.LastCount[j] = empty ? 0 : s.count;
         }
 
+        // The window's full redraw (every slot of the merged grid) is deferred to once per frame: the game asks
+        // for it on each change, several times per change, and once per item when quick stacking.
+        private static XUiC_LootContainer redrawPending;
+        private static bool redrawing;
+
+        /// <summary>True when the merged window's redraw was deferred to Tick.</summary>
+        public static bool DeferRedraw(XUiC_LootContainer c, ITileEntity te)
+        {
+            if (redrawing || opened == null || te != (ITileEntity)opened.Parent && te != (ITileEntity)opened) return false;
+            redrawPending = c;
+            return true;
+        }
+
         public static void Tick()
         {
-            if (opened != null) SyncBack("frame");
+            if (opened != null)
+            {
+                SyncBack("frame");
+                if (redrawPending != null)
+                {
+                    XUiC_LootContainer c = redrawPending;
+                    redrawPending = null;
+                    redrawing = true;
+                    try { c.OnTileEntityChanged(opened.Parent); }
+                    finally { redrawing = false; }
+                }
+            }
+            StorageLog.Flush();
         }
 
         public static void Close(string why)
@@ -212,6 +249,8 @@ namespace Attrition
 
             if (p != null && snapshot != null) Audit(snapshot, Totals(p));
             opened = null; original = null; combined = null; snapshot = null; xuiRef = null; parts.Clear();
+            redrawPending = null;
+            StorageLog.Flush();
         }
 
         private static void OnCrateDestroyed(ITileEntity te)
@@ -255,10 +294,48 @@ namespace Attrition
         public static void Prefix(XUiC_LootWindow __instance, TEFeatureStorage _te) => ClaimStorage.TryOpen(__instance, _te);
     }
 
+    /// <summary>
+    /// The storage window has 900 slots (windows.xml, for the merged view), but a normal crate uses only
+    /// its own size. Every slot still ran its per-frame input handling. Slots past the open container's
+    /// size are hidden and empty, so their per-frame update is skipped.
+    /// </summary>
+    [HarmonyPatch(typeof(XUiC_LootContainer), nameof(XUiC_LootContainer.SetSlots))]
+    public static class Patch_LootUnusedSlots
+    {
+        public static readonly HashSet<XUiC_ItemStack> Unused = new HashSet<XUiC_ItemStack>();
+
+        public static void Postfix(XUiC_LootContainer __instance, TEFeatureStorage _lootContainer)
+        {
+            Unused.Clear();
+            XUiC_ItemStack[] slots = __instance.itemControllers;
+            int used = _lootContainer?.ItemGrid?.Length ?? 0;
+            if (slots == null) return;
+            for (int i = used; i < slots.Length; i++) Unused.Add(slots[i]);
+        }
+    }
+
+    [HarmonyPatch(typeof(XUiC_ItemStack), nameof(XUiC_ItemStack.Update))]
+    public static class Patch_LootUnusedSlotUpdate
+    {
+        public static bool Prefix(XUiC_ItemStack __instance) =>
+            Patch_LootUnusedSlots.Unused.Count == 0 || !Patch_LootUnusedSlots.Unused.Contains(__instance);
+    }
+
+    /// <summary>Merged view: one full window redraw per frame at most (see ClaimStorage.Tick).</summary>
+    [HarmonyPatch(typeof(XUiC_LootContainer), nameof(XUiC_LootContainer.OnTileEntityChanged))]
+    public static class Patch_MergedRedraw
+    {
+        public static bool Prefix(XUiC_LootContainer __instance, ITileEntity _te) => !ClaimStorage.DeferRedraw(__instance, _te);
+    }
+
     [HarmonyPatch(typeof(XUiC_LootWindow), nameof(XUiC_LootWindow.OnClose))]
     public static class Patch_MergedClose
     {
-        public static void Postfix() => ClaimStorage.Close("window closed");
+        public static void Postfix()
+        {
+            ClaimStorage.Close("window closed");
+            Patch_LootUnusedSlots.Unused.Clear();
+        }
     }
 
     /// <summary>Saving or sending the opened crate always writes its own grid, never the merged view.</summary>

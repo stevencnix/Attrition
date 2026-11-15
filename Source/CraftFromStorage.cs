@@ -21,8 +21,9 @@ namespace Attrition
         public static int Depth;
         public static bool Active => Depth > 0 && Settings.CraftFromStorage;
 
-        private static int cachedFrame = -1;
+        private static int cachedFrame = -1, totalsFrame = -1;
         private static readonly List<TEFeatureStorage> cache = new List<TEFeatureStorage>();
+        private static readonly Dictionary<int, int> totals = new Dictionary<int, int>();
 
         public static void Enter() => Depth++;
         public static void Exit() { if (Depth > 0) Depth--; }
@@ -87,14 +88,23 @@ namespace Attrition
             }
         }
 
+        /// <summary>
+        /// How many of the item the claim crates hold. The crafting UI asks this for every ingredient of every
+        /// recipe, many times a frame, so the crates are counted once per frame (and again after a take).
+        /// </summary>
         public static int Count(EntityPlayerLocal p, ItemValue iv)
         {
-            int n = 0;
-            foreach (TEFeatureStorage st in Boxes(p))
-                foreach (ItemStack s in ClaimStorage.OriginalOf(st).items)
-                    if (s != null && !s.IsEmpty() && s.itemValue.type == iv.type && (!s.itemValue.HasModSlots || !s.itemValue.HasMods()))
-                        n += s.count;
-            return n;
+            List<TEFeatureStorage> boxes = Boxes(p);
+            if (totalsFrame != cachedFrame)
+            {
+                totalsFrame = cachedFrame;
+                totals.Clear();
+                foreach (TEFeatureStorage st in boxes)
+                    foreach (ItemStack s in ClaimStorage.OriginalOf(st).items)
+                        if (s != null && !s.IsEmpty() && (!s.itemValue.HasModSlots || !s.itemValue.HasMods()))
+                            totals[s.itemValue.type] = (totals.TryGetValue(s.itemValue.type, out int t) ? t : 0) + s.count;
+            }
+            return totals.TryGetValue(iv.type, out int n) ? n : 0;
         }
 
         /// <summary>Take up to count of the item from the boxes. Returns how many were taken.</summary>
@@ -122,6 +132,7 @@ namespace Attrition
                 if (changed) st.Parent.SetModified();
                 if (taken >= count) break;
             }
+            if (taken > 0) totalsFrame = -1; // recount
             return taken;
         }
 

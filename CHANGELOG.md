@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.3
+- **Storage is fast again.** In the merged claim storage view, each change redrew the whole window (up to 900 slots) several times and re-sent the crate; now the window redraws at most once per frame. Quick-stacking into a large claim no longer crawls.
+- Crafting from storage counts the claim crates once per frame instead of rescanning every crate for every ingredient of every recipe.
+- Every storage window (crates, loot bags) skips the per-frame work of the unused slots past its own size.
+- The storage log is written to disk once per frame instead of opening the file for every line.
+- Regrowth no longer stalls when the first 40 due spots are all unloaded or in sight: those wait an in-game hour and the rest get their turn.
+- The skill window looks up blueprints only for the values it changes.
+
 ## 0.11.2
 - `atsettings` now changes only the value you set and keeps settings.xml's comments and layout (0.11.0 and 0.11.1 rewrote the file's formatting, though values were unaffected). Restored the shipped file's layout.
 

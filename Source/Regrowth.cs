@@ -77,8 +77,13 @@ namespace Attrition
             {
                 Vector3i pos = kv.Key;
                 Rec r = kv.Value;
-                if (!(w.GetChunkFromWorldPos(pos) is Chunk)) continue;                                // not loaded: try later
-                if (players.Any(p => (p.position - pos.ToVector3()).sqrMagnitude < 40f * 40f)) continue; // someone would see it
+                // Not loaded, or someone would see it: try again in an in-game hour. Moving it back in line
+                // lets the other due entries have a turn instead of the same 40 being picked every time.
+                if (!(w.GetChunkFromWorldPos(pos) is Chunk) || players.Any(p => (p.position - pos.ToVector3()).sqrMagnitude < 40f * 40f))
+                {
+                    r.Due = w.worldTime + 1000UL;
+                    continue;
+                }
                 BlockValue here = w.GetBlock(pos);
                 bool free = here.isair || KindOf(here.Block) == r.Kind;                            // empty, or only the stump left
                 bool claimed = claims.Any(c => Mathf.Abs(c.x - pos.x) <= half && Mathf.Abs(c.z - pos.z) <= half);
