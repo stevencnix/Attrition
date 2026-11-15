@@ -143,6 +143,8 @@ namespace Attrition
                     if (b.Level <= 1 || (migrate && b.Level <= level)) Learn(p, b);
             }
             if (migrate) p.Buffs.SetCustomVar("_lh_bpmigrated", 1f, _netSync: false);
+            // A cure for infection is always within reach.
+            if (Settings.HerbalAntibioticsKnown && p.GetCVar("drugHerbalAntibiotics") <= 0f) p.Buffs.SetCustomVar("drugHerbalAntibiotics", 1f);
             foreach (string skill in bySkill.Keys) BlueprintCopies.UpdateCopyRecipe(p, skill);
         }
 

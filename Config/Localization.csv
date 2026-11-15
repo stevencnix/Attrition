@@ -40,6 +40,7 @@ attritionEnterReclaimed,ui,Text,,,Reclaimed district: {0}. It's quiet here.
 attritionFormulaLearned,ui,Text,,,You recognise what's in it. You can make {0} now.
 attritionHordeThin,ui,Text,,,The night is quiet. Nothing is left nearby to answer the blood moon.
 attritionImproved,ui,Text,,,{0} improved to {1} by practice
+attritionInfectionCarried,ui,Text,,,Death didn't cure it. The infection is still in you ({0:0}%). Find antibiotics or brew herbal ones.
 attritionMagazineKnown,ui,Text,,,You already know every {0} blueprint. Sell or trade this one.
 attritionMarkerCleared,ui,Text,,,Cleared: {0}
 attritionMarkerReclaimed,ui,Text,,,Reclaimed

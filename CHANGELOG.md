@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.3
+- **Infection survives death.** Dying was the cheapest cure (vanilla clears infection on death, or restarts it from scratch in "Injured" mode). You now respawn with the infection you died with, minus a 20% grace margin. Dying from the infection itself still clears it.
+- **Herbal antibiotics are known from the start** (campfire + cooking pot), so a cure is always within reach.
+
 ## 0.8.2
 - **Removed "patience pays"** (the +0.5 loot stage per day). It made waiting 40 days the best play. Loot quality now comes from where you loot (district bonus) and what you've reclaimed (permanent bonus there), plus your level as in vanilla. `perDay` stays available in settings.xml but defaults to 0.
 

@@ -38,6 +38,8 @@ namespace Attrition
 
         public static bool CraftFromStorage = true, MergedClaimStorage = false, StorageLog = true;
         public static float StackMultiplier = 4f;
+        public static bool InfectionSurvivesDeath = true, HerbalAntibioticsKnown = true;
+        public static float InfectionGraceShare = 0.2f;
 
         // Living world
         public static bool Spill = true, Siege = true;
@@ -197,6 +199,13 @@ namespace Attrition
                     if (ut != null) UseTeaches = new HashSet<string>(ut);
                 }
                 CraftFromStorage = Bool(root, "CraftFromStorage", CraftFromStorage);
+                XElement inf = root.Element("Infection");
+                if (inf != null)
+                {
+                    InfectionSurvivesDeath = AttrBool(inf, "survivesDeath", InfectionSurvivesDeath);
+                    InfectionGraceShare = Mathf.Clamp01(Float(inf, "grace", InfectionGraceShare));
+                    HerbalAntibioticsKnown = AttrBool(inf, "herbalAntibioticsKnown", HerbalAntibioticsKnown);
+                }
                 XElement sm = root.Element("StackMultiplier");
                 if (sm != null) StackMultiplier = Mathf.Clamp(Float(sm, "value", StackMultiplier), 0f, 100f);
                 XElement cs = root.Element("ClaimStorage");

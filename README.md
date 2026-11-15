@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="7 Days to Die V3.4 tested" src="https://img.shields.io/badge/7%20Days%20to%20Die-V3.4-tested-8b1e14?style=for-the-badge">
-  <img alt="Version 0.8.2" src="https://img.shields.io/badge/version-0.8.2-3a2a2c?style=for-the-badge">
+  <img alt="Version 0.8.3" src="https://img.shields.io/badge/version-0.8.3-3a2a2c?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c0392b?style=for-the-badge">
   <img alt="Requires EAC off" src="https://img.shields.io/badge/EAC-off-555?style=for-the-badge">
   <img alt="Harmony mod" src="https://img.shields.io/badge/Harmony-C%23%20%2B%20XML-2b4a6b?style=for-the-badge">
@@ -127,6 +127,7 @@ Vanilla's +1 health and stamina per player level is removed; these replace it.
 ### Living off the land
 
 * **Food pressure:** with finite loot, the land has to feed you. Crops and wild plants yield 50% more.
+* **Infection isn't cured by dying.** You respawn with the infection you died with (minus a little grace). Herbal antibiotics are known from the start, so a cure is always within reach.
 * **Repairs matter:** salvaging yields 25% more parts, and a repair-kit recipe makes two.
 * **Bigger stacks:** stackable items without quality stack ×4 (resources 24,000, blocks 2,000, food and medicine 40). This uses the game's own Stack Size Multiplier, and your sandbox choice wins if you set one.
 * **Craft from storage:** inside your own land claim, the storage boxes in that claim count toward crafting. The recipe list, ingredient counts, max-craft and the craft itself all see them, and ingredients come from your inventory first, then the boxes. Locked boxes you can't open are skipped. *(Single player and hosts for now.)*

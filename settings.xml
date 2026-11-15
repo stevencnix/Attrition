@@ -87,6 +87,13 @@
 	     then the boxes). Locked boxes you can't open are skipped. Single player and hosts. -->
 	<CraftFromStorage value="true" />
 
+	<!-- Infection survives death, so dying is no longer a cure: you respawn with the infection you died
+	     with, minus grace (share of the full course) so you aren't caught in a death loop. Dying from
+	     the infection itself clears it, as in vanilla. Herbal antibiotics (campfire + cooking pot:
+	     blueberries, mushrooms, chrysanthemum, potassium nitrate, boiled water) are known from the
+	     start so a cure is always within reach. The game's own Infection Rate sandbox option still applies. -->
+	<Infection survivesDeath="true" grace="0.2" herbalAntibioticsKnown="true" />
+
 	<!-- Bigger stacks so finite loot doesn't need a crate city: every stackable item without quality
 	     stacks this many times larger (resources 6000 -> 24000, blocks 500 -> 2000, food 10 -> 40),
 	     capped at 30000. Uses the game's own Stack Size Multiplier; if you set that sandbox option to
