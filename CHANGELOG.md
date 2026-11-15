@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.11.2
+- `atsettings` now changes only the value you set and keeps settings.xml's comments and layout (0.11.0 and 0.11.1 rewrote the file's formatting, though values were unaffected). Restored the shipped file's layout.
+
 ## 0.11.1
 - **Death modes** (`<DeathMode>`): `practice` (default, lose 20% banked practice), `newPerson` (semi-hardcore: level, skills, attributes, books and blueprints start over; you keep everything you carry) and `oneLife` (hardcore: the same, and your carried items are lost). Both new-person modes also reset your player level and clear the XP debt. The old `<OneLife value="true">` still works and maps to `oneLife`.
 

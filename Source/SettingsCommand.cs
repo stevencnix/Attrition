@@ -25,7 +25,7 @@ namespace Attrition
             var c = SingletonMonoBehaviour<SdtdConsole>.Instance;
             string file = Path.Combine(AttritionMod.ModPath ?? "", "settings.xml");
             if (!File.Exists(file)) { c.Output("settings.xml not found at " + file); return; }
-            XDocument doc = XDocument.Load(file, LoadOptions.PreserveWhitespace);
+            XDocument doc = XDocument.Load(file);
 
             if (_params.Count == 0)
             {
@@ -45,8 +45,13 @@ namespace Attrition
             string value = _params.Count >= 3 ? _params[2] : _params[1];
             if (el.Attribute(attr) == null) { c.Output($"{el.Name} has no '{attr}'. It has: {string.Join(", ", el.Attributes().Select(a => a.Name.LocalName))}"); return; }
             string old = el.Attribute(attr).Value;
-            el.SetAttributeValue(attr, value);
-            doc.Save(file, SaveOptions.DisableFormatting);
+            // Edit just that value in the text, so the file keeps its comments and layout.
+            string text = File.ReadAllText(file);
+            var tag = System.Text.RegularExpressions.Regex.Match(text, @"^\s*<" + el.Name.LocalName + @"\b[^>]*>", System.Text.RegularExpressions.RegexOptions.Multiline);
+            if (!tag.Success) { c.Output("Couldn't find " + el.Name + " in settings.xml."); return; }
+            string newTag = System.Text.RegularExpressions.Regex.Replace(tag.Value, @"(\b" + attr + @"\s*=\s*"")[^""]*("")",
+                m => m.Groups[1].Value + System.Security.SecurityElement.Escape(value) + m.Groups[2].Value);
+            File.WriteAllText(file, text.Substring(0, tag.Index) + newTag + text.Substring(tag.Index + tag.Length), new System.Text.UTF8Encoding(false));
             Settings.Load(AttritionMod.ModPath);
             c.Output($"{el.Name} {attr}: {old} -> {value}. Saved; some settings take full effect on the next game start.");
         }
