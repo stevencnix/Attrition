@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+- **Loot fixed by place.** Containers and loot bags roll by district (wilderness 5–35 … military 130–190 loot stage), with the POI's difficulty choosing the point in the range, plus biome, reclaimed and container bonuses; your level doesn't matter (optional `levelWeight`). Quest rewards, traders and loot bundles stay level-based. The old level + district-bonus model remains as `LootByPlace enabled="false"`.
+- **Infection clears on death again** (0.8.3's carry-over is removed). Herbal antibiotics stay known from the start.
+
 ## 0.8.3
 - **Infection survives death.** Dying was the cheapest cure (vanilla clears infection on death, or restarts it from scratch in "Injured" mode). You now respawn with the infection you died with, minus a 20% grace margin. Dying from the infection itself still clears it.
 - **Herbal antibiotics are known from the start** (campfire + cooking pot), so a cure is always within reach.

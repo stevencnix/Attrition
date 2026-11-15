@@ -87,12 +87,10 @@
 	     then the boxes). Locked boxes you can't open are skipped. Single player and hosts. -->
 	<CraftFromStorage value="true" />
 
-	<!-- Infection survives death, so dying is no longer a cure: you respawn with the infection you died
-	     with, minus grace (share of the full course) so you aren't caught in a death loop. Dying from
-	     the infection itself clears it, as in vanilla. Herbal antibiotics (campfire + cooking pot:
-	     blueberries, mushrooms, chrysanthemum, potassium nitrate, boiled water) are known from the
-	     start so a cure is always within reach. The game's own Infection Rate sandbox option still applies. -->
-	<Infection survivesDeath="true" grace="0.2" herbalAntibioticsKnown="true" />
+	<!-- Infection: herbal antibiotics (campfire + cooking pot: blueberries, mushrooms, chrysanthemum,
+	     potassium nitrate, boiled water) are known from the start, so a cure is always within reach.
+	     Infection clears on death as in vanilla. The game's Infection Rate sandbox option sets its speed. -->
+	<Infection herbalAntibioticsKnown="true" />
 
 	<!-- Bigger stacks so finite loot doesn't need a crate city: every stackable item without quality
 	     stacks this many times larger (resources 6000 -> 24000, blocks 500 -> 2000, food 10 -> 40),
@@ -156,6 +154,24 @@
 	     zombies are finite. 1 = vanilla. It stacks with the game's own XP multiplier setting. -->
 	<ZombieKillXPMultiplier value="2.0" />
 
+	<!-- LOOT BY PLACE: what a container rolls is fixed by where it is, not by your level.
+	     Each district has a loot stage range; the POI's difficulty (0-5 skulls) picks the point in it.
+	     Then the biome's vanilla bonus (forest 0 ... wasteland +20), the reclaimed bonus (Census) and the
+	     container's own bonus (safes, gun cases) are added; Lucky Looter and Perception still apply.
+	     Reference: quality 4 from stage 50, 5 from 80, 6 from 110; T1 gear from 30, T2 from 88, T3 from 146.
+	     levelWeight adds your level x this (0 = level doesn't matter). Applies to containers and loot
+	     bags; quest rewards, traders and loot bundles stay level-based as in vanilla.
+	     enabled="false" goes back to level-based loot plus the district bonus in LootStage below. -->
+	<LootByPlace enabled="true" levelWeight="0">
+		<Wilderness  min="5"   max="35" />
+		<Rural       min="15"  max="45" />
+		<Residential min="35"  max="75" />
+		<Commercial  min="60"  max="110" />
+		<Downtown    min="90"  max="150" />
+		<Military    min="130" max="190" />
+	</LootByPlace>
+
+	<!-- Legacy (used only when LootByPlace is off): level-based loot plus a district bonus. -->
 	<!-- Loot stage bonus from where you open the container. The district is the POI you're standing in,
 	     classified the same way as sleepers above.
 	       extra loot stage = level x mod + bonus     (mod/bonus may be negative)

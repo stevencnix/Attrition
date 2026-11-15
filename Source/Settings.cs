@@ -38,8 +38,7 @@ namespace Attrition
 
         public static bool CraftFromStorage = true, MergedClaimStorage = false, StorageLog = true;
         public static float StackMultiplier = 4f;
-        public static bool InfectionSurvivesDeath = true, HerbalAntibioticsKnown = true;
-        public static float InfectionGraceShare = 0.2f;
+        public static bool HerbalAntibioticsKnown = true;
 
         // Living world
         public static bool Spill = true, Siege = true;
@@ -89,6 +88,14 @@ namespace Attrition
 
         public static bool NeverRespawnLoot = true;
         public static float ZombieKillXPMultiplier = 2f;
+        public static bool LootByPlace = true;
+        public static float LootLevelWeight = 0f;
+        private static readonly System.Collections.Generic.Dictionary<Zone, Vector2> placeRanges = new System.Collections.Generic.Dictionary<Zone, Vector2>
+        {
+            { Zone.Wilderness, new Vector2(5, 35) }, { Zone.Rural, new Vector2(15, 45) }, { Zone.Residential, new Vector2(35, 75) },
+            { Zone.Commercial, new Vector2(60, 110) }, { Zone.Downtown, new Vector2(90, 150) }, { Zone.Military, new Vector2(130, 190) },
+        };
+        public static Vector2 PlaceRange(Zone z) => placeRanges.TryGetValue(z, out Vector2 r) ? r : placeRanges[Zone.Wilderness];
         public static float LootStagePerDay = 0f; // off: a bonus for waiting makes waiting the best play
         public static float LootStageDayCap = 40f;
 
@@ -202,8 +209,6 @@ namespace Attrition
                 XElement inf = root.Element("Infection");
                 if (inf != null)
                 {
-                    InfectionSurvivesDeath = AttrBool(inf, "survivesDeath", InfectionSurvivesDeath);
-                    InfectionGraceShare = Mathf.Clamp01(Float(inf, "grace", InfectionGraceShare));
                     HerbalAntibioticsKnown = AttrBool(inf, "herbalAntibioticsKnown", HerbalAntibioticsKnown);
                 }
                 XElement sm = root.Element("StackMultiplier");
@@ -257,6 +262,15 @@ namespace Attrition
                 NeverRespawnLoot = Bool(root, "NeverRespawnLoot", NeverRespawnLoot);
                 ZombieKillXPMultiplier = FloatValue(root, "ZombieKillXPMultiplier", ZombieKillXPMultiplier);
 
+                XElement lbp = root.Element("LootByPlace");
+                if (lbp != null)
+                {
+                    LootByPlace = AttrBool(lbp, "enabled", LootByPlace);
+                    LootLevelWeight = Float(lbp, "levelWeight", LootLevelWeight);
+                    foreach (XElement z in lbp.Elements())
+                        if (Enum.TryParse(z.Name.LocalName, out Zone zone))
+                            placeRanges[zone] = new Vector2(Float(z, "min", PlaceRange(zone).x), Math.Max(Float(z, "min", 0), Float(z, "max", PlaceRange(zone).y)));
+                }
                 XElement ls = root.Element("LootStage");
                 if (ls != null)
                 {
