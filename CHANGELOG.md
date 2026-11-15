@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.5
+- **Crowded districts hold a horde** (`<Hordes>`). Where the zombies left within 120 m add up to 80 or more (with the defaults, downtown), the district keeps one horde on its streets: a fifth of its population, 8 to 30 (about 29 in a full downtown), smaller by day. It is gathered from the district's own counted zombies, nothing is created: kills lower the count for good, and walking away puts it back until you return. The pack roams its area together and turns on you together.
+- **Zombies hear** (`<Hearing>`). Every noisy sound carries its noise value x 1.5 metres, up to 150 m: footsteps 5-22 m (about half crouched), tools 15-45 m, guns 50-150 m. Awake zombies in range come to look, running for loud sounds; the farther away, the rougher their guess. A horde in range comes as one. Sneaking through a city works; a shotgun downtown calls the block.
+
 ## 0.11.4
 - **Jars are never destroyed.** Drinking or eating from a jar always gives the empty jar back, and crafting returns every jar its ingredients used (boiled water into stew, glue or antibiotics gives the jar back; into tea it stays in the tea). Works at workstations while you're away too.
 - **Gun containers hold guns.** Gun safes, gun racks, gun store crates, ammo displays, ammo piles and munitions boxes no longer roll melee weapons, melee mods, robotics or the primitive bow. Weapon bags, military lockers and police cars are unchanged. Regenerate with `scripts/gen_gun_loot.py` after a game update.

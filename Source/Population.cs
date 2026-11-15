@@ -153,6 +153,28 @@ namespace Attrition
             return false;
         }
 
+        /// <summary>
+        /// Book one of the area's unspawned zombies as spawned (as vanilla does before it spawns one) and
+        /// say which line it belongs to. The entity must then be tagged with that line as its biome source,
+        /// so killing it lowers the count for good and despawning it puts it back. False if none is left.
+        /// </summary>
+        public static bool Reserve(World w, ChunkAreaBiomeSpawnData sd, out int idHash, out string groupName)
+        {
+            idHash = 0; groupName = null;
+            BiomeSpawnEntityGroupList groups = GroupsFor(w, sd);
+            if (groups == null) return false;
+            foreach (var kv in EnemyEntries(w, sd))
+            {
+                if (kv.Value.maxCount - kv.Value.count <= 0) continue;
+                idHash = kv.Key;
+                groupName = groups.Find(kv.Key)?.entityGroupName;
+                if (groupName == null) continue;
+                sd.IncCount(idHash);
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>Add one zombie to the area's first enemy line (it migrated in). False if the area has none.</summary>
         public static bool Give(World w, ChunkAreaBiomeSpawnData sd)
         {
