@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.10.1
+- **Regrowth respects your builds:** before anything regrows, the space it would grow into is checked (trees 2 blocks around and 10 up, rocks 1 around and 3 up, plants the spot and 1 up). Anything built there cancels the regrowth for good, so a tree can no longer grow up through a floor or wall built over its old spot.
+
 ## 0.10.0
 - **Natural resources regrow:** trees, stumps, cacti, boulders, rocks and wild plants grow back after 5 / 10 / 3 days if the spot is still free (or only the stump is left), outside POIs and land claims, and out of sight of players. Saved with the world.
 - **No essential material is loot-only:** stumps yield beeswax (25%) and honey (15%) when harvested; beeswax from 2 honey at a campfire; sham sandwich from canned sham + corn bread (antibiotics need it); scrapping quality-6 gear has a 10% chance to recover a Legendary Part.

@@ -11,7 +11,7 @@ namespace Attrition
     /// tree, a harvested stump, a mined boulder, a picked wild plant) its spot is remembered, and after a
     /// delay the original grows back, as long as the spot is still empty (or only the stump is left),
     /// it isn't inside a POI or a land claim, and no player is close enough to see it appear.
-    /// Building on the spot cancels it. Server side; saved in Attrition_world.xml.
+    /// Building on the spot, or anywhere in the space it would grow into, cancels it for good. Server side; saved in Attrition_world.xml.
     /// </summary>
     public static class Regrowth
     {
@@ -84,7 +84,7 @@ namespace Attrition
                 bool claimed = claims.Any(c => Mathf.Abs(c.x - pos.x) <= half && Mathf.Abs(c.z - pos.z) <= half);
                 BlockValue below = w.GetBlock(pos + Vector3i.down);
                 BlockValue grow = Block.GetBlockValue(r.Block);
-                if (!free || claimed || below.isair || grow.isair)
+                if (!free || claimed || below.isair || grow.isair || Built(w, pos, r.Kind))
                 {
                     pending.Remove(pos); dropped++; // built over, claimed, dug out, or unknown block
                     continue;
@@ -96,6 +96,33 @@ namespace Attrition
                 grown++;
             }
             if ((grown > 0 || dropped > 0) && Settings.Debug) Log.Out($"[Attrition] Regrowth: {grown} grew back, {dropped} cancelled, {pending.Count} waiting");
+        }
+
+        /// <summary>
+        /// Anything built in the space the regrowth would occupy? Trees need 2 blocks around and 10 up,
+        /// rocks 1 around and 3 up, plants the spot and 1 up. Air, terrain and natural blocks are fine;
+        /// anything else (a wall, floor, roof, crate...) means someone built there: cancel for good.
+        /// </summary>
+        private static bool Built(World w, Vector3i pos, Kind kind)
+        {
+            int r = kind == Kind.Tree ? 2 : kind == Kind.Rock ? 1 : 0;
+            int up = kind == Kind.Tree ? 10 : kind == Kind.Rock ? 3 : 1;
+            for (int x = -r; x <= r; x++)
+                for (int z = -r; z <= r; z++)
+                    for (int y = 0; y <= up; y++)
+                    {
+                        BlockValue b = w.GetBlock(pos + new Vector3i(x, y, z));
+                        if (b.isair) continue;
+                        Block blk = b.Block;
+                        if (blk == null) continue;
+                        if (blk.shape != null && blk.shape.IsTerrain()) continue;
+                        if (blk.IsDecoration || blk.IsTerrainDecoration || KindOf(blk) != Kind.None) continue;
+                        string n = blk.GetBlockName() ?? "";
+                        if (n.IndexOf("grass", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                        if (Settings.Debug) Log.Out($"[Attrition] Regrowth at {pos} cancelled: {n} built at {pos + new Vector3i(x, y, z)}");
+                        return true;
+                    }
+            return false;
         }
 
         public static XElement Save() =>

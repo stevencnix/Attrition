@@ -94,7 +94,8 @@
 
 	<!-- Natural resources regrow (loot and zombies don't): felled trees, harvested stumps, mined
 	     boulders and picked wild plants grow back after these many days, if the spot is still empty
-	     (or only the stump is left), outside POIs and land claims, and no player is within 40 m. -->
+	     (or only the stump is left), outside POIs and land claims, and no player is within 40 m.
+	     Anything built in the space it would grow into (trees: 2 blocks around, 10 up) cancels it for good. -->
 	<Regrowth enabled="true" treeDays="5" rockDays="10" plantDays="3" />
 
 	<!-- Scrapping quality-6 gear has this chance to recover a Legendary Part (besides loot and quests). -->
