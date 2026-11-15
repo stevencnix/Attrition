@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.11.1
+- **Death modes** (`<DeathMode>`): `practice` (default, lose 20% banked practice), `newPerson` (semi-hardcore: level, skills, attributes, books and blueprints start over; you keep everything you carry) and `oneLife` (hardcore: the same, and your carried items are lost). Both new-person modes also reset your player level and clear the XP debt. The old `<OneLife value="true">` still works and maps to `oneLife`.
+
 ## 0.11.0
 - **Reclaim contracts:** trader visits pay finished contracts or offer the nearest unreclaimed district (map marker, 300–1,500 dukes plus XP by district). Saved with the world; works in multiplayer.
 - **Scout's notes** (book piles, bookcases): reading marks unreclaimed districts within 2 km with a population estimate.

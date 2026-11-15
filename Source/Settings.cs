@@ -39,7 +39,10 @@ namespace Attrition
         public static bool CraftFromStorage = true, MergedClaimStorage = false, StorageLog = true;
         public static float StackMultiplier = 4f;
         public static bool HerbalAntibioticsKnown = true;
-        public static bool Regrowth = true, OneLife = false, ContractsEnabled = true, ScoutNotes = true, CraftFromStorageClients = true;
+        public static string DeathMode = "practice"; // practice | newPerson | oneLife
+        public static bool OneLife => DeathMode == "oneLife";
+        public static bool NewPerson => DeathMode == "newPerson" || DeathMode == "oneLife";
+        public static bool Regrowth = true, ContractsEnabled = true, ScoutNotes = true, CraftFromStorageClients = true;
         public static float StormShare = 0.5f, FortMax = 0.75f;
         public static int FortRadius = 12, FortBlocks = 400, ContractRadius = 1500;
         public static float ContractPayMultiplier = 1f;
@@ -219,7 +222,13 @@ namespace Attrition
                 StormShare = Mathf.Clamp01(Float(root.Element("Weather"), "stormShare", StormShare));
                 XElement fo = root.Element("Fortification");
                 if (fo != null) { FortRadius = (int)Float(fo, "radius", FortRadius); FortBlocks = (int)Float(fo, "blocks", FortBlocks); FortMax = Mathf.Clamp01(Float(fo, "max", FortMax)); }
-                OneLife = Bool(root, "OneLife", OneLife);
+                if (Bool(root, "OneLife", false)) DeathMode = "oneLife"; // pre-0.11.1 setting
+                string dm = (string)root.Element("DeathMode")?.Attribute("value");
+                if (!string.IsNullOrEmpty(dm))
+                {
+                    dm = dm.Trim().ToLowerInvariant();
+                    DeathMode = dm == "newperson" || dm == "semihardcore" ? "newPerson" : dm == "onelife" || dm == "hardcore" ? "oneLife" : "practice";
+                }
                 XElement ct = root.Element("Contracts");
                 if (ct != null) { ContractsEnabled = AttrBool(ct, "enabled", ContractsEnabled); ContractRadius = (int)Float(ct, "radius", ContractRadius); ContractPayMultiplier = Float(ct, "pay", ContractPayMultiplier); }
                 ScoutNotes = Bool(root, "ScoutNotes", ScoutNotes);

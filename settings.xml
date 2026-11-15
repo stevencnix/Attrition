@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- Attrition settings. Read once when the game starts, so restart the game after editing.
      Open-world zombie counts per area are in Config/spawning.xml. -->
 <Attrition>
@@ -43,17 +43,14 @@
 	     Migration: noise (gunfire, explosions, smells) builds heat; every heatPerZombie heat pulls one
 	     unspawned zombie from a neighbouring area (within migrationRadius) into the noisy one,
 	     at most maxPerTick every 30 seconds. -->
-	<FiniteWorld bloodMoons="true" bloodMoonRadius="250"
-	             screamers="true" screamerRadius="150"
-	             migration="true" migrationRadius="160" heatPerZombie="25" maxPerTick="3" />
+	<FiniteWorld bloodMoons="true" bloodMoonRadius="250" screamers="true" screamerRadius="150" migration="true" migrationRadius="160" heatPerZombie="25" maxPerTick="3" />
 
 	<!-- ===== LIVING WORLD =====
 	     spill: loud noise right next to a building (spillHeat of noise heat: a gunshot is about 0.5-1,
 	     an explosion 5) wakes one of its unopened rooms; its sleepers come out toward the noise.
 	     siege: each in-game day, siegeBase + siegePerWeek x weeks zombies (max siegeMax) drift from
 	     within siegeRadius into the area around each player's bedroll. Only existing zombies move. -->
-	<LivingWorld spill="true" spillHeat="8"
-	             siege="true" siegeRadius="400" siegeBase="1" siegePerWeek="1" siegeMax="8" />
+	<LivingWorld spill="true" spillHeat="8" siege="true" siegeRadius="400" siegeBase="1" siegePerWeek="1" siegeMax="8" />
 
 	<!-- ===== ENDGAME =====
 	     The county is every district on the map (non-wilderness areas, found at game start).
@@ -79,8 +76,7 @@
 	     insulated liners, night vision, clothing). Beakers, acid, headlights and sewing kits are
 	     craftable from the start. Medicine in useTeaches may teach its formula when you take it
 	     (useChance per dose). -->
-	<ReverseEngineering enabled="true" base="0.15" perQuality="0.05" perIntellect="0.02" max="0.6"
-	                    useTeaches="drugPainkillers,drugVitamins" useChance="0.15" />
+	<ReverseEngineering enabled="true" base="0.15" perQuality="0.05" perIntellect="0.02" max="0.6" useTeaches="drugPainkillers,drugVitamins" useChance="0.15" />
 
 	<!-- Craft from storage: while you stand in one of your own land claims, the player-placed storage
 	     boxes in that claim count toward crafting (ingredients are taken from your inventory first,
@@ -101,10 +97,14 @@
 	     up to max (75%) at this many blocks. -->
 	<Fortification radius="12" blocks="400" max="0.75" />
 
-	<!-- One-life mode: dying wipes everything you learned (perks, attributes, crafting skills, books,
-	     blueprints back to the starter set). Combine with the game's "Permanent" death penalty to also
-	     reset your level. Off by default. -->
-	<OneLife value="false" />
+	<!-- What death costs you:
+	     practice   (default) you lose part of the practice banked toward each next level (DeathPenalty
+	                below). Levels are never lost.
+	     newPerson  (semi-hardcore) you come back as someone new: level, perks, attributes, crafting skills,
+	                books and blueprints all start over, but you keep everything you carry (nothing drops,
+	                whatever the game's drop-on-death option says). Blueprint copies you carry can be re-read.
+	     oneLife    (hardcore) as newPerson, and everything you carry is lost too. Only your base remains. -->
+	<DeathMode value="practice" />
 
 	<!-- Reclaim contracts: each trader visit pays a finished contract or offers the nearest unreclaimed
 	     district within radius (marked on your map). Pay: rural 300 ... military 1500 dukes, x pay, plus XP. -->
@@ -164,8 +164,7 @@
 	     A district area is reclaimed when no zombies are left outside AND every building in it is
 	     cleared. That gives reclaimXP once and +reclaimedLootBonus loot stage there for good.
 	     markers: map markers for cleared buildings and reclaimed districts. -->
-	<Census enabled="true" markers="true" reclaimXP="1500" reclaimedLootBonus="10"
-	        populationMap="true" scoutRadius="200" dense="15" moderate="6" syncRadius="300" />
+	<Census enabled="true" markers="true" reclaimXP="1500" reclaimedLootBonus="10" populationMap="true" scoutRadius="200" dense="15" moderate="6" syncRadius="300" />
 	<!-- populationMap: as you scout (within scoutRadius) districts get map markers: red skull =
 	     at least "dense" zombies left, orange = at least "moderate", green house = reclaimed. Entering a
 	     dense or reclaimed district shows a hint. Works in multiplayer: the server syncs areas within syncRadius to each player. -->
@@ -193,12 +192,12 @@
 	     bags; quest rewards, traders and loot bundles stay level-based as in vanilla.
 	     enabled="false" goes back to level-based loot plus the district bonus in LootStage below. -->
 	<LootByPlace enabled="true" levelWeight="0">
-		<Wilderness  min="5"   max="35" />
-		<Rural       min="15"  max="45" />
-		<Residential min="35"  max="75" />
-		<Commercial  min="60"  max="110" />
-		<Downtown    min="90"  max="150" />
-		<Military    min="130" max="190" />
+		<Wilderness min="5" max="35" />
+		<Rural min="15" max="45" />
+		<Residential min="35" max="75" />
+		<Commercial min="60" max="110" />
+		<Downtown min="90" max="150" />
+		<Military min="130" max="190" />
 	</LootByPlace>
 
 	<!-- Legacy (used only when LootByPlace is off): level-based loot plus a district bonus. -->
@@ -210,12 +209,12 @@
 	     perDay (loot stage per in-game day, capped at dayCap) is off: rewarding waiting made waiting
 	     the best play. -->
 	<LootStage perDay="0" dayCap="40">
-		<Military    mod="0.5"  bonus="25" />
-		<Downtown    mod="0.5"  bonus="20" />
-		<Commercial  mod="0.25" bonus="10" />
-		<Residential mod="0"    bonus="0" />
-		<Rural       mod="0"    bonus="0" />
-		<Wilderness  mod="0"    bonus="0" />
+		<Military mod="0.5" bonus="25" />
+		<Downtown mod="0.5" bonus="20" />
+		<Commercial mod="0.25" bonus="10" />
+		<Residential mod="0" bonus="0" />
+		<Rural mod="0" bonus="0" />
+		<Wilderness mod="0" bonus="0" />
 	</LootStage>
 
 	<!-- Log what the mod does (zone, multiplier, swapped groups) to the game log. -->

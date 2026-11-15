@@ -58,9 +58,10 @@ attritionMilestoneFirst,ui,Text,,,Your first district is reclaimed. The county i
 attritionMilestoneMilitary,ui,Text,,,Every military site is reclaimed. The army's war is over; yours almost is.
 attritionMilestonePct,ui,Text,,,{0}% of the county reclaimed.
 attritionMilestoneWon,ui,Text,,,"The county is reclaimed. Day {0}, {1} zombies put down. Type atgoal for the full record."
+attritionNewPerson,ui,Text,,,"You wake up as someone new. You keep what they carried, but none of what they knew."
 attritionNoBuying,ui,Text,,,Skills aren't bought here. They grow as you practise them.
 attritionNoElixir,ui,Text,,,What you've learned by doing can't be forgotten.
-attritionOneLife,ui,Text,,,One life. Everything you learned died with you. Start again.
+attritionOneLife,ui,Text,,,One life. Everything you learned and carried died with you. Start again.
 attritionReclaimed,ui,Text,,,District reclaimed: {0}. Loot here is better for you now.
 attritionRecordTitle,ui,Text,,,The county is reclaimed
 attritionReverseFail,ui,Text,,,"You take the {0} apart, but can't work out how it was made."

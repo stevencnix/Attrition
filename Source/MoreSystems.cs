@@ -32,13 +32,21 @@ namespace Attrition
         }
     }
 
-    /// <summary>Optional: dying costs part of the practice you had banked toward each next level (never levels).</summary>
+    /// <summary>
+    /// Death modes (settings.xml DeathMode):
+    ///   practice  (default) dying costs part of the practice banked toward each next level (never levels).
+    ///   newPerson (semi-hardcore) you come back as someone new: level, skills, attributes, books and
+    ///             blueprints start over, but you keep everything you carry (nothing drops).
+    ///   oneLife   (hardcore) as newPerson, and everything you carry is lost too. Only your base remains.
+    /// </summary>
     [HarmonyPatch(typeof(EntityPlayerLocal), nameof(EntityPlayerLocal.OnEntityDeath))]
     public static class Patch_DeathPenalty
     {
+        public static void Prefix() => OneLife.ApplyDropOption();
+
         public static void Postfix(EntityPlayerLocal __instance)
         {
-            if (Settings.OneLife) { OneLife.Reset(__instance); return; }
+            if (Settings.NewPerson) { OneLife.Reset(__instance); return; }
             if (!SkillConfig.Enabled || Settings.DeathPenalty <= 0f || Progression.ProgressionClasses == null) return;
             float keep = 1f - Mathf.Clamp01(Settings.DeathPenalty);
             foreach (ProgressionClass pc in Progression.ProgressionClasses.Values)
@@ -52,13 +60,39 @@ namespace Attrition
         }
     }
 
-    /// <summary>
-    /// One-life mode (off by default): death wipes everything you learned in Attrition: perks,
-    /// attributes and crafting skills back to their start, practice banks and books cleared, blueprints
-    /// back to the starter set. Combine with the game's "Permanent" death penalty to also reset level.
-    /// </summary>
+    /// <summary>Make the game's drop-on-death fit the death mode (restored when the mode is practice).</summary>
+    [HarmonyPatch(typeof(EntityPlayerLocal), nameof(EntityPlayerLocal.dropBackpack))]
+    public static class Patch_DeathDrop
+    {
+        public static void Prefix(bool _isDying) { if (_isDying) OneLife.ApplyDropOption(); }
+    }
+
+    /// <summary>A new person carries no XP debt from the old one.</summary>
+    [HarmonyPatch(typeof(Progression), nameof(Progression.OnRespawnFromDeath))]
+    public static class Patch_NewPersonNoDeficit
+    {
+        public static void Postfix(Progression __instance)
+        {
+            if (Settings.NewPerson && __instance.parent is EntityPlayerLocal) __instance.ExpDeficit = 0;
+        }
+    }
+
+    /// <summary>Semi-hardcore and hardcore death: everything learned starts over (see Patch_DeathPenalty).</summary>
     public static class OneLife
     {
+        private static EntityPlayerLocal.DropOption? original;
+
+        public static void ApplyDropOption()
+        {
+            if (!Settings.NewPerson)
+            {
+                if (original.HasValue) { EntityPlayerLocal.DropOnDeathOption = original.Value; original = null; }
+                return;
+            }
+            if (!original.HasValue) original = EntityPlayerLocal.DropOnDeathOption;
+            EntityPlayerLocal.DropOnDeathOption = Settings.OneLife ? EntityPlayerLocal.DropOption.DeleteAll : EntityPlayerLocal.DropOption.None;
+        }
+
         public static void Reset(EntityPlayerLocal p)
         {
             foreach (ProgressionClass pc in Progression.ProgressionClasses.Values)
@@ -71,10 +105,16 @@ namespace Attrition
             foreach (BookSeries b in SkillConfig.Books) p.Buffs.SetCustomVar("_lh_book_" + b.Group, 0f, _netSync: false);
             Blueprints.ForgetAll(p);
             p.Progression.SkillPoints = 0;
+            p.Progression.Level = 1;
+            p.Progression.ExpToNextLevel = p.Progression.GetExpForNextLevel();
+            p.Progression.ExpDeficit = 0;
             p.Progression.bProgressionStatsChanged = true;
             p.bPlayerStatsChanged = true;
-            GameManager.ShowTooltip(p, Loc.Get("attritionOneLife", "One life. Everything you learned died with you. Start again."));
-            Log.Out("[Attrition] One-life mode: learning reset on death");
+            if (Settings.OneLife)
+                GameManager.ShowTooltip(p, Loc.Get("attritionOneLife", "One life. Everything you learned and carried died with you. Start again."));
+            else
+                GameManager.ShowTooltip(p, Loc.Get("attritionNewPerson", "You wake up as someone new. You keep what they carried, but none of what they knew."));
+            Log.Out($"[Attrition] Death mode {Settings.DeathMode}: level and learning reset");
         }
     }
 

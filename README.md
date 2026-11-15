@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="7 Days to Die V3.4 tested" src="https://img.shields.io/badge/7%20Days%20to%20Die-V3.4-tested-8b1e14?style=for-the-badge">
-  <img alt="Version 0.11.0" src="https://img.shields.io/badge/version-0.11.0-3a2a2c?style=for-the-badge">
+  <img alt="Version 0.11.1" src="https://img.shields.io/badge/version-0.11.1-3a2a2c?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c0392b?style=for-the-badge">
   <img alt="Requires EAC off" src="https://img.shields.io/badge/EAC-off-555?style=for-the-badge">
   <img alt="Harmony mod" src="https://img.shields.io/badge/Harmony-C%23%20%2B%20XML-2b4a6b?style=for-the-badge">
@@ -103,7 +103,8 @@ There are **no skill points**: perks and attributes can't be bought, only practi
 * **See it in the game.** In the skills window every perk, attribute and crafting skill has a practice bar and its percentage toward the next level. The info panel shows practice XP against what's needed, and the header shows how much of the county you've reclaimed.
 * **Learning together:** practising near party members gives +25% skill XP each, for up to three partners.
 * **Death costs practice** *(optional, on by default)*: dying loses 20% of the practice banked toward each next level. Levels are never lost.
-* **One-life mode** *(optional, off)*: dying wipes everything you learned. Combine it with the game's Permanent death penalty for a true fresh start.
+* **Semi-hardcore: new person** *(optional, off)*: you come back as someone new. Level, perks, attributes, crafting skills, books and blueprints all start over, but you keep everything you carry.
+* **Hardcore: one life** *(optional, off)*: as above, and everything you carry is lost too. Only your base remains.
 * **Books** arrive with experience: every 25k XP in a series' perks gives you the next volume, and the series bonus still applies. Books you find still work.
 
 ### Attributes follow your activity
