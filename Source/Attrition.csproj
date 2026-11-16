@@ -1,8 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Build: dotnet build Source -c Release
+  <!-- Build: build.cmd (Windows) or ./build.sh (Linux) in the mod folder, or: dotnet build Source -c Release
        Output: Attrition.dll in the mod root (next to ModInfo.xml).
-       Override the game location with: -p:GamePath="/path/to/7 Days To Die" -->
+       The game is found automatically when this mod sits in the game's Mods folder, or in the usual Steam
+       folders. Otherwise give it: -p:GamePath="/path/to/7 Days To Die" (or set ATTRITION_GAME).
+       Works with the game and with the dedicated server. -->
 
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
@@ -15,8 +17,24 @@
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <DebugType>none</DebugType>
-    <GamePath Condition="'$(GamePath)' == ''">$(HOME)/.local/share/Steam/steamapps/common/7 Days To Die</GamePath>
-    <Managed>$(GamePath)/7DaysToDie_Data/Managed</Managed>
+  </PropertyGroup>
+
+  <!-- Where is the game? First match wins. -->
+  <PropertyGroup>
+    <GamePath Condition="'$(GamePath)' == '' and '$(ATTRITION_GAME)' != ''">$(ATTRITION_GAME)</GamePath>
+    <!-- This mod inside <game>/Mods/Attrition: Source/../../.. is the game. -->
+    <_InGame>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../..'))</_InGame>
+    <GamePath Condition="'$(GamePath)' == '' and (Exists('$(_InGame)/7DaysToDie_Data/Managed') or Exists('$(_InGame)/7DaysToDieServer_Data/Managed'))">$(_InGame)</GamePath>
+    <_Steam Condition="'$(OS)' == 'Windows_NT'">$(MSBuildProgramFiles32)\Steam\steamapps\common</_Steam>
+    <_Steam Condition="'$(OS)' != 'Windows_NT' and Exists('$(HOME)/.local/share/Steam/steamapps/common')">$(HOME)/.local/share/Steam/steamapps/common</_Steam>
+    <_Steam Condition="'$(OS)' != 'Windows_NT' and '$(_Steam)' == '' and Exists('$(HOME)/.steam/steam/steamapps/common')">$(HOME)/.steam/steam/steamapps/common</_Steam>
+    <_Steam Condition="'$(OS)' != 'Windows_NT' and '$(_Steam)' == ''">$(HOME)/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common</_Steam>
+    <GamePath Condition="'$(GamePath)' == '' and Exists('$(_Steam)/7 Days To Die')">$(_Steam)/7 Days To Die</GamePath>
+    <GamePath Condition="'$(GamePath)' == '' and Exists('$(_Steam)/7 Days to Die Dedicated Server')">$(_Steam)/7 Days to Die Dedicated Server</GamePath>
+    <GamePath>$(GamePath.TrimEnd('/').TrimEnd('\'))</GamePath>
+    <Managed Condition="Exists('$(GamePath)/7DaysToDie_Data/Managed')">$(GamePath)/7DaysToDie_Data/Managed</Managed>
+    <Managed Condition="'$(Managed)' == ''">$(GamePath)/7DaysToDieServer_Data/Managed</Managed>
+    <Harmony>$(GamePath)/Mods/0_TFP_Harmony/0Harmony.dll</Harmony>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,7 +45,14 @@
     <Reference Include="Assembly-CSharp"><HintPath>$(Managed)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="LogLibrary"><HintPath>$(Managed)/LogLibrary.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(Managed)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="0Harmony"><HintPath>$(GamePath)/Mods/0_TFP_Harmony/0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(Harmony)</HintPath><Private>false</Private></Reference>
   </ItemGroup>
+
+  <Target Name="AttritionFindGame" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(GamePath)' == ''" Text="Can't find 7 Days To Die. Put this mod in the game's Mods folder, or build with -p:GamePath=&quot;C:\path\to\7 Days To Die&quot; (or set ATTRITION_GAME)." />
+    <Error Condition="!Exists('$(Managed)/Assembly-CSharp.dll')" Text="No game files in '$(GamePath)' (looked for $(Managed)/Assembly-CSharp.dll). Point GamePath at the folder that holds 7DaysToDie.exe or 7DaysToDieServer.exe." />
+    <Error Condition="!Exists('$(Harmony)')" Text="Missing $(Harmony). It ships with the game; verify the game files in Steam." />
+    <Message Importance="high" Text="Attrition: building against $(GamePath)" />
+  </Target>
 
 </Project>
