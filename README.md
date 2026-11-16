@@ -221,11 +221,26 @@ Attrition rewrites how zombies spawn, how loot respawns, and how progression wor
 
 ## Build from source
 
+The download already contains a built `Attrition.dll`. Rebuild it yourself if a game update breaks it, or after changing the code. The zip includes everything you need: the source and a build script for each system.
+
+1. **Install the .NET SDK** (version 6 or newer, once).
+   * Windows: `winget install Microsoft.DotNet.SDK.8`, or download it from [dotnet.microsoft.com](https://dotnet.microsoft.com/download).
+   * Linux: `sudo dnf install dotnet-sdk-8.0` (Fedora), `sudo apt install dotnet-sdk-8.0` (Ubuntu/Debian), `sudo pacman -S dotnet-sdk` (Arch).
+2. **Put the mod in the game's `Mods` folder** as usual (`7 Days To Die/Mods/Attrition`).
+3. **Run the build script** in the `Attrition` folder:
+   * Windows: double-click `build.cmd`.
+   * Linux: `./build.sh` in a terminal.
+
+The script finds the game by itself. It checks the folder the mod is in first, then every Steam library, including other drives and Flatpak Steam. It works for the game and for the dedicated server. If the game is somewhere else, give the folder that holds `7DaysToDie.exe` (or `7DaysToDieServer.exe`):
+
 ```
-dotnet build Source -c Release                                  # writes Attrition.dll to the mod root
-dotnet build Source -c Release -p:GamePath="/path/to/7 Days To Die"
+build.cmd "D:\Games\7 Days To Die"
+./build.sh "/path/to/7 Days To Die"
 ```
-It references the game's `Assembly-CSharp.dll` and the bundled `0_TFP_Harmony`. `scripts/package.sh` builds the release zip into `dist/`.
+
+The first build needs internet once, to download a small .NET package. The new `Attrition.dll` is written next to `ModInfo.xml`; restart the game to load it.
+
+For developers: `dotnet build Source -c Release` does the same thing (`-p:GamePath=...` or the `ATTRITION_GAME` environment variable sets the game folder). `scripts/package.sh` builds the release zip into `dist/`.
 
 ## Status
 
