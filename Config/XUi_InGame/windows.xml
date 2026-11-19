@@ -3,4 +3,54 @@
      Normal crates still show only their own size. -->
 <configs>
 	<set xpath="//rect[@controller='LootContainer']//grid[@name='queue']/@rows">100</set>
+	<!-- Attrition practice feed: one quiet line per skill you train, at the left edge of the HUD.
+	     Move it with pos (anchor is the middle of the left edge); rows, timing and on/off are in skills.xml (XPFeed). -->
+	<append xpath="/windows">
+	<window name="windowAttritionXP" anchor="Left" pos="14,120" width="280" height="168" depth="-20" controller="Attrition.XPFeed, Attrition" cursor_area="false">
+		<rect name="rows">
+			<rect name="row0" pos="0,0" width="280" height="26" visible="{xp0vis}">
+				<sprite depth="1" name="bg" width="280" height="26" color="{xp0bgcolor}" type="sliced" />
+				<label depth="3" name="text" pos="8,-3" width="206" height="18" font_size="20" justify="left" color="{xp0color}" text="{xp0text}" />
+				<label depth="3" name="pct" pos="212,-3" width="60" height="18" font_size="18" justify="right" color="{xp0color}" text="{xp0pct}" />
+				<sprite depth="2" name="track" pos="8,-21" width="264" height="3" color="{xp0trackcolor}" type="sliced" />
+				<sprite depth="3" name="fill" pos="8,-21" width="264" height="3" color="{xp0barcolor}" type="filled" fillspritepad="true" fill="{xp0fill}" />
+			</rect>
+			<rect name="row1" pos="0,-28" width="280" height="26" visible="{xp1vis}">
+				<sprite depth="1" name="bg" width="280" height="26" color="{xp1bgcolor}" type="sliced" />
+				<label depth="3" name="text" pos="8,-3" width="206" height="18" font_size="20" justify="left" color="{xp1color}" text="{xp1text}" />
+				<label depth="3" name="pct" pos="212,-3" width="60" height="18" font_size="18" justify="right" color="{xp1color}" text="{xp1pct}" />
+				<sprite depth="2" name="track" pos="8,-21" width="264" height="3" color="{xp1trackcolor}" type="sliced" />
+				<sprite depth="3" name="fill" pos="8,-21" width="264" height="3" color="{xp1barcolor}" type="filled" fillspritepad="true" fill="{xp1fill}" />
+			</rect>
+			<rect name="row2" pos="0,-56" width="280" height="26" visible="{xp2vis}">
+				<sprite depth="1" name="bg" width="280" height="26" color="{xp2bgcolor}" type="sliced" />
+				<label depth="3" name="text" pos="8,-3" width="206" height="18" font_size="20" justify="left" color="{xp2color}" text="{xp2text}" />
+				<label depth="3" name="pct" pos="212,-3" width="60" height="18" font_size="18" justify="right" color="{xp2color}" text="{xp2pct}" />
+				<sprite depth="2" name="track" pos="8,-21" width="264" height="3" color="{xp2trackcolor}" type="sliced" />
+				<sprite depth="3" name="fill" pos="8,-21" width="264" height="3" color="{xp2barcolor}" type="filled" fillspritepad="true" fill="{xp2fill}" />
+			</rect>
+			<rect name="row3" pos="0,-84" width="280" height="26" visible="{xp3vis}">
+				<sprite depth="1" name="bg" width="280" height="26" color="{xp3bgcolor}" type="sliced" />
+				<label depth="3" name="text" pos="8,-3" width="206" height="18" font_size="20" justify="left" color="{xp3color}" text="{xp3text}" />
+				<label depth="3" name="pct" pos="212,-3" width="60" height="18" font_size="18" justify="right" color="{xp3color}" text="{xp3pct}" />
+				<sprite depth="2" name="track" pos="8,-21" width="264" height="3" color="{xp3trackcolor}" type="sliced" />
+				<sprite depth="3" name="fill" pos="8,-21" width="264" height="3" color="{xp3barcolor}" type="filled" fillspritepad="true" fill="{xp3fill}" />
+			</rect>
+			<rect name="row4" pos="0,-112" width="280" height="26" visible="{xp4vis}">
+				<sprite depth="1" name="bg" width="280" height="26" color="{xp4bgcolor}" type="sliced" />
+				<label depth="3" name="text" pos="8,-3" width="206" height="18" font_size="20" justify="left" color="{xp4color}" text="{xp4text}" />
+				<label depth="3" name="pct" pos="212,-3" width="60" height="18" font_size="18" justify="right" color="{xp4color}" text="{xp4pct}" />
+				<sprite depth="2" name="track" pos="8,-21" width="264" height="3" color="{xp4trackcolor}" type="sliced" />
+				<sprite depth="3" name="fill" pos="8,-21" width="264" height="3" color="{xp4barcolor}" type="filled" fillspritepad="true" fill="{xp4fill}" />
+			</rect>
+			<rect name="row5" pos="0,-140" width="280" height="26" visible="{xp5vis}">
+				<sprite depth="1" name="bg" width="280" height="26" color="{xp5bgcolor}" type="sliced" />
+				<label depth="3" name="text" pos="8,-3" width="206" height="18" font_size="20" justify="left" color="{xp5color}" text="{xp5text}" />
+				<label depth="3" name="pct" pos="212,-3" width="60" height="18" font_size="18" justify="right" color="{xp5color}" text="{xp5pct}" />
+				<sprite depth="2" name="track" pos="8,-21" width="264" height="3" color="{xp5trackcolor}" type="sliced" />
+				<sprite depth="3" name="fill" pos="8,-21" width="264" height="3" color="{xp5barcolor}" type="filled" fillspritepad="true" fill="{xp5fill}" />
+			</rect>
+		</rect>
+	</window>
+	</append>
 </configs>

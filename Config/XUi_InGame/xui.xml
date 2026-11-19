@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: the practice feed (windowAttritionXP) is part of the always-on HUD. -->
+<configs>
+	<append xpath="/xui/window_group[@name='toolbelt']">
+		<window name="windowAttritionXP" />
+	</append>
+</configs>
