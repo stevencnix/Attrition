@@ -24,22 +24,23 @@ Every 80 m area has a fixed population, saved with your world. A zombie you kill
 
 [img]https://raw.githubusercontent.com/stevencnix/Attrition/main/assets/png/city.png[/img] [b]Population by place[/b]
 [list]
-[*][b]Downtown:[/b] 16 per area, ferals included, buildings ×2
-[*][b]Commercial / industrial:[/b] 7, buildings ×1.5
-[*][b]Residential:[/b] 4
+[*][b]Downtown:[/b] 40 per area, ferals included, buildings ×2
+[*][b]Commercial / industrial:[/b] 15, buildings ×1.5
+[*][b]Residential:[/b] 8
 [*][b]Rural:[/b] 2, often fewer, buildings ×0.6
 [*][b]Military sites:[/b] 10 soldiers and hazmats, and building zombies become soldiers
 [*][b]Wilderness:[/b] a single straggler in about a third of areas
 [/list]
+[b]Towns are full when you arrive.[/b] The streets around you are filled ahead of time with loose groups of one to six that stand about and drift, never right next to you or in plain view. When one comes for you, its group follows.
 
 [img]https://raw.githubusercontent.com/stevencnix/Attrition/main/assets/png/bloodmoon.png[/img] [b]Finite hordes[/b]
-Blood moons, screamers, trader quests and noise never create zombies. They draw from who's left nearby. Build next to a city and you'll face an enormous horde; clear your region and the nights go quiet. Loud fights wake nearby buildings and pull zombies in from neighbouring streets, and over the weeks the region slowly drifts toward your base.
+Blood moons, screamers, trader quests and noise never create zombies. They draw from who's left nearby. Build next to a city and you'll face an enormous horde; clear your region and the nights go quiet. [b]Zombies hear:[/b] footsteps carry a few metres, a felled tree 45 m, a gunshot up to 150 m, and whatever hears it comes to look. Loud fights wake nearby buildings and pull zombies in from neighbouring streets, and over the weeks the region slowly drifts toward your base.
 
 [img]https://raw.githubusercontent.com/stevencnix/Attrition/main/assets/png/crate.png[/img] [b]Every crate final[/b]
 Loot never respawns, and it's fixed by place, not your level: farmhouses hold basic gear, downtown towers and military bases hold the best. A downtown crate rolls the same on day 2 or day 90; getting there alive is the cost. ×2 kill XP offsets the smaller population. Traders keep restocking as usual.
 
 [img]https://raw.githubusercontent.com/stevencnix/Attrition/main/assets/png/practice.png[/img] [b]Learn by doing[/b]
-No skill points. Pistol kills train Gunslinger, mining trains Miner 69'er, selling trains Better Barter, sprinting trains Cardio, and every perk has a route. There are no attribute gates on perks. Books arrive with experience.
+No skill points. Pistol kills train Gunslinger, mining trains Miner 69'er, selling trains Better Barter, sprinting trains Cardio, and every perk has a route. There are no attribute gates on perks. Books arrive with experience. A quiet practice feed at the edge of the screen shows what each action is training and how close the next level is.
 
 [img]https://raw.githubusercontent.com/stevencnix/Attrition/main/assets/png/vitals.png[/img] [b]Attributes follow your activity[/b]
 Guns train Perception, mining Strength, crafting Intellect, sprinting Agility, and taking hits Fortitude. Each one gives matching bonuses: [b]+90 max health[/b] from Fortitude and [b]+90 max stamina[/b] from Agility replace the per-level bonus.

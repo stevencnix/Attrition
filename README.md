@@ -54,15 +54,16 @@ Zombies populate the map once, based on **where** you are, and never come back.
 * Each area's count is saved with the world. **Kills are permanent.** Zombies that only despawn because you walked away are still there when you return.
 * Cleared buildings never restock (trader quests still reset their target).
 * Each biome has its own stragglers and its own city mix, and wasteland cities are the worst.
-* **Towns are full when you arrive.** Every town and military area within 110 m of you is filled with its own zombies ahead of time, in loose groups of one to six that stand about and drift, instead of the game spawning them around you as you walk. A fight draws every group that hears it.
+* **Towns are full when you arrive.** Every town and military area within 110 m of you is filled with its own zombies ahead of time, in loose groups of one to six that stand about and drift. They are never placed within 40 m of you or in your view inside 60 m, and they stay loaded while you're within 110 m. When one of a group comes for you, the rest follow. In vanilla, the game instead spawns a few at a time in the area right around you.
 * The alive cap is raised from 64 to 180 so cities can actually fill up.
 
 ## <img src="assets/icons/bloodmoon.svg" width="32" align="center"> Finite hordes
 
 Nothing in Attrition creates zombies out of thin air.
 
-* **Blood moons** are drawn from the remaining population within 250 m. Build next to a city and you face an enormous horde. Clear your region and the nights go quiet.
+* **Blood moons** are drawn from the remaining population within 250 m. Build next to a city and you face an enormous horde. Clear your region and the nights go quiet. The zombies the game sends away (at dawn, when you die, or when one falls far behind) go back to the area they came from instead of counting as kills.
 * **Screamers** call zombies that already live nearby, never fresh spawns.
+* **Zombies hear.** A sound carries its noise value × 1.5 m, up to 150 m: footsteps 5–22 m (about half when crouched), tools and doors 15–45 m, a felled tree 45 m, guns 50–150 m. Awake zombies in range come to look, and loud sounds bring them running. Sneaking through a city works; a shotgun downtown calls the block.
 * **Noise migrates zombies.** Gunfire, explosions and smells pull unspawned zombies from neighbouring areas into the noisy one. Cleared suburbs next to downtown slowly fill back up.
 * **Wandering hordes are off.** Blood moons themselves are unchanged otherwise (it's still a game option).
 * **Trader quests don't create zombies either.** A quest building is repopulated from the population nearby (at least one per room, so "clear" quests still mean something). Quests prefer buildings you haven't cleared.
@@ -70,7 +71,7 @@ Nothing in Attrition creates zombies out of thin air.
 
 ### A living world
 
-* **Buildings spill.** Sustained gunfire or explosions next to a building wake one of its unopened rooms, and its occupants come out toward the noise. They're the building's own zombies, now in the street.
+* **Buildings spill.** Sustained gunfire or explosions next to a building wake one of its unopened rooms, and its occupants come out toward the noise. They're the building's own zombies, now in the street. The room is always one at least 20 m from you and out of sight, so nobody appears at your elbow.
 * **The slow siege.** Every day a few zombies drift from the region toward your bedroll: one a day at first, one more each week, up to eight. It stops when the region runs dry, so clearing your surroundings is real defence. **Fortifications** around your bedroll cut it by up to 75%.
 * **The last ones standing are the worst.** As an area empties, its remaining zombies more often come back feral, then radiated.
 * **Day and night, and weather.** By day most of a town's zombies keep to the buildings; at night they fill the streets. Heavy rain or snow drives them back indoors. It's the same finite population, it just moves.
@@ -102,6 +103,7 @@ There are **no skill points**: perks and attributes can't be bought, only practi
 * **Everything else is a rule**: selling → Better Barter, looting → Lucky Looter, cooking → Master Chef, sneak kills → Hidden Strike, sprinting → Cardio, jumping → Parkour, getting hit → Pain Tolerance and your armor's perk, lockpicking, healing, driving, carrying a full pack, planting… Every vanilla perk has a route.
 * **No attribute gates on perks.** You get good at what you do.
 * **See it in the game.** In the skills window every perk, attribute and crafting skill has a practice bar and its percentage toward the next level. The info panel shows practice XP against what's needed, and the header shows how much of the county you've reclaimed.
+* **Practice feed.** While you train, a quiet line at the left edge of the screen shows the skill, what you just gained and how close you are to the next level (`Machine Gunner  +480 · 63%`). Repeated gains add up on one line, up to four lines show at once, and they fade a few seconds later. A level up turns its line gold. Set it up or turn it off with `<XPFeed>` in `skills.xml`.
 * **Learning together:** practising near party members gives +25% skill XP each, for up to three partners.
 * **Death costs practice** *(optional, on by default)*: dying loses 20% of the practice banked toward each next level. Levels are never lost.
 * **Semi-hardcore: new person** *(optional, off)*: you come back as someone new. Level, perks, attributes, crafting skills, books and blueprints all start over, but you keep everything you carry.
@@ -131,7 +133,7 @@ Vanilla's +1 health and stamina per player level is removed; these replace it.
 
 ### Crafting the uncraftable
 
-* **Reverse engineering:** scrapping something you can't make yet may teach you its recipe. The chance goes up with the item's quality and your Intellect. It works for every learnable recipe: weapons, tools, armor and more.
+* **Reverse engineering:** scrapping something you can't make yet may teach you its recipe. The chance is 15% + 5% per quality level + 2% per Intellect level, up to 60% (items without quality count as quality 1). It works for every learnable recipe: weapons, tools, armor, grenades, pipe bombs, dynamite and more. Things you already know, like molotovs, have nothing to teach.
 * **New recipes for things vanilla never lets you make** (in a finite world they'd run out for good):
   * known from the start: beakers, acid, headlights, sewing kits
   * learned by taking one apart: small engines, solar cells, insulated armor liners, night vision, clothing
@@ -183,17 +185,18 @@ Set it in `settings.xml` with `<Preset value="LastStand"/>`. Every individual nu
 
 **Multiplayer:** install it on the server **and every client**. Skill progression runs on each player's own game, as vanilla progression does.
 
-**Existing saves** work. Recipes you'd already unlocked become known blueprints, and areas you've visited keep their state until old timers run out.
+**Existing saves** work. Recipes you'd already unlocked become known blueprints, and areas you've visited keep their state until old timers run out. Visited areas also keep their zombie counts, so when an update raises the counts, only areas you haven't been to yet get the new numbers.
 
 ## Configuration
 
 | File | What's in it |
 |---|---|
-| `settings.xml` | preset, endgame and goodwill, evolution, arrivals, playtest log, finite hordes and migration, living world (spill, siege), trader quests, census, population map and reclaiming, sleeper multipliers, military POI list, loot rules, kill XP, alive cap, debug log |
-| `skills.xml` | learn-by-doing costs, attribute map, blueprint and crafting XP, rules, activities, masteries, book series |
+| `settings.xml` | preset, endgame and goodwill, evolution, arrivals, playtest log, finite hordes and migration, packed streets, hearing, living world (spill, siege), day/night and weather, regrowth, trader quests, census, population map and reclaiming, sleeper multipliers, military POI list, loot rules, kill XP, alive cap, debug log |
+| `skills.xml` | learn-by-doing costs, attribute map, blueprint and crafting XP, rules, activities, masteries, book series, practice feed |
 | `Config/spawning.xml` | outdoor zombie counts per district (`maxcount`) |
 | `Config/entitygroups.xml` | military, rural and straggler mixes (raise `none` to make a place emptier) |
 | `Config/progression.xml` | attribute bonuses, perk gates removed |
+| `Config/XUi_InGame/windows.xml` | position of the practice feed on the HUD (`windowAttritionXP`) |
 | `Config/Localization.csv` | every message, item name and attribute description (translations welcome) |
 
 Out-of-range values are flagged in the game log at startup.
