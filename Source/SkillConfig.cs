@@ -44,6 +44,9 @@ namespace Attrition
         public static bool Enabled = true;
         public static bool SkillPointsFromLevels = false;
         public static bool Notify = true;
+        public static bool Feed = true;
+        public static int FeedRows = 4;
+        public static float FeedSeconds = 4f;
         public static float Scale = 1f;
         public static int[] PerkCost = { 4000, 12000, 30000, 60000, 110000 };
         public static int[] AttributeCost = { 5000, 10000, 15000, 25000, 35000, 50000, 70000, 90000, 120000 };
@@ -76,6 +79,13 @@ namespace Attrition
                 Enabled = Bool(root, "Enabled", true);
                 SkillPointsFromLevels = Bool(root, "SkillPointsFromLevels", false);
                 Notify = Bool(root, "Notify", true);
+                XElement feed = root.Element("XPFeed");
+                if (feed != null)
+                {
+                    Feed = !bool.TryParse((string)feed.Attribute("enabled"), out bool fe) || fe;
+                    FeedRows = Math.Max(1, Math.Min(6, (int)Math.Round(Float(feed, "rows", FeedRows))));
+                    FeedSeconds = Math.Max(1f, Math.Min(30f, Float(feed, "seconds", FeedSeconds)));
+                }
                 Scale = Float(root.Element("Scale"), "value", 1f);
                 PerkCost = Ints(root.Element("PerkCost"), PerkCost);
                 AttributeCost = Ints(root.Element("AttributeCost"), AttributeCost);

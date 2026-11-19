@@ -52,6 +52,7 @@ namespace Attrition
             Siege.Reset();
             Streets.Reset();
             BloodMoonDraws.Reset();
+            XPFeed.Clear();
             Patch_Hearing.Clear();
             Arrivals.Reset();
             AreaCache.Clear();

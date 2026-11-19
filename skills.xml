@@ -42,6 +42,12 @@
 	<!-- Show a tooltip when a perk, attribute, crafting skill or book goes up. -->
 	<Notify value="true" />
 
+	<!-- Practice feed: a quiet line per skill at the left edge of the screen while you train it,
+	     "Machine Gunner  +480" with a thin bar and % to the next level. Gains to the same skill add up
+	     on one line; lines fade seconds after the last gain (twice as long, in gold, after a level up).
+	     rows: 1-6 lines at once. Position: Config/XUi_InGame/windows.xml (windowAttritionXP). -->
+	<XPFeed enabled="true" rows="4" seconds="4" />
+
 	<!-- Global multiplier on all skill XP. 2 = learn twice as fast. -->
 	<Scale value="1.0" />
 

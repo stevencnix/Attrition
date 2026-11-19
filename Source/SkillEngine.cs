@@ -210,6 +210,16 @@ namespace Attrition
             ProgressionValue pv = p.Progression.GetProgressionValue(name);
             if (pv == null) return;
             if (pc.Type != ProgressionType.Attribute) Stats.AddXP(name, xp);
+            if (addDepth == 0 && pv.Level < pc.MaxLevel) XPFeed.Gain(pc, pv, xp); // only what the action trains, not the shares it passes on
+            addDepth++;
+            try { AddXPInner(p, name, xp, propagate, pc, pv); }
+            finally { addDepth--; }
+        }
+
+        private static int addDepth;
+
+        private static void AddXPInner(EntityPlayerLocal p, string name, float xp, bool propagate, ProgressionClass pc, ProgressionValue pv)
+        {
 
             switch (pc.Type)
             {
