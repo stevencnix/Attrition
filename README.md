@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="7 Days to Die V3.4 tested" src="https://img.shields.io/badge/7%20Days%20to%20Die-V3.4-tested-8b1e14?style=for-the-badge">
-  <img alt="Version 0.11.5" src="https://img.shields.io/badge/version-0.11.5-3a2a2c?style=for-the-badge">
+  <img alt="Version 0.11.6" src="https://img.shields.io/badge/version-0.11.6-3a2a2c?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c0392b?style=for-the-badge">
   <img alt="Requires EAC off" src="https://img.shields.io/badge/EAC-off-555?style=for-the-badge">
   <img alt="Harmony mod" src="https://img.shields.io/badge/Harmony-C%23%20%2B%20XML-2b4a6b?style=for-the-badge">
@@ -44,9 +44,9 @@ Zombies populate the map once, based on **where** you are, and never come back.
 
 | Place | Outside, per 80 × 80 m area | Inside buildings |
 |---|---|---|
-| **Downtown** | 16, a hard mix with ferals | ×2.0 |
-| **Commercial / industrial** | 7 | ×1.5 |
-| **Residential** | 4 | ×1.0 |
+| **Downtown** | 40, a hard mix with ferals | ×2.0 |
+| **Commercial / industrial** | 15 | ×1.5 |
+| **Residential** | 8 | ×1.0 |
 | **Rural / farms / country towns** | 2 (about 1 in 3 slots empty) | ×0.6 |
 | **Military** (army camps, base, bunkers, checkpoints, Red Mesa) | 10 soldiers and hazmats | ×1.5, generic zombies swapped for soldiers |
 | **Wilderness** | 1 straggler in about 35% of areas | ×0.5 |
@@ -54,7 +54,8 @@ Zombies populate the map once, based on **where** you are, and never come back.
 * Each area's count is saved with the world. **Kills are permanent.** Zombies that only despawn because you walked away are still there when you return.
 * Cleared buildings never restock (trader quests still reset their target).
 * Each biome has its own stragglers and its own city mix, and wasteland cities are the worst.
-* The alive cap is raised from 64 to 120 so cities can actually fill up.
+* **Towns are full when you arrive.** Every town and military area within 110 m of you is filled with its own zombies ahead of time, in loose groups of one to six that stand about and drift, instead of the game spawning them around you as you walk. A fight draws every group that hears it.
+* The alive cap is raised from 64 to 180 so cities can actually fill up.
 
 ## <img src="assets/icons/bloodmoon.svg" width="32" align="center"> Finite hordes
 

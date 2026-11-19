@@ -13,7 +13,7 @@ namespace Attrition
     {
         public static bool NeverRespawnSleepers = true;
         public static bool DisableWanderingHordes = true;
-        public static int MaxAliveZombies = 120;
+        public static int MaxAliveZombies = 180;
         public static bool Debug;
 
         // Finite world
@@ -53,11 +53,11 @@ namespace Attrition
         public static bool Spill = true, Siege = true;
         public static float SpillHeat = 8f, SiegeRadius = 400f;
         public static int SiegeBase = 1, SiegePerWeek = 1, SiegeMax = 8;
-        public static bool Hordes = true;
+        public static bool Streets = true;
+        public static float StreetsRadius = 110f, StreetsPerSecond = 4f, StreetsReserve = 0.15f;
+        public static int StreetsGroupMax = 6;
         public static bool Hearing = true;
         public static float HearingPerNoise = 1.5f, HearingMax = 150f, HearingRunAt = 30f;
-        public static float HordeMinDistrict = 80f, HordeRadius = 120f, HordeShare = 0.2f;
-        public static int HordeMin = 8, HordeMax = 30;
 
         // Quests
         public static bool QuestDrawFromPopulation = true;
@@ -67,7 +67,7 @@ namespace Attrition
         // Census
         public static bool Census = true, ClearedMarkers = true, PopulationMap = true;
         public static float ScoutRadius = 200f;
-        public static int DenseThreshold = 15, ModerateThreshold = 6;
+        public static int DenseThreshold = 30, ModerateThreshold = 12;
         public static int ReclaimXP = 1500;
         public static float ReclaimedLootBonus = 10f;
 
@@ -288,15 +288,14 @@ namespace Attrition
                     HearingMax = Float(he, "maxRange", HearingMax);
                     HearingRunAt = Float(he, "runAt", HearingRunAt);
                 }
-                XElement hd = root.Element("Hordes");
-                if (hd != null)
+                XElement st = root.Element("Streets");
+                if (st != null)
                 {
-                    Hordes = AttrBool(hd, "enabled", Hordes);
-                    HordeMinDistrict = Float(hd, "minDistrict", HordeMinDistrict);
-                    HordeRadius = Math.Max(80f, Float(hd, "radius", HordeRadius));
-                    HordeShare = Mathf.Clamp01(Float(hd, "share", HordeShare));
-                    HordeMin = Math.Max(1, (int)Float(hd, "min", HordeMin));
-                    HordeMax = Math.Max(HordeMin, (int)Float(hd, "max", HordeMax));
+                    Streets = AttrBool(st, "enabled", Streets);
+                    StreetsRadius = Mathf.Clamp(Float(st, "radius", StreetsRadius), 50f, 125f); // vanilla unloads biome zombies past 130 m
+                    StreetsPerSecond = Mathf.Clamp(Float(st, "perSecond", StreetsPerSecond), 0.5f, 20f);
+                    StreetsGroupMax = Math.Max(1, (int)Float(st, "groupMax", StreetsGroupMax));
+                    StreetsReserve = Mathf.Clamp(Float(st, "reserve", StreetsReserve), 0f, 0.8f);
                 }
                 XElement q = root.Element("Quests");
                 if (q != null)

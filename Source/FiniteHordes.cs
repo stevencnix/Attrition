@@ -36,14 +36,112 @@ namespace Attrition
             return false;
         }
 
-        public static void Postfix(World _world, bool __result, ChunkAreaBiomeSpawnData __state)
+        public static void Postfix(AIDirectorBloodMoonParty __instance, World _world, bool __result, ChunkAreaBiomeSpawnData __state)
         {
             if (__result && __state != null && Population.Take(_world, __state))
             {
                 Registry.BloodMoonDrawn++;
                 PlaytestLog.BloodMoonDrawnTonight++;
-                Census.Check(_world, __state);
+                var list = __instance.zombies;
+                if (list.Count > 0) BloodMoonDraws.Drawn(list[list.Count - 1].zombie, __state);
             }
+        }
+    }
+
+    /// <summary>
+    /// The game sends blood moon zombies away by killing them: when nobody in the party is left to
+    /// hunt (the player died), when one falls far behind, and when the night ends. Those were not put
+    /// down by anyone, so they go back to the area they were drawn from. Only a drawn zombie that
+    /// really dies leaves the population for good, and only then can its area count as clear.
+    /// </summary>
+    public static class BloodMoonDraws
+    {
+        private static readonly Dictionary<int, long> origin = new Dictionary<int, long>();    // entity id -> area chunk key
+        private static readonly Dictionary<long, int> outstanding = new Dictionary<long, int>(); // area chunk key -> drawn, still out
+        private static readonly HashSet<int> sentBack = new HashSet<int>();
+
+        public static void Drawn(EntityEnemy z, ChunkAreaBiomeSpawnData sd)
+        {
+            if (z == null || sd?.chunk == null) return;
+            long key = sd.chunk.Key;
+            origin[z.entityId] = key;
+            outstanding[key] = Outstanding(key) + 1;
+        }
+
+        /// <summary>Drawn zombies of this area that are still out on the blood moon.</summary>
+        public static int Outstanding(ChunkAreaBiomeSpawnData sd) => sd?.chunk == null ? 0 : Outstanding(sd.chunk.Key);
+
+        private static int Outstanding(long key) => outstanding.TryGetValue(key, out int n) ? n : 0;
+
+        private static bool Release(int id, out long key)
+        {
+            if (!origin.TryGetValue(id, out key)) return false;
+            origin.Remove(id);
+            int n = Outstanding(key) - 1;
+            if (n > 0) outstanding[key] = n; else outstanding.Remove(key);
+            return true;
+        }
+
+        private static ChunkAreaBiomeSpawnData AreaOf(World w, long key) =>
+            (w?.GetChunkSync(key) as Chunk)?.GetChunkBiomeSpawnData();
+
+        /// <summary>The game killed a drawn zombie to get rid of it: put it back where it came from.</summary>
+        public static void SentAway(World w, EntityAlive z)
+        {
+            if (z == null || !Release(z.entityId, out long key)) return;
+            sentBack.Add(z.entityId);
+            ChunkAreaBiomeSpawnData home = AreaOf(w, key);
+            bool back = home != null && Population.Give(w, home);
+            if (!back)
+            {
+                ChunkAreaBiomeSpawnData here = Population.AreaAt(w, z.position);
+                back = here != null && Population.Give(w, here);
+            }
+            if (back) Registry.BloodMoonDrawn = Mathf.Max(0, Registry.BloodMoonDrawn - 1);
+            if (Settings.Debug) Log.Out($"[Attrition] Blood moon zombie {z.entityId} sent away, {(back ? "returned to its area" : "no area to return to")}");
+        }
+
+        /// <summary>A zombie left the world. False if it was one the game sent away (not a kill).</summary>
+        public static bool Unloaded(World w, Entity e, EnumRemoveEntityReason reason)
+        {
+            if (sentBack.Remove(e.entityId)) return false;
+            if (reason == EnumRemoveEntityReason.Despawned && e is EntityAlive ea) { SentAway(w, ea); sentBack.Remove(e.entityId); return false; }
+            if (reason == EnumRemoveEntityReason.Killed && Release(e.entityId, out long key)) Census.Check(w, AreaOf(w, key));
+            else if (reason == EnumRemoveEntityReason.Unloaded) Release(e.entityId, out _);
+            return true;
+        }
+
+        public static void Reset() { origin.Clear(); outstanding.Clear(); sentBack.Clear(); }
+    }
+
+    /// <summary>A party zombie with no one left to hunt (or far behind) is killed by the game: send it home instead.</summary>
+    [HarmonyPatch(typeof(AIDirectorBloodMoonParty), nameof(AIDirectorBloodMoonParty.SeekTarget))]
+    public static class Patch_BloodMoonSeekTarget
+    {
+        public static void Prefix(AIDirectorBloodMoonParty.ManagedZombie mz, out bool __state) =>
+            __state = mz?.zombie != null && !mz.zombie.IsDead();
+
+        public static void Postfix(AIDirectorBloodMoonParty.ManagedZombie mz, bool __state)
+        {
+            if (__state && mz.zombie != null && mz.zombie.IsDead()) BloodMoonDraws.SentAway(mz.zombie.world, mz.zombie);
+        }
+    }
+
+    /// <summary>The night ended (or the party emptied): the game kills the party's zombies. Send them home.</summary>
+    [HarmonyPatch(typeof(AIDirectorBloodMoonParty), nameof(AIDirectorBloodMoonParty.KillPartyZombies))]
+    public static class Patch_BloodMoonKillParty
+    {
+        public static void Prefix(AIDirectorBloodMoonParty __instance, out List<EntityEnemy> __state)
+        {
+            __state = new List<EntityEnemy>();
+            foreach (var mz in __instance.zombies)
+                if (mz?.zombie != null && !mz.zombie.IsDead()) __state.Add(mz.zombie);
+        }
+
+        public static void Postfix(List<EntityEnemy> __state)
+        {
+            foreach (EntityEnemy z in __state)
+                if (z != null && z.IsDead()) BloodMoonDraws.SentAway(z.world, z);
         }
     }
 

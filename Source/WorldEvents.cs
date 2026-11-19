@@ -92,8 +92,9 @@ namespace Attrition
     [HarmonyPatch(typeof(SpawnManagerBiomes), nameof(SpawnManagerBiomes.OnEntityUnloaded))]
     public static class Hook_WorldKills
     {
-        public static void Postfix(Entity entity, EnumRemoveEntityReason _reason)
+        public static void Postfix(SpawnManagerBiomes __instance, Entity entity, EnumRemoveEntityReason _reason)
         {
+            if (!BloodMoonDraws.Unloaded(__instance.world, entity, _reason)) return; // sent away by the game, not killed
             if (_reason == EnumRemoveEntityReason.Killed && entity is EntityAlive ea && Zones.IsZombie(ea)) Registry.ZombiesKilled++;
         }
     }
