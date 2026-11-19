@@ -82,6 +82,12 @@ namespace Attrition
                 g = new Group { Area = key, Bounds = sd.area, Anchor = pos, Left = GroupSize(), Created = Time.time, NextDrift = Time.time + Random.Range(20f, 60f) };
                 forming[key] = g;
                 groups.Add(g);
+                if (Settings.Debug)
+                {
+                    EntityPlayer near = w.GetClosestPlayer(pos, -1f, false);
+                    float d = near != null ? (near.position - pos).magnitude : -1f;
+                    Log.Out($"[Attrition] Streets: group of {g.Left} at {pos.x:0},{pos.y:0},{pos.z:0} ({d:0} m from nearest player), area {sd.area.x},{sd.area.y}");
+                }
             }
 
             if (!Population.ReserveSpawnable(w, sd, out int idHash, out string group)) return false;
