@@ -9,7 +9,7 @@ namespace Attrition
     /// guns 35-108, explosions 120) carries noise x metresPerNoise metres, up to maxRange. Crouching muffles
     /// it as in vanilla (footsteps to about half). Awake zombies inside that range come to look: loud
     /// sounds bring them running, quiet ones at a walk, and the farther away they heard it, the rougher their
-    /// idea of where it came from. A horde that hears it comes as one. Sneaking through a city works;
+    /// idea of where it came from. Sneaking through a city works;
     /// a shotgun downtown calls the block. Vanilla's stealth meter and sleeper waking are unchanged.
     /// Server side only.
     /// </summary>
@@ -59,7 +59,6 @@ namespace Attrition
                 heard++;
             }
             near.Clear();
-            Hordes.Heard(position, radius);
             if (Settings.Debug && heard > 0 && loud) Log.Out($"[Attrition] {clipName} (noise {volume:0}) heard by {heard} zombies within {radius:0} m");
         }
 

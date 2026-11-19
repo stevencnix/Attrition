@@ -47,7 +47,7 @@ namespace Attrition
             if (w == null || sd == null || !Settings.Census) return;
             Zone zone = Population.ZoneOf(w, sd);
             if (!Reclaimable(zone)) return;
-            if (Population.Remaining(w, sd) > 0) return;
+            if (Population.Remaining(w, sd) + BloodMoonDraws.Outstanding(sd) > 0) return; // drawn zombies still out count as alive
 
             if (!Population.HasFlag(sd, Population.StreetsClearKey))
             {

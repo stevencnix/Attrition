@@ -175,6 +175,32 @@ namespace Attrition
             return false;
         }
 
+        /// <summary>True if one of the area's enemy lines may put another zombie on the streets now (vanilla CanSpawn, with the day/night share).</summary>
+        public static bool CanSpawnAny(World w, ChunkAreaBiomeSpawnData sd)
+        {
+            foreach (var kv in EnemyEntries(w, sd))
+                if (sd.CanSpawn(kv.Key)) return true;
+            return false;
+        }
+
+        /// <summary>As Reserve, but only from a line that may spawn now (respects the day/night and weather street share).</summary>
+        public static bool ReserveSpawnable(World w, ChunkAreaBiomeSpawnData sd, out int idHash, out string groupName)
+        {
+            idHash = 0; groupName = null;
+            BiomeSpawnEntityGroupList groups = GroupsFor(w, sd);
+            if (groups == null) return false;
+            foreach (var kv in EnemyEntries(w, sd))
+            {
+                if (!sd.CanSpawn(kv.Key)) continue;
+                idHash = kv.Key;
+                groupName = groups.Find(kv.Key)?.entityGroupName;
+                if (groupName == null) continue;
+                sd.IncCount(idHash);
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>Add one zombie to the area's first enemy line (it migrated in). False if the area has none.</summary>
         public static bool Give(World w, ChunkAreaBiomeSpawnData sd)
         {

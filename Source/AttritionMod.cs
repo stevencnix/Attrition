@@ -33,7 +33,7 @@ namespace Attrition
             Patch_NoiseMigration.Tick(w, UnityEngine.Time.deltaTime);
             float dt = UnityEngine.Time.deltaTime;
             Siege.Tick(w);
-            Hordes.Tick(w, dt);
+            Streets.Tick(w, dt);
             Regrowth.Tick(w, dt);
             int day = GameUtils.WorldTimeToDays(w.worldTime);
             if (day != lastSaveDay) { if (lastSaveDay >= 0 && Registry.Loaded) Registry.Save(); lastSaveDay = day; }
@@ -50,7 +50,8 @@ namespace Attrition
             Spill.Clear();
             Jars.Clear();
             Siege.Reset();
-            Hordes.Reset();
+            Streets.Reset();
+            BloodMoonDraws.Reset();
             Patch_Hearing.Clear();
             Arrivals.Reset();
             AreaCache.Clear();

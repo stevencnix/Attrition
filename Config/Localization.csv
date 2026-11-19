@@ -70,7 +70,6 @@ attritionScoutNotes,items,Item,,,Scout's Notes
 attritionScoutNotesDesc,items,Item,,,"Someone's notes on the districts around here: what's left in the streets, and where. Read them to mark the places on your map."
 attritionSeriesComplete,ui,Text,,,Series complete!
 attritionSiege,ui,Text,,,Something is drawn to your camp. More of them are out there tonight.
-attritionHordeHolds,ui,Text,,,A horde holds these streets.
 attritionStreetsClear,ui,Text,,,{0}: the streets are clear. The buildings are not.
 attritionUiCounty,ui,Text,,,County reclaimed: {0:0}% ({1}/{2})
 attritionUiMastered,ui,Text,,,Mastered
