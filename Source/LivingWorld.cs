@@ -39,18 +39,34 @@ namespace Attrition
         {
             EntityPlayer player = w.GetClosestPlayer(noisePos, 80f, false);
             if (player == null) return;
+            // Street tiles (rwg_tile_*) have their "rooms" out in the open: waking one spawns zombies in plain sight.
+            if (pi.prefab?.PrefabName != null && pi.prefab.PrefabName.StartsWith("rwg_tile_")) return;
             SleeperVolume best = null;
             float bestD = float.MaxValue;
             foreach (SleeperVolume v in pi.sleeperVolumes)
             {
                 if (v.wasCleared || v.isSpawned || v.isSpawning || pending.ContainsKey(v)) continue;
-                float d = (v.BoxMin.ToVector3() - noisePos).sqrMagnitude;
+                Vector3 c = (v.BoxMin.ToVector3() + v.BoxMax.ToVector3()) * 0.5f;
+                if (NearOrSeen(w, c)) continue; // sleepers appear in place: never next to a player or in view
+                float d = (c - noisePos).sqrMagnitude;
                 if (d < bestD) { bestD = d; best = v; }
             }
             if (best == null) return;
             pending[best] = noisePos;
             best.playerTouchedToUpdate = player; // the volume populates on its next tick
             if (Settings.Debug) Log.Out($"[Attrition] Noise wakes {pi.prefab.PrefabName} room {best.BoxMin}");
+        }
+
+        /// <summary>A room within 20 m of a player, or within 40 m and in their view.</summary>
+        private static bool NearOrSeen(World w, Vector3 c)
+        {
+            foreach (EntityPlayer p in w.GetPlayers())
+            {
+                if (p == null || p.IsDead()) continue;
+                float d2 = (p.position - c).sqrMagnitude;
+                if (d2 < 400f || d2 < 1600f && p.IsInViewCone(c)) return true;
+            }
+            return false;
         }
 
         public static bool TryGetTarget(SleeperVolume v, out Vector3 target) => pending.TryGetValue(v, out target);
