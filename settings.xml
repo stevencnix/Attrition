@@ -108,6 +108,12 @@
 	     takes the items from the crates). The merged storage view below stays single player and host only. -->
 	<CraftFromStorage value="true" clients="true" />
 
+	<!-- Pick up your storage crates: crates you placed inside your own land claim get "Take" (hold the
+	     interact key). Its items move into free space in the claim's other crates, then the empty crate
+	     goes to your inventory; if they won't all fit, nothing moves. seconds: how long the take takes.
+	     Multiplayer clients can take a crate only once it's empty. -->
+	<CratePickup enabled="true" seconds="2" />
+
 	<!-- Infection: herbal antibiotics (campfire + cooking pot: blueberries, mushrooms, chrysanthemum,
 	     potassium nitrate, boiled water) are known from the start, so a cure is always within reach.
 	     Infection clears on death as in vanilla. The game's Infection Rate sandbox option sets its speed. -->

@@ -80,3 +80,6 @@ attritionZoneMilitary,ui,Text,,,Military site
 attritionZoneResidential,ui,Text,,,Residential
 attritionZoneRural,ui,Text,,,Rural
 attritionZoneWilderness,ui,Text,,,Wilderness
+attritionCrateMoved,ui,Text,,,Crate taken. Its {0} stacks went into your other crates.
+attritionCrateNoRoom,ui,Text,,,"Your other crates don't have room for this one's contents ({0} stacks won't fit)."
+attritionCrateEmptyFirst,ui,Text,,,Empty the crate before taking it.
