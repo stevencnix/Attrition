@@ -112,7 +112,7 @@ Sneaking through a city works; a shotgun downtown calls the block. Tune it all w
   | Military | tier 2–3, quality 6 |
 
   The POI's difficulty skulls set where in the range a building falls, and harder biomes add more (wasteland most). A downtown crate rolls the same on day 2 or day 90; getting there alive is the cost. Quest rewards and traders still scale with your level.
-* **Locked doors can be picked.** A door a building was placed with locked (one you'd otherwise have to break) gets **Pick lock** when you hold the interact key, like a safe: it takes a lockpick, picks can break along the way (progress is kept), and Lock Picking makes it faster and cheaper. Player doors and trader doors are never pickable.
+* **Locked doors can be picked.** A door a building was placed with locked (one you'd otherwise have to break) gets **Pick lock** when you hold the interact key, like a safe: it takes a lockpick, picks can break along the way (progress is kept), and Lock Picking makes it faster and cheaper. Doors other players placed can be picked only inside your own land claim, and trader doors never.
 * **×2 XP per zombie kill** offsets the smaller population, and zombies drop their themed loot bags (soldier, nurse, lab, utility…) more often.
 * Traders, quests and crafting stay renewable.
 

@@ -11,7 +11,7 @@ namespace Attrition
     /// "Pick lock" option (hold the interact key) that works like picking a safe: it takes a lockpick
     /// from your inventory, runs a timer, may break picks along the way (progress is kept), and the
     /// Lock Picking perk and lockpick mods speed it up and save picks. When it finishes the door is
-    /// unlocked for everyone. Doors placed by players and trader doors are never offered.
+    /// unlocked for everyone. Player doors are offered only inside your own land claim; trader doors never.
     ///
     /// Done in code: no block definition changes. The unlock goes through the door's own lock state,
     /// which multiplayer clients send to the server the same way the owner's "unlock" does.
@@ -24,18 +24,44 @@ namespace Attrition
         // Progress (0..1) on doors you started on, this session only, like vanilla safes.
         private static readonly Dictionary<Vector3i, float> progress = new Dictionary<Vector3i, float>();
 
-        /// <summary>True if this player may pick this door: a locked door that no player placed or owns.</summary>
+        /// <summary>
+        /// True if this player may pick this door: a closed, locked door they aren't allowed through
+        /// that no player owns, or one inside their own land claim (whoever placed it).
+        /// </summary>
         public static bool Offered(WorldBase w, Vector3i pos, EntityAlive who, TileEntityComposite tec, out TEFeatureLockable lk)
+            => Why(w, pos, who, tec, out lk) == null;
+
+        /// <summary>Null if the door can be picked, else why not (for the log).</summary>
+        public static string Why(WorldBase w, Vector3i pos, EntityAlive who, TileEntityComposite tec, out TEFeatureLockable lk)
         {
             lk = null;
-            if (!Settings.DoorLockpick || !(who is EntityPlayerLocal) || tec == null || tec.PlayerPlaced || tec.Owner != null) return false;
-            if (w == null || w.IsEditor()) return false;
+            if (!Settings.DoorLockpick) return "turned off";
+            if (!(who is EntityPlayerLocal) || tec == null || w == null) return "no player or tile entity";
+            if (w.IsEditor()) return "editor";
             TEFeatureDoor door = tec.GetFeature<TEFeatureDoor>();
-            if (door == null || door.IsOpen() || tec.GetFeature<TEFeatureLockPickable>() != null) return false;
+            if (door == null) return "not a door";
+            if (door.IsOpen()) return "open";
+            if (tec.GetFeature<TEFeatureLockPickable>() != null) return "has the game's own pick";
             lk = tec.GetFeature<TEFeatureLockable>();
-            if (lk == null || !lk.IsLocked() || lk.IsUserAllowed(PlatformManager.InternalLocalUserIdentifier)) return false;
-            if (w is World world && world.GetTraderAreaAt(pos) != null) return false; // trader gates close at night
-            return true;
+            if (lk == null) return "has no lock";
+            if (!lk.IsLocked()) return "not locked";
+            if (lk.IsUserAllowed(PlatformManager.InternalLocalUserIdentifier)) return "you may already open it";
+            if (w is World world && world.GetTraderAreaAt(pos) != null) return "trader door";
+            if (tec.Owner != null && !w.IsMyLandProtectedBlock(pos, GameManager.Instance.GetPersistentLocalPlayer()))
+                return $"owned by {tec.Owner} and outside your land claim";
+            return null;
+        }
+
+        private static readonly HashSet<Vector3i> logged = new HashSet<Vector3i>();
+
+        /// <summary>Log once per door why a locked door you can't open has no "Pick lock".</summary>
+        public static void LogRefusal(WorldBase w, Vector3i pos, EntityAlive who, TileEntityComposite tec)
+        {
+            TEFeatureLockable l0 = tec?.GetFeature<TEFeatureLockable>();
+            if (tec?.GetFeature<TEFeatureDoor>() == null || l0 == null || !l0.IsLocked()) return; // only locked doors
+            string why = Why(w, pos, who, tec, out _);
+            if (why == null || !logged.Add(pos)) return;
+            Log.Out($"[Attrition] Door lockpick: {tec.TeData.Block.GetBlockName()} at {pos} not pickable: {why}");
         }
 
         public static void Begin(Vector3i pos, EntityPlayerLocal p)
@@ -117,7 +143,7 @@ namespace Attrition
             Vector3i pos = _blockPos;
             BlockValue bv = _blockValue;
             if (!__instance.TryGetParentBlockAndTileEntity(ref pos, ref bv, out TileEntityComposite tec)) return;
-            if (!DoorLockpick.Offered(_world, pos, _entityFocusing, tec, out _)) return;
+            if (!DoorLockpick.Offered(_world, pos, _entityFocusing, tec, out _)) { DoorLockpick.LogRefusal(_world, pos, _entityFocusing, tec); return; }
             var cmds = new BlockActivationCommand[__result.Length + 1]; // a copy: the block caches its own array
             __result.CopyTo(cmds, 0);
             cmds[__result.Length] = new BlockActivationCommand(DoorLockpick.Command, "unlock", true);
