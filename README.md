@@ -21,12 +21,12 @@ Cities are death traps full of treasure; the countryside is quiet and poor.</p>
 <table>
 <tr>
 <td align="center" width="33%"><img src="assets/icons/population.svg" width="72"><br><b>No respawns</b><br><sub>Every area has a fixed population. Kill a zombie and it stays dead.</sub></td>
-<td align="center" width="33%"><img src="assets/icons/city.svg" width="72"><br><b>Population by place</b><br><sub>Packed cities, soldiers on military bases, stragglers in the woods.</sub></td>
-<td align="center" width="33%"><img src="assets/icons/bloodmoon.svg" width="72"><br><b>Finite hordes</b><br><sub>Blood moons, screamers and noise draw from who's left nearby.</sub></td>
+<td align="center" width="33%"><img src="assets/icons/city.svg" width="72"><br><b>Population by place</b><br><sub>Streets full of the dead when you arrive, soldiers on bases, stragglers in the woods.</sub></td>
+<td align="center" width="33%"><img src="assets/icons/bloodmoon.svg" width="72"><br><b>Finite hordes</b><br><sub>Zombies hear you. Blood moons, screamers and noise draw from who's left nearby.</sub></td>
 </tr>
 <tr>
 <td align="center"><img src="assets/icons/crate.svg" width="72"><br><b>Every crate final</b><br><sub>Loot never respawns. The best loot is where the danger is.</sub></td>
-<td align="center"><img src="assets/icons/practice.svg" width="72"><br><b>Learn by doing</b><br><sub>No skill points. Perks, attributes and books grow from practice.</sub></td>
+<td align="center"><img src="assets/icons/practice.svg" width="72"><br><b>Learn by doing</b><br><sub>No skill points. Perks, attributes and books grow from practice, shown as you go.</sub></td>
 <td align="center"><img src="assets/icons/blueprint.svg" width="72"><br><b>Magazines are blueprints</b><br><sub>Read to learn a recipe. Craft and fight to master it.</sub></td>
 </tr>
 <tr>
