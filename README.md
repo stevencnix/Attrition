@@ -63,15 +63,35 @@ Nothing in Attrition creates zombies out of thin air.
 
 * **Blood moons** are drawn from the remaining population within 250 m. Build next to a city and you face an enormous horde. Clear your region and the nights go quiet. The zombies the game sends away (at dawn, when you die, or when one falls far behind) go back to the area they came from instead of counting as kills.
 * **Screamers** call zombies that already live nearby, never fresh spawns.
-* **Zombies hear.** A sound carries its noise value × 1.5 m, up to 150 m: footsteps 5–22 m (about half when crouched), tools and doors 15–45 m, a felled tree 45 m, guns 50–150 m. Awake zombies in range come to look, and loud sounds bring them running. Sneaking through a city works; a shotgun downtown calls the block.
-* **Noise migrates zombies.** Gunfire, explosions and smells pull unspawned zombies from neighbouring areas into the noisy one. Cleared suburbs next to downtown slowly fill back up.
+* **Noise draws them in.** Zombies hear you, and loud fights pull in zombies from the streets and buildings around you (see [Noise](#noise) below).
 * **Wandering hordes are off.** Blood moons themselves are unchanged otherwise (it's still a game option).
 * **Trader quests don't create zombies either.** A quest building is repopulated from the population nearby (at least one per room, so "clear" quests still mean something). Quests prefer buildings you haven't cleared.
 * **POI spawners** (dog packs, farms, soldier camps, caves) never start a second wave.
 
+### Noise
+
+Every sound you make carries, and the zombies that hear it come to look. Nothing new is created: noise only moves the zombies that are already there.
+
+| Sound | Carries | Response |
+|---|---|---|
+| Footsteps | 5–22 m (about half when crouched) | walk over to look |
+| Axe or pick swing | about 16 m | walk over to look |
+| Opening crates, doors, tools | 15–45 m | walk over; the loudest (45 m) bring them running |
+| A tree falling | about 45 m | come running |
+| Chainsaw | about 90 m | come running |
+| Guns | 50–150 m (pipe SMG about 90 m) | come running |
+| Explosions | 150 m | come running |
+
+* **Range** is the sound's noise value × 1.5 m, up to 150 m. Walls don't block it, and crouching muffles most sounds.
+* **Who hears:** awake zombies with nothing to chase. The farther away they heard it, the rougher their guess of where it came from. A footstep won't pull one away from a gunshot it's already following. Sleepers in buildings are left to the game's own stealth.
+* **Groups move together.** When one zombie of a street group comes for you, the rest of that group follows.
+* **Buildings spill.** Heat from loud noise within 30 m of a building adds up: a gunshot is about 0.5–1, a felled tree about 0.6, an explosion about 5. At 8, one of its unopened rooms wakes and its sleepers come out toward the noise. The room chosen is always at least 20 m from every player and out of sight, never an open-air street tile, and each building wakes at most once a minute.
+* **Neighbourhoods drain toward the noise.** Noise and smells build heat in each 80 m area, on the same scale as above. Every 25 heat pulls one unspawned zombie in from areas within 160 m, up to three every 30 seconds. Cleared suburbs next to downtown slowly fill back up.
+
+Sneaking through a city works; a shotgun downtown calls the block. Tune it all with `<Hearing>`, `<LivingWorld spill=…>` and `<FiniteWorld migration=…>` in `settings.xml`.
+
 ### A living world
 
-* **Buildings spill.** Sustained gunfire or explosions next to a building wake one of its unopened rooms, and its occupants come out toward the noise. They're the building's own zombies, now in the street. The room is always one at least 20 m from you and out of sight, so nobody appears at your elbow.
 * **The slow siege.** Every day a few zombies drift from the region toward your bedroll: one a day at first, one more each week, up to eight. It stops when the region runs dry, so clearing your surroundings is real defence. **Fortifications** around your bedroll cut it by up to 75%.
 * **The last ones standing are the worst.** As an area empties, its remaining zombies more often come back feral, then radiated.
 * **Day and night, and weather.** By day most of a town's zombies keep to the buildings; at night they fill the streets. Heavy rain or snow drives them back indoors. It's the same finite population, it just moves.
