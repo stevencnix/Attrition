@@ -37,6 +37,8 @@ namespace Attrition
         public static int AmbienceMin = 15;
 
         public static bool CraftFromStorage = true, MergedClaimStorage = false, StorageLog = true;
+        public static bool CratePickup = true;
+        public static float CratePickupSeconds = 2f;
         public static float StackMultiplier = 4f;
         public static bool HerbalAntibioticsKnown = true;
         public static string DeathMode = "practice"; // practice | newPerson | oneLife
@@ -244,6 +246,12 @@ namespace Attrition
                 {
                     GrowRooms.Clear();
                     foreach (string r in rooms.Split(',')) if (r.Trim().Length > 0) GrowRooms.Add(r.Trim());
+                }
+                XElement cp = root.Element("CratePickup");
+                if (cp != null)
+                {
+                    CratePickup = AttrBool(cp, "enabled", CratePickup);
+                    CratePickupSeconds = Mathf.Clamp(Float(cp, "seconds", CratePickupSeconds), 0.5f, 30f);
                 }
                 XElement cfsEl = root.Element("CraftFromStorage");
                 if (cfsEl != null) CraftFromStorageClients = AttrBool(cfsEl, "clients", CraftFromStorageClients);
