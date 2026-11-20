@@ -39,6 +39,8 @@ namespace Attrition
         public static bool CraftFromStorage = true, MergedClaimStorage = false, StorageLog = true;
         public static bool CratePickup = true;
         public static float CratePickupSeconds = 2f;
+        public static bool DoorLockpick = true;
+        public static float DoorLockpickSeconds = 10f, DoorLockpickBreakChance = 0.5f;
         public static float StackMultiplier = 4f;
         public static bool HerbalAntibioticsKnown = true;
         public static string DeathMode = "practice"; // practice | newPerson | oneLife
@@ -252,6 +254,13 @@ namespace Attrition
                 {
                     CratePickup = AttrBool(cp, "enabled", CratePickup);
                     CratePickupSeconds = Mathf.Clamp(Float(cp, "seconds", CratePickupSeconds), 0.5f, 30f);
+                }
+                XElement dl = root.Element("DoorLockpick");
+                if (dl != null)
+                {
+                    DoorLockpick = AttrBool(dl, "enabled", DoorLockpick);
+                    DoorLockpickSeconds = Mathf.Clamp(Float(dl, "seconds", DoorLockpickSeconds), 1f, 120f);
+                    DoorLockpickBreakChance = Mathf.Clamp(Float(dl, "breakChance", DoorLockpickBreakChance), 0f, 0.95f);
                 }
                 XElement cfsEl = root.Element("CraftFromStorage");
                 if (cfsEl != null) CraftFromStorageClients = AttrBool(cfsEl, "clients", CraftFromStorageClients);

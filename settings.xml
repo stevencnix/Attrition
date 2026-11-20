@@ -114,6 +114,13 @@
 	     Multiplayer clients can take a crate only once it's empty. -->
 	<CratePickup enabled="true" seconds="2" />
 
+	<!-- Pick the lock of locked POI doors: doors a building was placed with locked get "Pick lock"
+	     (hold the interact key), like picking a safe. Needs a lockpick; each pick breaks with breakChance
+	     somewhere along the way, and the progress so far is kept. seconds: time with no perk. The Lock
+	     Picking perk and lockpick mods make it faster and save picks. Player doors and trader doors are
+	     never offered. -->
+	<DoorLockpick enabled="true" seconds="10" breakChance="0.5" />
+
 	<!-- Infection: herbal antibiotics (campfire + cooking pot: blueberries, mushrooms, chrysanthemum,
 	     potassium nitrate, boiled water) are known from the start, so a cure is always within reach.
 	     Infection clears on death as in vanilla. The game's Infection Rate sandbox option sets its speed. -->
