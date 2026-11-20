@@ -25,7 +25,7 @@ namespace Attrition
         private static readonly Dictionary<Vector3i, float> progress = new Dictionary<Vector3i, float>();
 
         /// <summary>
-        /// True if this player may pick this door: a closed, locked door they aren't allowed through
+        /// True if this player may pick this door: a locked door (open or shut; a POI can leave one stuck open) they aren't allowed through
         /// that no player owns, or one inside their own land claim (whoever placed it).
         /// </summary>
         public static bool Offered(WorldBase w, Vector3i pos, EntityAlive who, TileEntityComposite tec, out TEFeatureLockable lk)
@@ -40,7 +40,6 @@ namespace Attrition
             if (w.IsEditor()) return "editor";
             TEFeatureDoor door = tec.GetFeature<TEFeatureDoor>();
             if (door == null) return "not a door";
-            if (door.IsOpen()) return "open";
             if (tec.GetFeature<TEFeatureLockPickable>() != null) return "has the game's own pick";
             lk = tec.GetFeature<TEFeatureLockable>();
             if (lk == null) return "has no lock";
