@@ -117,8 +117,8 @@
 	<!-- Pick the lock of locked POI doors: doors a building was placed with locked get "Pick lock"
 	     (hold the interact key), like picking a safe. Needs a lockpick; each pick breaks with breakChance
 	     somewhere along the way, and the progress so far is kept. seconds: time with no perk. The Lock
-	     Picking perk and lockpick mods make it faster and save picks. Player doors and trader doors are
-	     never offered. -->
+	     Picking perk and lockpick mods make it faster and save picks. Doors a player placed are offered only
+	     inside your own land claim; trader doors never. A locked door without the option logs why. -->
 	<DoorLockpick enabled="true" seconds="10" breakChance="0.5" />
 
 	<!-- Infection: herbal antibiotics (campfire + cooking pot: blueberries, mushrooms, chrysanthemum,
