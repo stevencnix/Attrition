@@ -168,3 +168,47 @@ namespace Attrition
         }
     }
 }
+
+namespace Attrition
+{
+    /// <summary>
+    /// Console: atdoor. Reports the block you're looking at as the door code sees it: block and class,
+    /// tile entity and features, open/locked/owner, every interaction command and whether it's
+    /// enabled, and whether "Pick lock" is offered (or why not). Also written to the game log.
+    /// </summary>
+    public class ConsoleCmdAtDoor : ConsoleCmdAbstract
+    {
+        public override bool IsExecuteOnClient => true;
+        public override string[] getCommands() => new[] { "atdoor" };
+        public override string getDescription() => "Attrition: report the door (or block) you're looking at, and why it can or can't be lockpicked";
+
+        public override void Execute(List<string> _params, CommandSenderInfo _senderInfo)
+        {
+            var c = SingletonMonoBehaviour<SdtdConsole>.Instance;
+            void Say(string s) { c.Output(s); Log.Out("[Attrition] atdoor: " + s); }
+            World w = GameManager.Instance.World;
+            EntityPlayerLocal p = w?.GetPrimaryPlayer();
+            if (p == null) { Say("No local player."); return; }
+            WorldRayHitInfo hi = p.HitInfo;
+            if (hi == null || !hi.bHitValid) { Say("You aren't looking at anything. Close the console with the crosshair on the door, then reopen it and run atdoor."); return; }
+            Vector3i pos = hi.hit.blockPos;
+            BlockValue bv = w.GetBlock(pos);
+            Block b = bv.Block;
+            Say($"hit {hi.tag} at {pos}, distance {Mathf.Sqrt(hi.hit.distanceSq):0.0} m (activation reach {Mathf.Sqrt(b.GetActivationDistanceSq()):0.0} m)");
+            Say($"block {b.GetBlockName()} class {b.GetType().Name}{(bv.ischild ? " (child part)" : "")}");
+            if (bv.ischild && b.multiBlockPos != null) { pos = b.multiBlockPos.GetParentPos(pos, bv); bv = w.GetBlock(pos); Say($"parent {bv.Block.GetBlockName()} at {pos}"); }
+            Say($"has commands: {b.HasBlockActivationCommands(w, bv, pos, p)}, activation text: {b.GetActivationText(w, bv, pos, p) ?? "(none)"}");
+            foreach (BlockActivationCommand cmd in b.GetBlockActivationCommands(w, bv, pos, p))
+                Say($"  command {cmd.text} enabled={cmd.enabled}");
+            TileEntity te = w.GetTileEntity(pos);
+            if (!(te is TileEntityComposite tec)) { Say($"tile entity: {te?.GetType().Name ?? "none"}"); return; }
+            var names = new List<string>();
+            foreach (ITileEntityFeature f in tec.modulesInternalOrder) names.Add(f.GetType().Name);
+            Say($"features: {string.Join(", ", names)}; owner: {tec.Owner?.ToString() ?? "none"}; you: {PlatformManager.InternalLocalUserIdentifier}");
+            TEFeatureDoor door = tec.GetFeature<TEFeatureDoor>();
+            TEFeatureLockable lk = tec.GetFeature<TEFeatureLockable>();
+            Say($"door open: {door?.IsOpen().ToString() ?? "-"}; locked: {lk?.IsLocked().ToString() ?? "-"}; you may open: {lk?.IsUserAllowed(PlatformManager.InternalLocalUserIdentifier).ToString() ?? "-"}; in your claim: {w.IsMyLandProtectedBlock(pos, GameManager.Instance.GetPersistentLocalPlayer())}");
+            Say("pick lock: " + (DoorLockpick.Why(w, pos, p, tec, out _) ?? "offered"));
+        }
+    }
+}
