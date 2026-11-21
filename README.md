@@ -255,6 +255,8 @@ Attrition rewrites how zombies spawn, how loot respawns, and how progression wor
 
 The download already contains a built `Attrition.dll`. Rebuild it yourself if a game update breaks it, or after changing the code. The zip includes everything you need: the source and a build script for each system.
 
+The git repository doesn't include `Attrition.dll`: if you clone it instead of downloading a release, build it once with the steps below before you play.
+
 1. **Install the .NET SDK** (version 6 or newer, once).
    * Windows: `winget install Microsoft.DotNet.SDK.8`, or download it from [dotnet.microsoft.com](https://dotnet.microsoft.com/download).
    * Linux: `sudo dnf install dotnet-sdk-8.0` (Fedora), `sudo apt install dotnet-sdk-8.0` (Ubuntu/Debian), `sudo pacman -S dotnet-sdk` (Arch).
