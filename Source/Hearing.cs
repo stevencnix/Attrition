@@ -10,7 +10,8 @@ namespace Attrition
     /// it as in vanilla (footsteps to about half). Awake zombies inside that range come to look: loud
     /// sounds bring them running, quiet ones at a walk, and the farther away they heard it, the rougher their
     /// idea of where it came from. Sneaking through a city works;
-    /// a shotgun downtown calls the block. Vanilla's stealth meter and sleeper waking are unchanged.
+    /// a shotgun downtown calls the block. Loud sounds (runAt and up) also wake sleepers already in
+    /// the world within wakeSleepers x range. Vanilla's stealth meter is unchanged.
     /// Server side only.
     /// </summary>
     [HarmonyPatch(typeof(AIDirector), nameof(AIDirector.NotifyNoise))]
@@ -47,11 +48,19 @@ namespace Attrition
             w.GetEntitiesInBounds(typeof(EntityEnemy), new Bounds(position, Vector3.one * (radius * 2f)), near);
             int heard = 0;
             float r2 = radius * radius;
+            float wake = loud ? radius * Settings.HearingWakeSleepers : 0f, wake2 = wake * wake;
+            int woke = 0;
             foreach (Entity e in near)
             {
-                if (!(e is EntityEnemy z) || z.IsDead() || z.IsSleeping || z.GetAttackTarget() != null) continue;
+                if (!(e is EntityEnemy z) || z.IsDead() || z.GetAttackTarget() != null) continue;
                 float d2 = (z.position - position).sqrMagnitude;
                 if (d2 > r2) continue;
+                if (z.IsSleeping)
+                {
+                    if (d2 > wake2) continue;
+                    z.ConditionalTriggerSleeperWakeUp(); // Zomboid: a gunshot wakes the block
+                    woke++;
+                }
                 if (!loud && z.HasInvestigatePosition) continue; // a footstep doesn't distract from a gunshot
                 float err = Mathf.Sqrt(d2) * 0.15f;
                 Vector3 guess = position + new Vector3(Random.Range(-err, err), 0f, Random.Range(-err, err));
@@ -59,7 +68,7 @@ namespace Attrition
                 heard++;
             }
             near.Clear();
-            if (Settings.Debug && heard > 0 && loud) Log.Out($"[Attrition] {clipName} (noise {volume:0}) heard by {heard} zombies within {radius:0} m");
+            if (Settings.Debug && loud) Log.Out($"[Attrition] {clipName} (noise {volume:0}) heard by {heard} zombies within {radius:0} m ({woke} woken within {wake:0} m)");
         }
 
         public static void Clear() => last.Clear();

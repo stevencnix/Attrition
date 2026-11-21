@@ -52,7 +52,7 @@
 	     an explosion 5) wakes one of its unopened rooms; its sleepers come out toward the noise.
 	     siege: each in-game day, siegeBase + siegePerWeek x weeks zombies (max siegeMax) drift from
 	     within siegeRadius into the area around each player's bedroll. Only existing zombies move. -->
-	<LivingWorld spill="true" spillHeat="8"
+	<LivingWorld spill="true" spillHeat="4"
 	             siege="true" siegeRadius="400" siegeBase="1" siegePerWeek="1" siegeMax="8" />
 
 	<!-- ===== HEARING =====
@@ -60,8 +60,10 @@
 	       footsteps 3-15 -> 5-22 m (about half crouched), tools and doors 10-30 -> 15-45 m,
 	       guns 35-108 -> 50-150 m, explosions 120 -> 150 m.
 	     Awake zombies in range come to look; at runAt noise or more they come running. The farther away they
-	     heard it, the rougher their guess of where. Walls don't block it. -->
-	<Hearing enabled="true" metresPerNoise="1.5" maxRange="150" runAt="30" />
+	     heard it, the rougher their guess of where. Walls don't block it.
+	     wakeSleepers: loud sounds (runAt and up) also wake sleeping zombies already in the world within
+	     this share of their range (a gunshot: 25-75 m). 0 = only the game's own stealth wakes them. -->
+	<Hearing enabled="true" metresPerNoise="1.5" maxRange="150" runAt="30" wakeSleepers="0.5" />
 
 	<!-- ===== PACKED STREETS =====
 	     Towns are full when you get there, not filled in around you. Every downtown, commercial,
