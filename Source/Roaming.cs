@@ -36,7 +36,8 @@ namespace Attrition
         private static readonly List<EntityEnemy> movers = new List<EntityEnemy>(), idle = new List<EntityEnemy>();
         private static readonly List<Entity> buf = new List<Entity>();
         private static readonly List<int> stale = new List<int>();
-        private static float timer;
+        private static float timer, reportTimer;
+        private static int joined, followed, rebooked, searches;
 
         public static void Tick(World w, float dt)
         {
@@ -57,8 +58,15 @@ namespace Attrition
                 if (z.GetAttackTarget() != null || (z.HasInvestigatePosition && (z.InvestigatePosition - z.position).sqrMagnitude > 16f)) movers.Add(z);
                 else if (!z.HasInvestigatePosition) idle.Add(z);
             }
+            int awake = scan.Count, moving = movers.Count;
             if (Settings.Herding && !bloodMoon) Herd();
             Forget();
+            reportTimer += ScanEvery;
+            if (Settings.Debug && reportTimer >= 30f)
+            {
+                Log.Out($"[Attrition] Herds: {awake} awake zombies near players, {moving} moving; last 30 s: {followed} fell in behind another ({joined} joined its group), {searches} started searching, {rebooked} moved to another area's count");
+                reportTimer = 0f; joined = followed = rebooked = searches = 0;
+            }
         }
 
         private static void Scan(World w)
@@ -95,6 +103,7 @@ namespace Attrition
                 chasing.Remove(id);
                 if (z.GetAttackTarget() != null) return false;
                 z.SetInvestigatePosition(last + Jitter(2f), 400, true);
+                searches++;
                 searching[id] = new SearchState { Spot = last, Until = now + Settings.SearchTime, Next = now + 4f, Left = Random.Range(2, 5) };
                 return true;
             }
@@ -139,7 +148,8 @@ namespace Attrition
                 }
                 else goal = lead.InvestigatePosition;
                 f.SetInvestigatePosition(goal + Jitter(3f), 600, alert);
-                Streets.Join(f.entityId, lead.entityId, HerdJoinMax);
+                followed++;
+                if (Streets.Join(f.entityId, lead.entityId, HerdJoinMax)) joined++;
             }
         }
 
@@ -158,6 +168,7 @@ namespace Attrition
             if (old == null || !Population.Arrive(w, here, out int idHash)) return;
             old.DecCount(z.GetSpawnerSourceBiomeIdHash(), true); // it left: one fewer there for good
             z.SetSpawnerSource(EnumSpawnerSource.Biome, here.chunk.Key, idHash);
+            rebooked++;
         }
 
         private static void Forget()
@@ -272,6 +283,7 @@ namespace Attrition
         {
             if (!Settings.Streets || !Settings.Remember || _reason != EnumRemoveEntityReason.Despawned) return;
             if (entity.GetSpawnerSource() != EnumSpawnerSource.Biome || !(entity is EntityEnemy z) || z.IsDead() || !Zones.IsZombie(z)) return;
+            if (z.ticksExisted < 20 * 60) return; // gone within a minute of arriving: it never really stood anywhere
             World w = __instance.world;
             ChunkAreaBiomeSpawnData sd = (w?.GetChunkSync(entity.GetSpawnerSourceChunkKey()) as Chunk)?.GetChunkBiomeSpawnData();
             if (sd == null || !sd.area.Contains(new Vector2(z.position.x, z.position.z)) || !Streets.IsStreet(w, sd)) return;

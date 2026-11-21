@@ -55,7 +55,7 @@ namespace Attrition
 
         // Living world
         public static bool Spill = true, Siege = true;
-        public static float SpillHeat = 8f, SiegeRadius = 400f;
+        public static float SpillHeat = 4f, SiegeRadius = 400f;
         public static int SiegeBase = 1, SiegePerWeek = 1, SiegeMax = 8;
         public static bool Streets = true;
         public static float StreetsRadius = 110f, StreetsPerSecond = 4f, StreetsReserve = 0.15f;
@@ -64,7 +64,7 @@ namespace Attrition
         public static float HerdRange = 14f, HerdChance = 0.5f, RoamStep = 30f, SearchTime = 60f;
         public static int RememberMax = 40;
         public static bool Hearing = true;
-        public static float HearingPerNoise = 1.5f, HearingMax = 150f, HearingRunAt = 30f;
+        public static float HearingPerNoise = 1.5f, HearingMax = 150f, HearingRunAt = 30f, HearingWakeSleepers = 0.5f;
 
         // Quests
         public static bool QuestDrawFromPopulation = true;
@@ -307,6 +307,7 @@ namespace Attrition
                     HearingPerNoise = Float(he, "metresPerNoise", HearingPerNoise);
                     HearingMax = Float(he, "maxRange", HearingMax);
                     HearingRunAt = Float(he, "runAt", HearingRunAt);
+                    HearingWakeSleepers = Mathf.Clamp01(Float(he, "wakeSleepers", HearingWakeSleepers));
                 }
                 XElement st = root.Element("Streets");
                 if (st != null)

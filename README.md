@@ -83,13 +83,14 @@ Every sound you make carries, and the zombies that hear it come to look. Nothing
 | Explosions | 150 m | come running |
 
 * **Range** is the sound's noise value × 1.5 m, up to 150 m. Walls don't block it, and crouching muffles most sounds.
-* **Who hears:** awake zombies with nothing to chase. The farther away they heard it, the rougher their guess of where it came from. A footstep won't pull one away from a gunshot it's already following. Sleepers in buildings are left to the game's own stealth.
+* **Who hears:** awake zombies with nothing to chase. The farther away they heard it, the rougher their guess of where it came from. A footstep won't pull one away from a gunshot it's already following.
+* **Gunfire wakes sleepers.** Loud sounds (guns, chainsaws, explosions, the loudest doors) wake sleeping zombies within half their range, so a gunshot wakes everything asleep within 25–75 m, and they come to look. Quieter sounds leave sleepers to the game's own stealth.
 * **Groups move together.** When one zombie of a street group comes for you, the rest of that group follows.
 * **Herds snowball, Project Zomboid style.** An idle zombie that sees another going somewhere (chasing you, heading for a noise, wandering) within 14 m falls in behind it and joins its group. A zombie chasing you pulls in the ones it passes, so a fight downtown turns into a herd.
 * **They roam.** Street groups wander across town a long shuffle at a time, keeping roughly to one direction and staying in the streets. A street you cleared fills back up from next door, and crowds turn up where you didn't leave them.
 * **They lose interest.** A zombie that loses you walks to where it last had you, looks around for up to a minute, then goes back to wandering.
 * **They stay where you left them.** Walk away and each street zombie's spot is remembered by its area (saved with the world). Come back and it's there again, so the crowd you led to the gas station is still at the gas station.
-* **Buildings spill.** Heat from loud noise within 30 m of a building adds up: a gunshot is about 0.5–1, a felled tree about 0.6, an explosion about 5. At 8, one of its unopened rooms wakes and its sleepers come out toward the noise. The room chosen is always at least 20 m from every player and out of sight, never an open-air street tile, and each building wakes at most once a minute.
+* **Buildings spill.** Heat from loud noise within 30 m of a building adds up: a gunshot is about 0.5–1, a felled tree about 0.6, an explosion about 5. At 4 (a handful of shots), one of its unopened rooms wakes and its sleepers come out toward the noise. The room chosen is always at least 20 m from every player and out of sight, never an open-air street tile, and each building wakes at most once a minute.
 * **Neighbourhoods drain toward the noise.** Noise and smells build heat in each 80 m area, on the same scale as above. Every 25 heat pulls one unspawned zombie in from areas within 160 m, up to three every 30 seconds. Cleared suburbs next to downtown slowly fill back up.
 
 Sneaking through a city works; a shotgun downtown calls the block. Tune it all with `<Hearing>`, `<Roaming>`, `<LivingWorld spill=…>` and `<FiniteWorld migration=…>` in `settings.xml`.

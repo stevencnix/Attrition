@@ -122,7 +122,7 @@ namespace Attrition
         /// </summary>
         private static bool SpawnAtSpot(World w, ChunkAreaBiomeSpawnData sd, long key)
         {
-            if (!Spots.TakeUsable(w, sd, p => FarFromPlayers(w, p) && !Seen(w, p), out Vector3 pos, out int classId, out int slot)) return false;
+            if (!Spots.TakeUsable(w, sd, p => FarFromPlayers(w, p) && InReach(w, p) && !Seen(w, p), out Vector3 pos, out int classId, out int slot)) return false;
             if (!Population.ReserveSpawnable(w, sd, out int idHash, out string group)) return false;
             if (!EntityClass.list.ContainsKey(classId)) classId = EntityGroups.GetRandomFromGroup(group, ref lastClassId);
             if (classId == 0 || !EntityClass.list.ContainsKey(classId)) { sd.DecCount(idHash, false); return false; }
@@ -146,6 +146,18 @@ namespace Attrition
             return true;
         }
 
+        /// <summary>
+        /// Within StreetsRadius of a player. An area counts as near when its centre is, but its far
+        /// corner can be 170 m out, and vanilla despawns a biome zombie past 128 m within seconds.
+        /// </summary>
+        private static bool InReach(World w, Vector3 pos)
+        {
+            float r2 = Settings.StreetsRadius * Settings.StreetsRadius;
+            foreach (EntityPlayer p in w.GetPlayers())
+                if (p != null && (p.position - pos).sqrMagnitude <= r2) return true;
+            return false;
+        }
+
         private static bool FarFromPlayers(World w, Vector3 pos)
         {
             foreach (EntityPlayer p in w.GetPlayers())
@@ -154,16 +166,17 @@ namespace Attrition
         }
 
         /// <summary>A zombie fell in behind another: it joins the other's group, which is how a herd grows.</summary>
-        public static void Join(int followerId, int leaderId, int max)
+        public static bool Join(int followerId, int leaderId, int max)
         {
-            if (!memberOf.TryGetValue(leaderId, out Group lead) || lead.Members.Count >= max) return;
+            if (!memberOf.TryGetValue(leaderId, out Group lead) || lead.Members.Count >= max) return false;
             if (memberOf.TryGetValue(followerId, out Group old))
             {
-                if (old == lead) return;
+                if (old == lead) return false;
                 old.Members.Remove(followerId);
             }
             lead.Members.Add(followerId);
             memberOf[followerId] = lead;
+            return true;
         }
 
         /// <summary>Mostly ones and twos, now and then a knot of five or six.</summary>
@@ -173,7 +186,7 @@ namespace Attrition
         private static bool OpenSpot(World w, ChunkAreaBiomeSpawnData sd, out Vector3 pos)
         {
             for (int i = 0; i < 4; i++)
-                if (w.GetRandomSpawnPositionInAreaMinMaxToPlayers(sd.area, MinDistance, 0, true, out pos, out _) && !Seen(w, pos))
+                if (w.GetRandomSpawnPositionInAreaMinMaxToPlayers(sd.area, MinDistance, 0, true, out pos, out _) && InReach(w, pos) && !Seen(w, pos))
                     return true;
             pos = Vector3.zero;
             return false;
@@ -182,7 +195,7 @@ namespace Attrition
         private static bool NextTo(World w, Vector3 anchor, out Vector3 pos)
         {
             for (int i = 0; i < 3; i++)
-                if (w.GetRandomSpawnPositionMinMaxToPosition(anchor, 1, 5, MinDistance, true, out pos, -1, true, 10) && !Seen(w, pos))
+                if (w.GetRandomSpawnPositionMinMaxToPosition(anchor, 1, 5, MinDistance, true, out pos, -1, true, 10) && InReach(w, pos) && !Seen(w, pos))
                     return true;
             pos = Vector3.zero;
             return false;
