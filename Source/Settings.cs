@@ -60,6 +60,9 @@ namespace Attrition
         public static bool Streets = true;
         public static float StreetsRadius = 110f, StreetsPerSecond = 4f, StreetsReserve = 0.15f;
         public static int StreetsGroupMax = 6;
+        public static bool Herding = true, Roam = true, Search = true, Remember = true;
+        public static float HerdRange = 14f, HerdChance = 0.5f, RoamStep = 30f, SearchTime = 60f;
+        public static int RememberMax = 40;
         public static bool Hearing = true;
         public static float HearingPerNoise = 1.5f, HearingMax = 150f, HearingRunAt = 30f;
 
@@ -313,6 +316,19 @@ namespace Attrition
                     StreetsPerSecond = Mathf.Clamp(Float(st, "perSecond", StreetsPerSecond), 0.5f, 20f);
                     StreetsGroupMax = Math.Max(1, (int)Float(st, "groupMax", StreetsGroupMax));
                     StreetsReserve = Mathf.Clamp(Float(st, "reserve", StreetsReserve), 0f, 0.8f);
+                }
+                XElement ro = root.Element("Roaming");
+                if (ro != null)
+                {
+                    Herding = AttrBool(ro, "herd", Herding);
+                    HerdRange = Mathf.Clamp(Float(ro, "herdRange", HerdRange), 3f, 40f);
+                    HerdChance = Mathf.Clamp01(Float(ro, "herdChance", HerdChance));
+                    Roam = AttrBool(ro, "roam", Roam);
+                    RoamStep = Mathf.Clamp(Float(ro, "roamStep", RoamStep), 5f, 60f);
+                    Search = AttrBool(ro, "search", Search);
+                    SearchTime = Mathf.Clamp(Float(ro, "searchTime", SearchTime), 5f, 600f);
+                    Remember = AttrBool(ro, "remember", Remember);
+                    RememberMax = Mathf.Clamp((int)Float(ro, "rememberMax", RememberMax), 0, 64);
                 }
                 XElement q = root.Element("Quests");
                 if (q != null)

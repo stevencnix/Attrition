@@ -9,7 +9,7 @@ namespace Attrition
     /// around each player, a few at a time, so a city fills in around you instead of being full when
     /// you arrive. Here every town area (downtown, commercial, residential, military) within
     /// StreetsRadius of a player is filled with its own counted zombies, nearest areas first, in loose
-    /// groups of 1 to StreetsGroupMax that stand about and drift. Nothing is created: each zombie is
+    /// groups of 1 to StreetsGroupMax that stand about and roam slowly across town (Roaming). Nothing is created: each zombie is
     /// booked on its area's spawn line exactly as vanilla books one, so a kill lowers the count for
     /// good and a despawn puts it back. The day/night and weather street share still apply (CanSpawn).
     /// Hearing does the gathering: a gunshot pulls every group in range, and the crowd that forms
@@ -24,6 +24,7 @@ namespace Attrition
             public Vector3 Anchor;
             public int Left;
             public float NextDrift, Created;
+            public Vector2 Heading = Random.insideUnitCircle.normalized;
             public readonly List<int> Members = new List<int>();
         }
 
@@ -31,6 +32,7 @@ namespace Attrition
         private const float HiddenWithin = 60f; // nor in a player's view this close
         private static readonly Dictionary<long, Group> forming = new Dictionary<long, Group>(); // area -> group still being placed
         private static readonly List<Group> groups = new List<Group>();
+        private static readonly Dictionary<int, Group> memberOf = new Dictionary<int, Group>(); // entity id -> its group
         private static float spawnTimer, driftTimer;
         private static int playerIndex, lastClassId = -1;
 
@@ -60,7 +62,7 @@ namespace Attrition
             }
         }
 
-        private static bool IsStreet(World w, ChunkAreaBiomeSpawnData sd)
+        public static bool IsStreet(World w, ChunkAreaBiomeSpawnData sd)
         {
             Zone z = Population.ZoneOf(w, sd);
             if (z != Zone.Downtown && z != Zone.Commercial && z != Zone.Residential && z != Zone.Military) return false;
@@ -73,6 +75,11 @@ namespace Attrition
             if (!Population.CanSpawnAny(w, sd)) return false;
 
             long key = Population.KeyOf(sd);
+            if (Settings.Remember && Spots.Count(sd) > 0)
+            {
+                if (SpawnAtSpot(w, sd, key)) return true;
+                if (Spots.Count(sd) > Population.Available(w, sd)) Spots.Trim(sd, Population.Available(w, sd));
+            }
             forming.TryGetValue(key, out Group g);
             Vector3 pos = Vector3.zero;
             bool placed = g != null && g.Left > 0 && NextTo(w, g.Anchor, out pos);
@@ -103,9 +110,60 @@ namespace Attrition
             e.SetSpawnerSource(EnumSpawnerSource.Biome, sd.chunk.Key, idHash);
             w.SpawnEntityInWorld(e);
             g.Members.Add(e.entityId);
+            memberOf[e.entityId] = g;
             g.Left--;
             if (g.Left <= 0) forming.Remove(key);
             return true;
+        }
+
+        /// <summary>
+        /// The area remembers where zombies were when you walked away (Spots): put one back there, as
+        /// the same kind of zombie, with whoever came back next to it. False if no spot is usable now.
+        /// </summary>
+        private static bool SpawnAtSpot(World w, ChunkAreaBiomeSpawnData sd, long key)
+        {
+            if (!Spots.TakeUsable(w, sd, p => FarFromPlayers(w, p) && !Seen(w, p), out Vector3 pos, out int classId, out int slot)) return false;
+            if (!Population.ReserveSpawnable(w, sd, out int idHash, out string group)) return false;
+            if (!EntityClass.list.ContainsKey(classId)) classId = EntityGroups.GetRandomFromGroup(group, ref lastClassId);
+            if (classId == 0 || !EntityClass.list.ContainsKey(classId)) { sd.DecCount(idHash, false); return false; }
+            Entity e = EntityFactory.CreateEntity(classId, pos, new Vector3(0f, Random.Range(0f, 360f), 0f));
+            if (e == null) { sd.DecCount(idHash, false); return false; }
+            Spots.Clear(sd, slot);
+            e.SetSpawnerSource(EnumSpawnerSource.Biome, sd.chunk.Key, idHash);
+            w.SpawnEntityInWorld(e);
+
+            Group g = null;
+            foreach (Group o in groups)
+                if (o.Area == key && Time.time - o.Created < 120f && (o.Anchor - pos).sqrMagnitude < 100f) { g = o; break; }
+            if (g == null)
+            {
+                g = new Group { Area = key, Bounds = sd.area, Anchor = pos, Left = 0, Created = Time.time, NextDrift = Time.time + Random.Range(20f, 60f) };
+                groups.Add(g);
+            }
+            g.Members.Add(e.entityId);
+            memberOf[e.entityId] = g;
+            if (Settings.Debug) Log.Out($"[Attrition] Streets: back at {pos.x:0},{pos.y:0},{pos.z:0} ({Spots.Count(sd)} spots left), area {sd.area.x},{sd.area.y}");
+            return true;
+        }
+
+        private static bool FarFromPlayers(World w, Vector3 pos)
+        {
+            foreach (EntityPlayer p in w.GetPlayers())
+                if (p != null && (p.position - pos).sqrMagnitude < MinDistance * MinDistance) return false;
+            return true;
+        }
+
+        /// <summary>A zombie fell in behind another: it joins the other's group, which is how a herd grows.</summary>
+        public static void Join(int followerId, int leaderId, int max)
+        {
+            if (!memberOf.TryGetValue(leaderId, out Group lead) || lead.Members.Count >= max) return;
+            if (memberOf.TryGetValue(followerId, out Group old))
+            {
+                if (old == lead) return;
+                old.Members.Remove(followerId);
+            }
+            lead.Members.Add(followerId);
+            memberOf[followerId] = lead;
         }
 
         /// <summary>Mostly ones and twos, now and then a knot of five or six.</summary>
@@ -154,7 +212,7 @@ namespace Attrition
                 for (int i = g.Members.Count - 1; i >= 0; i--)
                 {
                     EntityAlive z = w.GetEntity(g.Members[i]) as EntityAlive;
-                    if (z == null || z.IsDead() || z.IsDespawned) { g.Members.RemoveAt(i); continue; }
+                    if (z == null || z.IsDead() || z.IsDespawned) { memberOf.Remove(g.Members[i]); g.Members.RemoveAt(i); continue; }
                     if (prey == null && z.GetAttackTarget() is EntityPlayer ep) prey = ep;
                     sum += z.position; n++;
                 }
@@ -182,10 +240,7 @@ namespace Attrition
                 g.NextDrift = now + Random.Range(40f, 120f);
                 if (Random.value < 0.35f) continue; // stay put this time
 
-                Rect b = g.Bounds;
-                float x = Mathf.Clamp(centre.x + Random.Range(-18f, 18f), b.xMin - 16f, b.xMax + 16f);
-                float zz = Mathf.Clamp(centre.z + Random.Range(-18f, 18f), b.yMin - 16f, b.yMax + 16f);
-                Vector3 spot = new Vector3(x, w.GetHeight(Mathf.FloorToInt(x), Mathf.FloorToInt(zz)) + 1f, zz);
+                Vector3 spot = Settings.Roam ? RoamTo(w, g, centre) : Shuffle(w, g, centre);
                 foreach (int id in g.Members)
                 {
                     if (!(w.GetEntity(id) is EntityAlive z) || z.GetAttackTarget() != null || z.HasInvestigatePosition) continue;
@@ -194,10 +249,52 @@ namespace Attrition
             }
         }
 
+        /// <summary>
+        /// Zomboid-style wandering: the group keeps roughly the way it was going, a long shuffle at a
+        /// time, so over an hour it crosses town. It turns away from wilderness, reclaimed districts and
+        /// ground that isn't loaded, so the crowds stay in the streets.
+        /// </summary>
+        private static Vector3 RoamTo(World w, Group g, Vector3 centre)
+        {
+            float turn = Random.Range(-40f, 40f);
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 h = Rotate(g.Heading, turn + i * 90f);
+                float d = Random.Range(Settings.RoamStep * 0.5f, Settings.RoamStep);
+                float x = centre.x + h.x * d, zz = centre.z + h.y * d;
+                ChunkAreaBiomeSpawnData sd = Population.AreaAt(w, new Vector3(x, 0f, zz));
+                if (sd?.chunk == null || !IsStreet(w, sd)) continue;
+                if (w.GetChunkFromWorldPos(Mathf.FloorToInt(x), 0, Mathf.FloorToInt(zz)) == null) continue;
+                g.Heading = h;
+                return new Vector3(x, w.GetHeight(Mathf.FloorToInt(x), Mathf.FloorToInt(zz)) + 1f, zz);
+            }
+            g.Heading = -g.Heading;
+            return Shuffle(w, g, centre);
+        }
+
+        private static Vector3 Shuffle(World w, Group g, Vector3 centre)
+        {
+            float x = centre.x + Random.Range(-18f, 18f), zz = centre.z + Random.Range(-18f, 18f);
+            if (!Settings.Roam) // keep to its own area
+            {
+                Rect b = g.Bounds;
+                x = Mathf.Clamp(x, b.xMin - 16f, b.xMax + 16f);
+                zz = Mathf.Clamp(zz, b.yMin - 16f, b.yMax + 16f);
+            }
+            return new Vector3(x, w.GetHeight(Mathf.FloorToInt(x), Mathf.FloorToInt(zz)) + 1f, zz);
+        }
+
+        private static Vector2 Rotate(Vector2 v, float degrees)
+        {
+            float r = degrees * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r);
+            return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
+        }
+
         public static void Reset()
         {
             forming.Clear();
             groups.Clear();
+            memberOf.Clear();
             spawnTimer = driftTimer = 0f;
             playerIndex = 0;
         }
