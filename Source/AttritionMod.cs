@@ -34,6 +34,7 @@ namespace Attrition
             float dt = UnityEngine.Time.deltaTime;
             Siege.Tick(w);
             Streets.Tick(w, dt);
+            Herds.Tick(w, dt);
             Regrowth.Tick(w, dt);
             int day = GameUtils.WorldTimeToDays(w.worldTime);
             if (day != lastSaveDay) { if (lastSaveDay >= 0 && Registry.Loaded) Registry.Save(); lastSaveDay = day; }
@@ -51,6 +52,7 @@ namespace Attrition
             Jars.Clear();
             Siege.Reset();
             Streets.Reset();
+            Herds.Reset();
             BloodMoonDraws.Reset();
             XPFeed.Clear();
             Patch_Hearing.Clear();

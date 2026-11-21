@@ -218,6 +218,29 @@ namespace Attrition
             return false;
         }
 
+        /// <summary>
+        /// A spawned zombie walked into this area: add it to an enemy line here, already booked as
+        /// spawned (maxCount and count both go up), and say which line. False if the area can't take it.
+        /// </summary>
+        public static bool Arrive(World w, ChunkAreaBiomeSpawnData sd, out int idHash)
+        {
+            idHash = 0;
+            if (Settings.ReclaimedSafe && HasFlag(sd, ReclaimedKey)) return false;
+            EnsureInit(w, sd);
+            foreach (var kv in EnemyEntries(w, sd))
+            {
+                var v = kv.Value;
+                if (v.maxCount >= 255) continue;
+                v.maxCount++;
+                v.count = Math.Min(v.count + 1, v.maxCount);
+                sd.entitesSpawned[kv.Key] = v;
+                sd.chunk.isModified = true;
+                idHash = kv.Key;
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>Debug: set the area's remaining population to n (first enemy line gets all of it).</summary>
         public static void SetRemaining(World w, ChunkAreaBiomeSpawnData sd, int n)
         {

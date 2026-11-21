@@ -67,13 +67,29 @@
 	     Towns are full when you get there, not filled in around you. Every downtown, commercial,
 	     residential and military area within radius (metres) of a player is filled with its own counted
 	     zombies (spawning.xml), nearest areas first, perSecond at a time, never within 40 m of you or in
-	     your view inside 60 m. They stand about in loose groups of 1 to groupMax and drift a little now
-	     and then; when one of a group comes for you the rest follow. Noise (Hearing) pulls in every
+	     your view inside 60 m. They stand about in loose groups of 1 to groupMax and roam (Roaming
+	     below); when one of a group comes for you the rest follow. Noise (Hearing) pulls in every
 	     group in range, so a fight downtown draws a crowd. Kills count for good; walk away and they go
 	     back into the count. They stay loaded while you are within radius (vanilla: 80 m).
 	     reserve: share of MaxAliveZombies kept free for sleepers in buildings.
 	     Day/night and weather (DayNight, Weather) still thin the streets. -->
 	<Streets enabled="true" radius="110" perSecond="4" groupMax="6" reserve="0.15" />
+
+	<!-- ===== ROAMING (Project Zomboid style; needs Streets) =====
+	     herd: an idle zombie that sees another going somewhere (chasing you, heading for a noise,
+	       roaming) within herdRange metres, or hears it shuffle within 6 m, falls in behind it and
+	       joins its group. herdChance: chance per 2 s check. Two walkers become a crowd, a crowd a herd
+	       (a group stops taking members at 40; more still follow).
+	     roam: groups wander across town, a long shuffle (roamStep/2 to roamStep metres) every 40-120 s,
+	       keeping roughly the way they were going and turning away from wilderness, reclaimed
+	       districts and unloaded ground. Off: they shuffle about their own 80 m area as before.
+	       A zombie that walks into another area moves to that area's count.
+	     search: a zombie that loses you walks to where it last had you and looks around there for up
+	       to searchTime seconds before it goes back to roaming.
+	     remember: when you walk away and a street zombie despawns, its area remembers where it stood
+	       and what it was (up to rememberMax per area, saved with the world); it comes back there.
+	       Off: they come back anywhere in the area. -->
+	<Roaming herd="true" herdRange="14" herdChance="0.5" roam="true" roamStep="30" search="true" searchTime="60" remember="true" rememberMax="40" />
 
 	<!-- ===== ENDGAME =====
 	     The county is every district on the map (non-wilderness areas, found at game start).

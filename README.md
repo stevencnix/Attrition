@@ -85,10 +85,14 @@ Every sound you make carries, and the zombies that hear it come to look. Nothing
 * **Range** is the sound's noise value × 1.5 m, up to 150 m. Walls don't block it, and crouching muffles most sounds.
 * **Who hears:** awake zombies with nothing to chase. The farther away they heard it, the rougher their guess of where it came from. A footstep won't pull one away from a gunshot it's already following. Sleepers in buildings are left to the game's own stealth.
 * **Groups move together.** When one zombie of a street group comes for you, the rest of that group follows.
+* **Herds snowball, Project Zomboid style.** An idle zombie that sees another going somewhere (chasing you, heading for a noise, wandering) within 14 m falls in behind it and joins its group. A zombie chasing you pulls in the ones it passes, so a fight downtown turns into a herd.
+* **They roam.** Street groups wander across town a long shuffle at a time, keeping roughly to one direction and staying in the streets. A street you cleared fills back up from next door, and crowds turn up where you didn't leave them.
+* **They lose interest.** A zombie that loses you walks to where it last had you, looks around for up to a minute, then goes back to wandering.
+* **They stay where you left them.** Walk away and each street zombie's spot is remembered by its area (saved with the world). Come back and it's there again, so the crowd you led to the gas station is still at the gas station.
 * **Buildings spill.** Heat from loud noise within 30 m of a building adds up: a gunshot is about 0.5–1, a felled tree about 0.6, an explosion about 5. At 8, one of its unopened rooms wakes and its sleepers come out toward the noise. The room chosen is always at least 20 m from every player and out of sight, never an open-air street tile, and each building wakes at most once a minute.
 * **Neighbourhoods drain toward the noise.** Noise and smells build heat in each 80 m area, on the same scale as above. Every 25 heat pulls one unspawned zombie in from areas within 160 m, up to three every 30 seconds. Cleared suburbs next to downtown slowly fill back up.
 
-Sneaking through a city works; a shotgun downtown calls the block. Tune it all with `<Hearing>`, `<LivingWorld spill=…>` and `<FiniteWorld migration=…>` in `settings.xml`.
+Sneaking through a city works; a shotgun downtown calls the block. Tune it all with `<Hearing>`, `<Roaming>`, `<LivingWorld spill=…>` and `<FiniteWorld migration=…>` in `settings.xml`.
 
 ### A living world
 
@@ -213,7 +217,7 @@ Set it in `settings.xml` with `<Preset value="LastStand"/>`. Every individual nu
 
 | File | What's in it |
 |---|---|
-| `settings.xml` | preset, endgame and goodwill, evolution, arrivals, playtest log, finite hordes and migration, packed streets, hearing, living world (spill, siege), day/night and weather, regrowth, trader quests, census, population map and reclaiming, sleeper multipliers, military POI list, loot rules, kill XP, alive cap, debug log |
+| `settings.xml` | preset, endgame and goodwill, evolution, arrivals, playtest log, finite hordes and migration, packed streets and roaming, hearing, living world (spill, siege), day/night and weather, regrowth, trader quests, census, population map and reclaiming, sleeper multipliers, military POI list, loot rules, kill XP, alive cap, debug log |
 | `skills.xml` | learn-by-doing costs, attribute map, blueprint and crafting XP, rules, activities, masteries, book series, practice feed |
 | `Config/spawning.xml` | outdoor zombie counts per district (`maxcount`) |
 | `Config/entitygroups.xml` | military, rural and straggler mixes (raise `none` to make a place emptier) |
