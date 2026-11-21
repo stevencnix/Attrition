@@ -7,7 +7,7 @@ namespace Attrition
     /// <summary>
     /// Packed streets. Vanilla only spawns open-world zombies into the 80 m areas touching a box 40 m
     /// around each player, a few at a time, so a city fills in around you instead of being full when
-    /// you arrive. Here every town area (downtown, commercial, residential, military) within
+    /// you arrive. Here every town area (downtown, commercial, residential, military, country town) within
     /// StreetsRadius of a player is filled with its own counted zombies, nearest areas first, in loose
     /// groups of 1 to StreetsGroupMax that stand about and roam slowly across town (Roaming). Nothing is created: each zombie is
     /// booked on its area's spawn line exactly as vanilla books one, so a kill lowers the count for
@@ -64,8 +64,7 @@ namespace Attrition
 
         public static bool IsStreet(World w, ChunkAreaBiomeSpawnData sd)
         {
-            Zone z = Population.ZoneOf(w, sd);
-            if (z != Zone.Downtown && z != Zone.Commercial && z != Zone.Residential && z != Zone.Military) return false;
+            if (!Zones.IsTown(Population.ZoneOf(w, sd), sd.poiTags)) return false;
             return !Population.HasFlag(sd, Population.ReclaimedKey);
         }
 

@@ -39,8 +39,10 @@
 		<spawn id="lhTown"   maxcount="15" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="commercial,industrial" notags="downtown" />
 		<!-- SUBURB: residential districts. -->
 		<spawn id="lhSuburb" maxcount="8"  respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="residential" notags="downtown,commercial,industrial" />
-		<!-- RURAL: farms, country towns, country homes. Sparse. -->
+		<!-- RURAL: farms, country homes, and the outskirts of country towns. Sparse. -->
 		<spawn id="lhRural"  maxcount="2"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
+		<!-- COUNTRY TOWN: the main street of a small town. Streets fills these too. -->
+		<spawn id="lhCountry" maxcount="10" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="countrytown" notags="downtown,commercial,industrial,residential" />
 		<!-- MILITARY: army camps, the military base, bunkers, checkpoints. -->
 		<spawn id="lhMil"    maxcount="10" respawndelay="50000" time="Any" entitygroup="AT_Military" tags="military" />
 		<!-- WILDERNESS: open forest/desert/snow, or areas with only wilderness POIs. Stragglers only. -->
@@ -54,8 +56,10 @@
 		<spawn id="lhTown"   maxcount="15" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="commercial,industrial" notags="downtown" />
 		<!-- SUBURB: residential districts. -->
 		<spawn id="lhSuburb" maxcount="8"  respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="residential" notags="downtown,commercial,industrial" />
-		<!-- RURAL: farms, country towns, country homes. Sparse. -->
+		<!-- RURAL: farms, country homes, and the outskirts of country towns. Sparse. -->
 		<spawn id="lhRural"  maxcount="2"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
+		<!-- COUNTRY TOWN: the main street of a small town. Streets fills these too. -->
+		<spawn id="lhCountry" maxcount="10" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="countrytown" notags="downtown,commercial,industrial,residential" />
 		<!-- MILITARY: army camps, the military base, bunkers, checkpoints. -->
 		<spawn id="lhMil"    maxcount="10" respawndelay="50000" time="Any" entitygroup="AT_Military" tags="military" />
 		<!-- WILDERNESS: open forest/desert/snow, or areas with only wilderness POIs. Stragglers only. -->
@@ -69,8 +73,10 @@
 		<spawn id="lhTown"   maxcount="15" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="commercial,industrial" notags="downtown" />
 		<!-- SUBURB: residential districts. -->
 		<spawn id="lhSuburb" maxcount="8"  respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="residential" notags="downtown,commercial,industrial" />
-		<!-- RURAL: farms, country towns, country homes. Sparse. -->
+		<!-- RURAL: farms, country homes, and the outskirts of country towns. Sparse. -->
 		<spawn id="lhRural"  maxcount="2"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
+		<!-- COUNTRY TOWN: the main street of a small town. Streets fills these too. -->
+		<spawn id="lhCountry" maxcount="10" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="countrytown" notags="downtown,commercial,industrial,residential" />
 		<!-- MILITARY: army camps, the military base, bunkers, checkpoints. -->
 		<spawn id="lhMil"    maxcount="10" respawndelay="50000" time="Any" entitygroup="AT_Military" tags="military" />
 		<!-- WILDERNESS: open forest/desert/snow, or areas with only wilderness POIs. Stragglers only. -->
@@ -84,8 +90,10 @@
 		<spawn id="lhTown"   maxcount="15" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="commercial,industrial" notags="downtown" />
 		<!-- SUBURB: residential districts. -->
 		<spawn id="lhSuburb" maxcount="8"  respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="residential" notags="downtown,commercial,industrial" />
-		<!-- RURAL: farms, country towns, country homes. Sparse. -->
+		<!-- RURAL: farms, country homes, and the outskirts of country towns. Sparse. -->
 		<spawn id="lhRural"  maxcount="2"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
+		<!-- COUNTRY TOWN: the main street of a small town. Streets fills these too. -->
+		<spawn id="lhCountry" maxcount="10" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="countrytown" notags="downtown,commercial,industrial,residential" />
 		<!-- MILITARY: army camps, the military base, bunkers, checkpoints. -->
 		<spawn id="lhMil"    maxcount="10" respawndelay="50000" time="Any" entitygroup="AT_Military" tags="military" />
 		<!-- WILDERNESS: open forest/desert/snow, or areas with only wilderness POIs. Stragglers only. -->
@@ -99,8 +107,10 @@
 		<spawn id="lhTown"   maxcount="15" respawndelay="50000" time="Any" entitygroup="ZombiesAllWasteland" tags="commercial,industrial" notags="downtown" />
 		<!-- SUBURB: residential districts. -->
 		<spawn id="lhSuburb" maxcount="8"  respawndelay="50000" time="Any" entitygroup="ZombiesAllWasteland" tags="residential" notags="downtown,commercial,industrial" />
-		<!-- RURAL: farms, country towns, country homes. Sparse. -->
+		<!-- RURAL: farms, country homes, and the outskirts of country towns. Sparse. -->
 		<spawn id="lhRural"  maxcount="2"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
+		<!-- COUNTRY TOWN: the main street of a small town. Streets fills these too. -->
+		<spawn id="lhCountry" maxcount="10" respawndelay="50000" time="Any" entitygroup="ZombiesAllWasteland" tags="countrytown" notags="downtown,commercial,industrial,residential" />
 		<!-- MILITARY: army camps, the military base, bunkers, checkpoints. -->
 		<spawn id="lhMil"    maxcount="10" respawndelay="50000" time="Any" entitygroup="AT_Military" tags="military" />
 		<!-- WILDERNESS: open forest/desert/snow, or areas with only wilderness POIs. Stragglers only. -->

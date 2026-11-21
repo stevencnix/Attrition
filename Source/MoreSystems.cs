@@ -26,7 +26,7 @@ namespace Attrition
             if (share >= 1f) return;
             if (!__instance.entitesSpawned.TryGetValue(_idHash, out var v)) return;
             Zone z = Zones.ClassifyTags(__instance.poiTags);
-            if (z != Zone.Downtown && z != Zone.Commercial && z != Zone.Residential) return;
+            if (z == Zone.Military || !Zones.IsTown(z, __instance.poiTags)) return;
             int allowed = Mathf.CeilToInt(v.maxCount * share);
             if (v.count >= allowed) __result = false;
         }

@@ -8,7 +8,7 @@ namespace Attrition
     /// <summary>Works out what kind of place a POI is from its prefab tags, theme tags and name.</summary>
     public static class Zones
     {
-        private static FastTags<TagGroup.Poi> tDowntown, tCommercial, tResidential, tRural, tWilderness;
+        private static FastTags<TagGroup.Poi> tDowntown, tCommercial, tResidential, tRural, tWilderness, tCountryTown;
         private static FastTags<TagGroup.Poi>[] militaryThemes;
         private static bool ready;
 
@@ -24,6 +24,7 @@ namespace Attrition
             tResidential = FastTags<TagGroup.Poi>.Parse("residential");
             tRural = FastTags<TagGroup.Poi>.Parse("countrytown,countryresidential,rural");
             tWilderness = FastTags<TagGroup.Poi>.Parse("wilderness");
+            tCountryTown = FastTags<TagGroup.Poi>.Parse("countrytown");
             MilitaryTag = FastTags<TagGroup.Poi>.Parse("military");
 
             militaryThemes = new FastTags<TagGroup.Poi>[Settings.MilitaryThemes.Length];
@@ -82,6 +83,18 @@ namespace Attrition
             if (tags.Test_AnySet(tResidential)) return Zone.Residential;
             if (tags.Test_AnySet(tRural)) return Zone.Rural;
             return Zone.Wilderness;
+        }
+
+        /// <summary>
+        /// Town streets: downtown, commercial, residential and military areas, and the main street of a
+        /// country town (a rural area with a "countrytown" POI). Streets fills these; farms and the
+        /// wilderness keep their stragglers.
+        /// </summary>
+        public static bool IsTown(Zone z, FastTags<TagGroup.Poi> tags)
+        {
+            if (z == Zone.Downtown || z == Zone.Commercial || z == Zone.Residential || z == Zone.Military) return true;
+            if (!ready) Init();
+            return z == Zone.Rural && tags.Test_AnySet(tCountryTown);
         }
 
         public static float SleeperMultiplier(Zone zone)
