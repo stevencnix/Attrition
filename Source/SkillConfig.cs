@@ -48,12 +48,16 @@ namespace Attrition
         public static int FeedRows = 4;
         public static float FeedSeconds = 4f;
         public static float Scale = 1f;
-        public static int[] PerkCost = { 4000, 12000, 30000, 60000, 110000 };
-        public static int[] AttributeCost = { 5000, 10000, 15000, 25000, 35000, 50000, 70000, 90000, 120000 };
+        // Cost curves: XP to reach level n = first x n^power (attributes and crafting: x (n-1)^power),
+        // times the skill's pace. A fixed list (legacy value="a,b,c") wins over the curve when given.
+        public static int[] PerkCost = new int[0], AttributeCost = new int[0];
+        public static float PerkFirst = 3000f, PerkPower = 2.1f, AttFirst = 4000f, AttPower = 1.7f, CraftFirst = 60f, CraftPower = 1.25f;
+        public static bool CraftLinear;
+        public static readonly Dictionary<string, float> Pace = new Dictionary<string, float>();
         public static float AttributeShare = 1f;
         // perk (or "craft") -> attributes it trains
         public static readonly Dictionary<string, List<Grant>> AttributeMap = new Dictionary<string, List<Grant>>();
-        public static float CraftBase = 400f, CraftPerLevel = 40f;
+        public static float CraftBase = 400f, CraftPerLevel = 40f; // legacy linear crafting cost
         public static bool BlueprintsEnabled = true, StarterBlueprints = true;
         public static float CraftScale = 25f, CraftDiminish = 0.05f, CraftMinFactor = 0.2f, FightScale = 0.5f;
         public static readonly Dictionary<Progression.XPTypes, float> XPScale = new Dictionary<Progression.XPTypes, float>();
@@ -87,8 +91,18 @@ namespace Attrition
                     FeedSeconds = Math.Max(1f, Math.Min(30f, Float(feed, "seconds", FeedSeconds)));
                 }
                 Scale = Float(root.Element("Scale"), "value", 1f);
-                PerkCost = Ints(root.Element("PerkCost"), PerkCost);
-                AttributeCost = Ints(root.Element("AttributeCost"), AttributeCost);
+                XElement pcEl = root.Element("PerkCost"), acEl = root.Element("AttributeCost");
+                PerkCost = pcEl?.Attribute("value") != null ? Ints(pcEl, PerkCost) : new int[0];
+                AttributeCost = acEl?.Attribute("value") != null ? Ints(acEl, AttributeCost) : new int[0];
+                PerkFirst = Float(pcEl, "first", PerkFirst); PerkPower = Float(pcEl, "power", PerkPower);
+                AttFirst = Float(acEl, "first", AttFirst); AttPower = Float(acEl, "power", AttPower);
+                Pace.Clear();
+                foreach (XElement e in root.Elements("Pace"))
+                {
+                    float v = Float(e, "value", 1f);
+                    if (v <= 0f) { Log.Warning("[Attrition] skills.xml: Pace value must be above 0."); continue; }
+                    foreach (string n in Split((string)e.Attribute("skills") ?? "")) Pace[n] = v;
+                }
                 AttributeShare = Float(root.Element("AttributeShare"), "value", 1f);
                 XElement amap = root.Element("AttributeMap");
                 if (amap != null)
@@ -105,8 +119,10 @@ namespace Attrition
                     }
                 }
                 XElement cc = root.Element("CraftingCost");
+                CraftLinear = cc?.Attribute("base") != null || cc?.Attribute("perLevel") != null;
                 CraftBase = Float(cc, "base", CraftBase);
                 CraftPerLevel = Float(cc, "perLevel", CraftPerLevel);
+                CraftFirst = Float(cc, "first", CraftFirst); CraftPower = Float(cc, "power", CraftPower);
 
                 XElement bp = root.Element("Blueprints");
                 BlueprintsEnabled = bp == null || (string)bp.Attribute("enabled") != "false";
@@ -180,7 +196,7 @@ namespace Attrition
 
                 Scale *= Settings.PresetSkillScale;
                 if (Scale <= 0f) Log.Warning("[Attrition] skills.xml: Scale is 0, nothing can be learned.");
-                if (PerkCost.Any(c => c <= 0) || AttributeCost.Any(c => c <= 0)) Log.Warning("[Attrition] skills.xml: costs must be above 0.");
+                if (PerkCost.Any(c => c <= 0) || AttributeCost.Any(c => c <= 0) || PerkFirst <= 0f || AttFirst <= 0f || CraftFirst <= 0f) Log.Warning("[Attrition] skills.xml: costs must be above 0.");
                 if (CraftMinFactor <= 0f) Log.Warning("[Attrition] skills.xml: minFactor 0 lets repeated crafting give nothing.");
                 Log.Out($"[Attrition] Skills: enabled={Enabled}, skillPointsFromLevels={SkillPointsFromLevels}, " +
                         $"{Rules.Count} rules, {Activities.Count} activities, {Books.Count} book series");
@@ -204,7 +220,8 @@ namespace Attrition
                 .Concat(Masteries.Keys)
                 .Concat(Masteries.Values.SelectMany(l => l.Select(g => g.Name)))
                 .Concat(Books.Select(b => b.Group))
-                .Concat(Books.SelectMany(b => b.Perks));
+                .Concat(Books.SelectMany(b => b.Perks))
+                .Concat(Pace.Keys);
             foreach (string n in names.Distinct())
             {
                 if (!all.ContainsKey(n)) Log.Warning($"[Attrition] skills.xml: unknown progression '{n}'");
@@ -213,19 +230,28 @@ namespace Attrition
 
         public static float XPTypeScale(Progression.XPTypes t) => XPScale.TryGetValue(t, out float s) ? s : 0f;
 
-        public static int PerkRankCost(int rank)
-        {
-            if (PerkCost.Length == 0) return 10000;
-            return PerkCost[Math.Min(Math.Max(rank, 1), PerkCost.Length) - 1];
-        }
+        public static float PaceOf(string name) => Pace.TryGetValue(name, out float v) ? v : 1f;
 
-        public static int AttributeLevelCost(int level)
+        /// <summary>
+        /// XP to go from level n-1 to level n of this perk, attribute or crafting skill: its type's curve
+        /// (cheap first steps, each later one dearer) times its pace (how fast that skill's XP comes in
+        /// while you're doing it, so a rank takes about as long to earn whatever the skill).
+        /// </summary>
+        public static int Cost(ProgressionClass pc, int n)
         {
-            if (AttributeCost.Length == 0) return 20000;
-            return AttributeCost[Math.Min(Math.Max(level - 1, 1), AttributeCost.Length) - 1];
+            float c;
+            if (pc.IsPerk)
+                c = PerkCost.Length > 0 ? PerkCost[Math.Min(Math.Max(n, 1), PerkCost.Length) - 1]
+                                        : PerkFirst * (float)Math.Pow(Math.Max(n, 1), PerkPower);
+            else if (pc.IsAttribute)
+                c = AttributeCost.Length > 0 ? AttributeCost[Math.Min(Math.Max(n - 1, 1), AttributeCost.Length) - 1]
+                                             : AttFirst * (float)Math.Pow(Math.Max(n - 1, 1), AttPower);
+            else if (pc.IsCrafting)
+                c = CraftLinear ? CraftBase + CraftPerLevel * (n - 1)
+                                : CraftFirst * (float)Math.Pow(Math.Max(n - 1, 1), CraftPower);
+            else return 10000;
+            return Math.Max(1, (int)Math.Round(c * PaceOf(pc.Name) / 10f) * 10);
         }
-
-        public static float CraftingLevelCost(int currentLevel) => CraftBase + CraftPerLevel * currentLevel;
 
         // --- parsing helpers ---
         private static IEnumerable<string> Split(string s) =>
