@@ -138,7 +138,10 @@ namespace Attrition
                 if (lead == null) continue;
 
                 EntityAlive target = lead.GetAttackTarget();
-                bool alert = target != null || lead.isInvestigateAlert;
+                // Tagging along behind a zombie that is after you isn't the same as knowing where you
+                // are: followers stay unalerted (so sneak attacks still work on them) until they see or
+                // hear you themselves. Following one to a gunshot does put them on edge.
+                bool alert = target == null && lead.isInvestigateAlert;
                 Vector3 goal;
                 if (target != null)
                 {

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Attrition: the world is finite, so alarms and bells don't conjure zombies next to you.
+  Vanilla's police car alarm spawns a fat cop and four police-car-horde zombies 10-20 m away; the
+  church bell spawns four sleepers. Here both are a loud noise instead (Attrition.dll, Hearing): every
+  awake zombie within earshot comes running, sleepers nearby wake, and the zombies of the areas
+  around come out of hiding toward it, all from the area's own count.
+  noise 100 carries 150 m (settings.xml Hearing metresPerNoise x noise, up to maxRange).
+-->
+<configs>
+	<remove xpath="/gameevents/action_sequence[@name='block_car_alarm_start']/action[@class='SpawnEntity']" />
+	<remove xpath="/gameevents/action_sequence[@name='block_car_alarm_start']/requirement" />
+	<append xpath="/gameevents/action_sequence[@name='block_car_alarm_start']">
+		<action class="Attrition.ActionAttritionNoise, Attrition">
+			<property name="noise" value="100" />
+		</action>
+	</append>
+
+	<remove xpath="/gameevents/action_sequence[@name='block_bell_spawn']/action[@class='SpawnEntity']" />
+	<remove xpath="/gameevents/action_sequence[@name='block_bell_spawn']/action[@class='RageZombies']" />
+	<append xpath="/gameevents/action_sequence[@name='block_bell_spawn']">
+		<action class="Attrition.ActionAttritionNoise, Attrition">
+			<property name="noise" value="90" />
+		</action>
+	</append>
+</configs>

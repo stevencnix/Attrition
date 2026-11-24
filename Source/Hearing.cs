@@ -19,7 +19,6 @@ namespace Attrition
     {
         private struct Last { public float Time, Radius; }
         private static readonly Dictionary<int, Last> last = new Dictionary<int, Last>();
-        private static readonly List<Entity> near = new List<Entity>();
 
         public static void Postfix(AIDirector __instance, Entity instigator, Vector3 position, string clipName, float volumeScale)
         {
@@ -34,14 +33,35 @@ namespace Attrition
             if (player != null && player.IsCrouching) volume *= noise.muffledWhenCrouched;
             float radius = Mathf.Min(Settings.HearingMax, volume * Settings.HearingPerNoise);
             if (radius < 3f) return;
+            if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
 
             // Footsteps and automatic fire come many times a second: one call per second unless it got louder.
             int src = instigator != null ? instigator.entityId : -1;
             if (last.TryGetValue(src, out Last l) && Time.time - l.Time < 1f && radius <= l.Radius) return;
             last[src] = new Last { Time = Time.time, Radius = radius };
 
-            World w = __instance.World;
-            if (w == null) return;
+            Hearing.Alert(__instance.World, position, volume, clipName);
+        }
+
+        public static void Clear() { last.Clear(); Hearing.Clear(); }
+    }
+
+    public static class Hearing
+    {
+        private static readonly List<Entity> near = new List<Entity>();
+        private static float budgetStart;
+        private static int called;
+
+        /// <summary>
+        /// A sound of this noise value at this spot: awake zombies in range come to look (running if
+        /// loud), loud ones wake nearby sleepers and call in unspawned zombies from the areas around
+        /// (Streets.CallIn, at most HearingCallIn every 30 s). Server side. Returns how many heard it.
+        /// </summary>
+        public static int Alert(World w, Vector3 position, float volume, string label)
+        {
+            if (w == null) return 0;
+            float radius = Mathf.Min(Settings.HearingMax, volume * Settings.HearingPerNoise);
+            if (radius < 3f) return 0;
             bool loud = volume >= Settings.HearingRunAt;
             int ticks = Mathf.Clamp(Mathf.RoundToInt(volume * 12f), 200, 1500); // how long they keep looking (20 ticks = 1 s)
             near.Clear();
@@ -68,9 +88,58 @@ namespace Attrition
                 heard++;
             }
             near.Clear();
-            if (Settings.Debug && loud) Log.Out($"[Attrition] {clipName} (noise {volume:0}) heard by {heard} zombies within {radius:0} m ({woke} woken within {wake:0} m)");
+
+            int came = 0;
+            if (loud && Settings.HearingCallIn > 0 && Settings.Streets)
+            {
+                if (Time.time - budgetStart >= 30f) { budgetStart = Time.time; called = 0; }
+                int want = Mathf.Min(Mathf.Clamp(Mathf.RoundToInt(volume / 20f), 1, 6), Settings.HearingCallIn - called);
+                came = Streets.CallIn(w, position, radius, want, ticks, true);
+                called += came;
+            }
+            if (Settings.Debug && loud) Log.Out($"[Attrition] {label} (noise {volume:0}) heard by {heard} zombies within {radius:0} m ({woke} woken within {wake:0} m, {came} called in)");
+            return heard;
         }
 
-        public static void Clear() => last.Clear();
+        public static void Clear() { budgetStart = 0f; called = 0; }
+    }
+
+    /// <summary>
+    /// Game event action (gameevents.xml): a loud noise at the event's block, heard as any other loud
+    /// sound (Hearing.Alert). Car alarms and church bells use it in place of vanilla's spawning zombies
+    /// out of thin air. class="Attrition.ActionAttritionNoise, Attrition", property noise (default 100).
+    /// </summary>
+    [UnityEngine.Scripting.Preserve]
+    public class ActionAttritionNoise : GameEvent.SequenceActions.BaseAction
+    {
+        private float noise = 100f;
+
+        public override void ParseProperties(DynamicProperties properties)
+        {
+            base.ParseProperties(properties);
+            properties.ParseFloat("noise", ref noise);
+        }
+
+        public override ActionCompleteStates OnPerformAction()
+        {
+            if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return ActionCompleteStates.Complete;
+            World w = GameManager.Instance?.World;
+            GameEventActionSequence seq = Owner;
+            Vector3 pos = Vector3.zero;
+            if (seq != null)
+            {
+                if (seq.TargetPosition.y != 0f) pos = seq.TargetPosition;
+                else if (seq.POIPosition != Vector3i.zero) pos = new Vector3(seq.POIPosition.x + 0.5f, seq.POIPosition.y + 0.5f, seq.POIPosition.z + 0.5f);
+                else if (seq.Target != null) pos = seq.Target.position;
+                else if (seq.Requester != null) pos = seq.Requester.position;
+            }
+            if (w != null && pos != Vector3.zero && Settings.Hearing)
+                Hearing.Alert(w, pos, noise, seq?.Name ?? "alarm");
+            else if (Settings.Debug) Log.Out("[Attrition] alarm noise: event has no position");
+            return ActionCompleteStates.Complete;
+        }
+
+        public override GameEvent.SequenceActions.BaseAction CloneChildSettings() =>
+            new ActionAttritionNoise { noise = noise };
     }
 }

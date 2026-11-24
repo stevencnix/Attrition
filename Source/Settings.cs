@@ -64,7 +64,8 @@ namespace Attrition
         public static float HerdRange = 14f, HerdChance = 0.5f, RoamStep = 30f, SearchTime = 60f;
         public static int RememberMax = 40;
         public static bool Hearing = true;
-        public static float HearingPerNoise = 1.5f, HearingMax = 150f, HearingRunAt = 30f, HearingWakeSleepers = 0.5f;
+        public static float HearingPerNoise = 1.5f, HearingMax = 150f, HearingRunAt = 40f, HearingWakeSleepers = 0.5f;
+        public static int HearingCallIn = 12;
 
         // Quests
         public static bool QuestDrawFromPopulation = true;
@@ -308,6 +309,7 @@ namespace Attrition
                     HearingMax = Float(he, "maxRange", HearingMax);
                     HearingRunAt = Float(he, "runAt", HearingRunAt);
                     HearingWakeSleepers = Mathf.Clamp01(Float(he, "wakeSleepers", HearingWakeSleepers));
+                    HearingCallIn = Mathf.Max(0, (int)Float(he, "callIn", HearingCallIn));
                 }
                 XElement st = root.Element("Streets");
                 if (st != null)

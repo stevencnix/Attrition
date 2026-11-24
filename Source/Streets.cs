@@ -219,13 +219,14 @@ namespace Attrition
             {
                 Group g = groups[gi];
                 EntityPlayer prey = null;
+                EntityAlive chaser = null;
                 Vector3 sum = Vector3.zero;
                 int n = 0;
                 for (int i = g.Members.Count - 1; i >= 0; i--)
                 {
                     EntityAlive z = w.GetEntity(g.Members[i]) as EntityAlive;
                     if (z == null || z.IsDead() || z.IsDespawned) { memberOf.Remove(g.Members[i]); g.Members.RemoveAt(i); continue; }
-                    if (prey == null && z.GetAttackTarget() is EntityPlayer ep) prey = ep;
+                    if (prey == null && z.GetAttackTarget() is EntityPlayer ep) { prey = ep; chaser = z; }
                     sum += z.position; n++;
                 }
                 if (n == 0)
@@ -241,9 +242,12 @@ namespace Attrition
 
                 if (prey != null)
                 {
+                    // Follow the one that went for you, not you: they find you only if they see or hear
+                    // you once they get there, so a sneak kill on one doesn't hand the group your position.
+                    Vector3 toward = chaser.position + (prey.position - chaser.position).normalized * 4f;
                     foreach (int id in g.Members)
                         if (w.GetEntity(id) is EntityAlive z && z.GetAttackTarget() == null && (z.position - centre).sqrMagnitude < 900f)
-                            z.SetInvestigatePosition(prey.position, 400, false);
+                            z.SetInvestigatePosition(toward + new Vector3(Random.Range(-3f, 3f), 0f, Random.Range(-3f, 3f)), 400, false);
                     g.NextDrift = now + 30f;
                     continue;
                 }
@@ -300,6 +304,59 @@ namespace Attrition
         {
             float r = degrees * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r);
             return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
+        }
+
+        /// <summary>
+        /// Zomboid: a loud noise calls in the zombies of the areas around it that aren't on screen
+        /// (in buildings by day, or simply not loaded yet), any district including farms and the
+        /// wilderness. Up to want of them come out of sight, within reach of a player, and head for
+        /// the noise (running if run). Each is booked on its own area's line, so nothing is created:
+        /// an area that's been cleared sends nobody. Returns how many came.
+        /// </summary>
+        public static int CallIn(World w, Vector3 noise, float radius, int want, int ticks, bool run)
+        {
+            if (want <= 0 || w == null) return 0;
+            if (w.aiDirector?.BloodMoonComponent != null && w.aiDirector.BloodMoonComponent.BloodMoonActive) return 0;
+            int cap = GamePrefs.GetInt(EnumGamePrefs.MaxSpawnedZombies);
+            int room = Mathf.FloorToInt(cap * (1f - Settings.StreetsReserve)) - GameStats.GetInt(EnumGameStats.EnemyCount);
+            want = Mathf.Min(want, room);
+            int came = 0;
+            foreach (ChunkAreaBiomeSpawnData sd in Population.AreasNear(w, noise, radius))
+            {
+                if (came >= want) break;
+                if (sd?.chunk == null || Settings.ReclaimedSafe && Population.HasFlag(sd, Population.ReclaimedKey)) continue;
+                Population.EnsureInit(w, sd);
+                if (Population.Available(w, sd) <= 0) continue;
+                long key = Population.KeyOf(sd);
+                Group g = null;
+                for (int tries = 0; came < want && tries < want + 2; tries++)
+                {
+                    Vector3 pos;
+                    bool placed = g != null && NextTo(w, g.Anchor, out pos) || OpenSpot(w, sd, out pos);
+                    if (!placed) break;
+                    if (!Population.Reserve(w, sd, out int idHash, out string group)) break;
+                    int classId = EntityGroups.GetRandomFromGroup(group, ref lastClassId);
+                    if (classId == 0 || !EntityClass.list.ContainsKey(classId)) { sd.DecCount(idHash, false); break; }
+                    Entity e = EntityFactory.CreateEntity(classId, pos, new Vector3(0f, Random.Range(0f, 360f), 0f));
+                    if (e == null) { sd.DecCount(idHash, false); break; }
+                    e.SetSpawnerSource(EnumSpawnerSource.Biome, sd.chunk.Key, idHash);
+                    w.SpawnEntityInWorld(e);
+                    if (g == null)
+                    {
+                        g = new Group { Area = key, Bounds = sd.area, Anchor = pos, Left = 0, Created = Time.time, NextDrift = Time.time + Random.Range(40f, 90f) };
+                        groups.Add(g);
+                    }
+                    g.Members.Add(e.entityId);
+                    memberOf[e.entityId] = g;
+                    if (e is EntityAlive z)
+                    {
+                        float err = (pos - noise).magnitude * 0.15f;
+                        z.SetInvestigatePosition(noise + new Vector3(Random.Range(-err, err), 0f, Random.Range(-err, err)), ticks, run);
+                    }
+                    came++;
+                }
+            }
+            return came;
         }
 
         public static void Reset()
