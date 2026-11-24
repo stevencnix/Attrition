@@ -51,11 +51,40 @@
 	<!-- Global multiplier on all skill XP. 2 = learn twice as fast. -->
 	<Scale value="1.0" />
 
-	<!-- Cost of each perk rank, rank 1 first. Perks with more ranks reuse the last value. -->
-	<PerkCost value="8000,25000,60000,120000,220000" />
-
-	<!-- Cost of each attribute level, level 2 first (attributes start at 1). -->
-	<AttributeCost value="5000,10000,15000,25000,35000,50000,70000,90000,120000" />
+	<!-- ===== COSTS: a curve per kind, times each skill's pace =====
+	     XP for the next level = first x level^power x pace (attributes and crafting skills: x (level-1)^power,
+	     as they start at 1). The first steps come quickly; each later one takes longer.
+	     Perks, pace 1:  rank 1 3,000   2 12,860   3 30,140   4 55,140   5 88,100   (all 5: 189k)
+	     A fixed list still works instead of the curve: <PerkCost value="8000,25000,60000,120000,220000" />. -->
+	<PerkCost first="3000" power="2.1" />
+	<!-- Attributes, level 2 first: 4,000  13,000  26,000  42,000  62,000  84,000  109,000  137,000  168,000 (to 10: 645k).
+	     Attributes take AttributeShare of the XP of every perk that trains them, so they need no pace. -->
+	<AttributeCost first="4000" power="1.7" />
+	<!-- Pace: how fast a skill's XP comes in while you're doing that thing, so that each rank takes about
+	     as long to earn whatever the skill. Pace 1 is a skill that earns about 25,000 XP an hour of
+	     doing it. Measured from playtests (Attrition_playtest.csv in the save folder):
+	       a weapon perk gets all of a kill's skill XP (about 2,400 a kill), ~100,000 an hour of fighting;
+	       mining ~30,000 an hour; looting ~9,000; sprinting ~6,000; jumping ~2,000.
+	     Rank 1 of a weapon perk: about 5 kills; rank 5: about 315 in all. Of Parkour: about 12 jumps; rank 5: about 760.
+	     A skill not listed has pace 1. Raise a pace to slow a skill down, lower it to speed it up. -->
+	<Pace value="4"    skills="perkGunslinger, perkDeadEye, perkBoomstick, perkMachineGunner, perkArchery, perkJavelinMaster, perkBrawler, perkPummelPete, perkSkullCrusher, perkDeepCuts" />
+	<Pace value="3"    skills="perkDemolitionsExpert" />
+	<Pace value="2"    skills="perkHiddenStrike" />
+	<Pace value="1.5"  skills="perkPenetrator, perkSiphoningStrikes, perkGrandSlam" />
+	<Pace value="1.2"  skills="perkMiner69r, perkMotherLode, perkSalvageOperations" />
+	<Pace value="1"    skills="perkRunAndGun, perkFromTheShadows" />
+	<Pace value="0.4"  skills="perkLuckyLooter, perkJunkMiner, perkAnimalTracker, perkAdvancedEngineering" />
+	<Pace value="0.3"  skills="perkTheHuntsman" />
+	<Pace value="0.25" skills="perkRuleOneCardio" />
+	<Pace value="0.2"  skills="perkPainTolerance, perkPackMule, perkLockPicking, perkGreaseMonkey, perkBetterBarter, perkDaringAdventurer" />
+	<Pace value="0.15" skills="perkHardTarget, perkTreasureHunter, perkPerceptionMastery, perkStrengthMastery, perkFortitudeMastery, perkAgilityMastery, perkIntellectMastery" />
+	<Pace value="0.1"  skills="perkParkour, perkHealingFactor, perkLightArmor, perkMediumArmor, perkHeavyArmor, perkPhysician, perkMasterChef, perkLivingOffTheLand, perkElectrocutioner, perkTurrets, perkCharismaticNature" />
+	<Pace value="0.05" skills="perkInfiltrator, perkSlowMetabolism" />
+	<!-- Crafting skills: weapon and tool skills also learn from fighting and working with what they make
+	     (fightScale below), the rest only from making things. -->
+	<Pace value="0.6"  skills="craftingKnuckles, craftingBlades, craftingClubs, craftingSledgehammers, craftingBows, craftingSpears, craftingHandguns, craftingShotguns, craftingRifles, craftingMachineGuns, craftingExplosives" />
+	<Pace value="0.5"  skills="craftingHarvestingTools, craftingRepairTools, craftingSalvageTools" />
+	<Pace value="0.3"  skills="craftingRobotics, craftingArmor, craftingBackpack, craftingMedical, craftingFood, craftingSeeds, craftingElectrician, craftingTraps, craftingWorkstations, craftingVehicles" />
 	<AttributeShare value="0.4" />
 
 	<!-- Which activity trains which attribute. from = perk:share, ... ("craft" = crafting XP).
@@ -68,8 +97,11 @@
 		<Attribute name="attIntellect"  from="craft:0.5, perkBetterBarter, perkDaringAdventurer, perkCharismaticNature, perkAdvancedEngineering:0.5, perkGreaseMonkey:0.5, perkElectrocutioner, perkTurrets, perkPhysician:0.5, perkMasterChef:0.5, perkLivingOffTheLand:0.5" />
 	</AttributeMap>
 
-	<!-- Crafting skill cost from level L to L+1 = base + perLevel x L. About 240k XP to reach 100. -->
-	<CraftingCost base="400" perLevel="40" />
+	<!-- Crafting skill cost from level L to L+1 = first x L^power x pace. Pace 1: level 2 costs 60,
+	     level 25 2,860, level 50 6,560, level 100 14,900 (680k in all). A weapon skill (pace 0.6) learns
+	     about 700 a kill: level 10 in 3 kills, 50 in about 125, 100 in about 580.
+	     The old straight line still works: <CraftingCost base="400" perLevel="40" />. -->
+	<CraftingCost first="60" power="1.2" />
 
 	<!-- false: magazines raise skill levels as in vanilla, and levels unlock recipes.
 	     starter="false": nothing is known at start (not recommended). -->

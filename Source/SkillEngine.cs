@@ -224,7 +224,7 @@ namespace Attrition
             switch (pc.Type)
             {
                 case ProgressionType.Perk:
-                    LevelUp(p, pc, pv, xp, lvl => SkillConfig.PerkRankCost(lvl), gated: true);
+                    LevelUp(p, pc, pv, xp, lvl => SkillConfig.Cost(pc, lvl), gated: true);
                     if (propagate)
                     {
                         if (SkillConfig.AttributeMap.TryGetValue(name, out var atts))
@@ -241,13 +241,13 @@ namespace Attrition
                     break;
 
                 case ProgressionType.Attribute:
-                    LevelUp(p, pc, pv, xp, lvl => SkillConfig.AttributeLevelCost(lvl), gated: false);
+                    LevelUp(p, pc, pv, xp, lvl => SkillConfig.Cost(pc, lvl), gated: false);
                     if (SkillConfig.Masteries.TryGetValue(name, out var masteries))
                         foreach (Grant g in masteries) AddXP(p, g.Name, xp * g.Scale, propagate: false);
                     break;
 
                 case ProgressionType.Crafting:
-                    LevelUp(p, pc, pv, xp, lvl => (int)SkillConfig.CraftingLevelCost(lvl - 1), gated: false);
+                    LevelUp(p, pc, pv, xp, lvl => SkillConfig.Cost(pc, lvl), gated: false);
                     break;
             }
         }
@@ -446,9 +446,7 @@ namespace Attrition
             ProgressionClass pc = pv?.ProgressionClass;
             if (pc == null || p == null || pv.Level >= pc.MaxLevel) return false;
             int next = pv.Level + 1;
-            if (pc.IsPerk) cost = SkillConfig.PerkRankCost(next);
-            else if (pc.IsAttribute) cost = SkillConfig.AttributeLevelCost(next);
-            else if (pc.IsCrafting) cost = (int)SkillConfig.CraftingLevelCost(pv.Level);
+            if (pc.IsPerk || pc.IsAttribute || pc.IsCrafting) cost = SkillConfig.Cost(pc, next);
             else return false;
             bank = p.Buffs.GetCustomVar(Bank + pc.Name);
             return true;
@@ -468,9 +466,7 @@ namespace Attrition
                 if (!all && bank <= 0f && pv.Level <= Math.Max(0, pc.MinLevel)) continue;
                 int next = pv.Level + 1;
                 string cost = pv.Level >= pc.MaxLevel ? "max"
-                    : pc.IsPerk ? SkillConfig.PerkRankCost(next).ToString()
-                    : pc.IsAttribute ? SkillConfig.AttributeLevelCost(next).ToString()
-                    : ((int)SkillConfig.CraftingLevelCost(pv.Level)).ToString();
+                    : SkillConfig.Cost(pc, next).ToString();
                 string gate = pc.IsPerk && pv.Level < pc.MaxLevel && pv.CalculatedMaxLevel(p) < next ? "  (needs attribute)" : "";
                 yield return $"{pc.Type,-9} {pc.Name,-28} lvl {pv.Level}/{pc.MaxLevel}  xp {bank:0}/{cost}{gate}";
             }
