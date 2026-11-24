@@ -33,7 +33,66 @@ namespace Attrition
         private static readonly Dictionary<long, Group> forming = new Dictionary<long, Group>(); // area -> group still being placed
         private static readonly List<Group> groups = new List<Group>();
         private static readonly Dictionary<int, Group> memberOf = new Dictionary<int, Group>(); // entity id -> its group
-        private static float spawnTimer, driftTimer;
+        private static float spawnTimer, driftTimer, recountTimer;
+        private static readonly Dictionary<long, int> live = new Dictionary<long, int>();      // (area chunk key, line) -> zombies in the world
+        private static readonly HashSet<long> overBefore = new HashSet<long>(), overNow = new HashSet<long>();
+        private static readonly List<KeyValuePair<int, int>> fixes = new List<KeyValuePair<int, int>>();
+        private static int healed;
+
+        private static long LineKey(long chunkKey, int idHash) => chunkKey * 31 + idHash;
+
+        /// <summary>
+        /// Each area line counts how many of its zombies are out right now, saved with the chunk. The
+        /// game only lowers it when a zombie leaves while its home chunk is loaded, and only puts it
+        /// right when the area respawns, which in a finite world is never. Every leak (a zombie that
+        /// roamed off, a chunk that unloaded first, a crash) used to keep a place on the street taken
+        /// for good, until whole districts showed a trickle. Here the areas near players are recounted
+        /// against the zombies really in the world; a line still over after two checks (20 s, so a
+        /// spawn in flight isn't mistaken for a leak) is set to what's there.
+        /// </summary>
+        private static void Recount(World w)
+        {
+            live.Clear();
+            foreach (Entity e in w.Entities.list)
+            {
+                if (!(e is EntityEnemy z) || z.IsDead() || z.GetSpawnerSource() != EnumSpawnerSource.Biome) continue;
+                long k = LineKey(z.GetSpawnerSourceChunkKey(), z.GetSpawnerSourceBiomeIdHash());
+                live.TryGetValue(k, out int n);
+                live[k] = n + 1;
+            }
+            overNow.Clear();
+            var seen = new HashSet<long>();
+            foreach (EntityPlayer p in w.GetPlayers())
+            {
+                if (p == null || !p.Spawned) continue;
+                foreach (ChunkAreaBiomeSpawnData sd in Population.AreasNear(w, p.position, Settings.StreetsRadius + 80f))
+                {
+                    if (sd?.chunk == null || !seen.Add(sd.chunk.Key)) continue;
+                    fixes.Clear();
+                    foreach (var kv in Population.Lines(w, sd))
+                    {
+                        long k = LineKey(sd.chunk.Key, kv.Key);
+                        live.TryGetValue(k, out int n);
+                        if (kv.Value.count <= n) continue;
+                        if (overBefore.Contains(k)) fixes.Add(new KeyValuePair<int, int>(kv.Key, n));
+                        else overNow.Add(k);
+                    }
+                    foreach (var f in fixes)
+                    {
+                        sd.entitesSpawned.TryGetValue(f.Key, out var v);
+                        if (Settings.Debug) Log.Out($"[Attrition] Streets: area {sd.area.x},{sd.area.y} counted {v.count} out but {f.Value} are, freed {v.count - f.Value} (of {v.maxCount} left)");
+                        healed += v.count - f.Value;
+                        sd.SetCounts(f.Key, f.Value, v.maxCount);
+                        sd.chunk.isModified = true;
+                    }
+                }
+            }
+            overBefore.Clear();
+            foreach (long k in overNow) overBefore.Add(k);
+        }
+
+        /// <summary>Street places freed by Recount since the game started (atstreets).</summary>
+        public static int Healed => healed;
         private static int playerIndex, lastClassId = -1;
 
         public static void Tick(World w, float dt)
@@ -41,6 +100,8 @@ namespace Attrition
             if (!Settings.Streets || w == null) return;
             driftTimer += dt;
             if (driftTimer >= 5f) { driftTimer = 0f; Drift(w); }
+            recountTimer += dt;
+            if (recountTimer >= 10f) { recountTimer = 0f; Recount(w); }
 
             spawnTimer += dt;
             if (spawnTimer < 1f / Settings.StreetsPerSecond) return;

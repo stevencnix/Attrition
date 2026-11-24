@@ -123,6 +123,10 @@ namespace Attrition
             }
         }
 
+        /// <summary>The area's enemy spawn lines (a copy, so the caller may change counts).</summary>
+        public static List<KeyValuePair<int, ChunkAreaBiomeSpawnData.CountsAndTime>> Lines(World w, ChunkAreaBiomeSpawnData sd) =>
+            new List<KeyValuePair<int, ChunkAreaBiomeSpawnData.CountsAndTime>>(EnemyEntries(w, sd));
+
         /// <summary>Zombies that still exist in the area (alive now or waiting to spawn).</summary>
         public static int Remaining(World w, ChunkAreaBiomeSpawnData sd)
         {
