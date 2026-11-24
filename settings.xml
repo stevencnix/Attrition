@@ -61,9 +61,18 @@
 	       guns 35-108 -> 50-150 m, explosions 120 -> 150 m.
 	     Awake zombies in range come to look; at runAt noise or more they come running. The farther away they
 	     heard it, the rougher their guess of where. Walls don't block it.
+	     runAt 40: guns, explosions, alarms and bells are loud; doors, crates, cars and your own grunts of
+	       pain (30) are not, so looting or a sneak fight doesn't alert the block.
 	     wakeSleepers: loud sounds (runAt and up) also wake sleeping zombies already in the world within
-	     this share of their range (a gunshot: 25-75 m). 0 = only the game's own stealth wakes them. -->
-	<Hearing enabled="true" metresPerNoise="1.5" maxRange="150" runAt="30" wakeSleepers="0.5" />
+	     this share of their range (a gunshot: 25-75 m). 0 = only the game's own stealth wakes them.
+	     callIn: loud sounds also bring out zombies of the surrounding areas that aren't on screen (in
+	       the buildings by day, or not loaded yet), in any district, farms and wilderness too. They come
+	       out of sight and run for the noise: about 1 per 20 noise per sound (a pipe rifle 3, an
+	       explosion 6), at most callIn every 30 s. They come out of each area's own count, so a cleared
+	       area sends nobody. 0 = off.
+	     Police car alarms and church bells make a loud noise (100) here instead of spawning zombies
+	     out of nowhere next to you (Config/gameevents.xml). -->
+	<Hearing enabled="true" metresPerNoise="1.5" maxRange="150" runAt="40" wakeSleepers="0.5" callIn="12" />
 
 	<!-- ===== PACKED STREETS =====
 	     Towns are full when you get there, not filled in around you. Every downtown, commercial,
