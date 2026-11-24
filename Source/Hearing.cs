@@ -143,3 +143,28 @@ namespace Attrition
             new ActionAttritionNoise { noise = noise };
     }
 }
+
+namespace Attrition
+{
+    /// <summary>
+    /// Vanilla: whenever a zombie finishes (or drops) looking at a spot, it turns alert for 10-17 s,
+    /// and an alert zombie can't be sneak attacked. Vanilla seldom sends zombies anywhere, but here
+    /// streets roam, herds follow, and footsteps are heard, so a whole street was always just done
+    /// looking and on edge. A calm look (SetInvestigatePosition isAlert false: roaming, following,
+    /// faint sounds) now ends calm; one that was alert (a gunshot, losing you) ends as in vanilla.
+    /// </summary>
+    [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.ClearInvestigatePosition))]
+    public static class Patch_CalmLookEndsCalm
+    {
+        public static void Prefix(EntityAlive __instance, out int __state)
+        {
+            // The look may have just run out (ticks already 0), so go by the spot, not the timer.
+            __state = __instance.InvestigatePosition != UnityEngine.Vector3.zero && !__instance.isInvestigateAlert ? __instance.GetAlertTicks() : -1;
+        }
+
+        public static void Postfix(EntityAlive __instance, int __state)
+        {
+            if (__state >= 0) __instance.SetAlertTicks(__state);
+        }
+    }
+}
