@@ -36,7 +36,7 @@ namespace Attrition
         public static float DayShare = 0.4f, DeathPenalty = 0.2f, LearnTogether = 0.25f, LearnTogetherRadius = 20f;
         public static int AmbienceMin = 15;
 
-        public static bool CraftFromStorage = true, MergedClaimStorage = false, StorageLog = true;
+        public static bool CraftFromStorage = true, MergedClaimStorage = true, StorageLog = true;
         public static bool CratePickup = true;
         public static float CratePickupSeconds = 2f;
         public static bool DoorLockpick = true;

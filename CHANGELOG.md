@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Zombies lose interest in noise.** One that comes to look at a sound and finds nothing now wanders around the spot for a while (two to four looks, 10-20 s apart), then drifts off: a street group goes back to roaming, and any other zombie walks back to where it was when it heard it. Sleepers a fight woke go back to their building. Before, they stood where the noise had been until you came back. Zombies on their way to a noise still pull in followers, so herds still form.
+- **Building noise fades.** The heat that wakes a building's room ("spill") halves every 30 s of quiet. Before, it never went down, so a few shots spread over days added up the same as a fight, and buildings near your base would eventually spill.
+- **Merged claim storage is on by default** (it was already on in the shipped settings.xml); the README no longer calls it experimental. **Debug logging ships off.**
 - **Fix: contracts could pay twice.** A paid contract wasn't saved until the next in-game day, so quitting and reloading before then let you collect it again.
 - **Fix (multiplayer): a client could act for another player.** The craft-from-storage take and the trader-visit / scout's-notes requests trusted the player id the client sent, so a modified client could empty someone else's claim crates. The server now only accepts them for the sender.
 - **Fix: `atsettings` could scale the preset twice.** Changing a setting reloads settings.xml; kill XP and district loot bonuses missing from the file were multiplied by the preset again on each reload.

@@ -14,6 +14,9 @@ namespace Attrition
     ///     crowd and a crowd becomes a herd.
     ///   Search: a zombie that loses you walks to where it last had you and mills about there for
     ///     searchTime seconds before it goes back to roaming.
+    ///   Curiosity: a zombie that heard something (Hearing, Spill) goes to look, wanders around the
+    ///     spot for a while, then loses interest: a street group goes back to roaming, and anyone
+    ///     else walks back to where it came from (a woken sleeper to its building).
     ///   Rebooking: a zombie that walks into another area moves to that area's count, so a herd that
     ///     crosses town really takes its zombies with it (kills, census and reclaiming stay right).
     /// Roaming itself (groups wandering across town) is in Streets; remembered spots are in Spots.
@@ -32,6 +35,62 @@ namespace Attrition
         private const int HerdJoinMax = 40; // a group stops growing here (zombies still follow)
         private static readonly Dictionary<int, Vector3> chasing = new Dictionary<int, Vector3>(); // id -> where its player last was
         private static readonly Dictionary<int, SearchState> searching = new Dictionary<int, SearchState>();
+
+        private class Interest
+        {
+            public Vector3 Spot, Home;
+            public float Started, Next;
+            public int Phase, Left; // 0 going to look, 1 looking around, 2 walking home
+        }
+
+        private const float GoingMax = 180f; // a zombie that hasn't got there by now starts looking where it is
+        private static readonly Dictionary<int, Interest> curious = new Dictionary<int, Interest>();
+
+        /// <summary>
+        /// A zombie was sent to look at a sound. home = where it was when it heard it (kept from an
+        /// earlier sound if it was already curious, so it still goes back to where it really came from).
+        /// </summary>
+        public static void Heard(EntityAlive z, Vector3 spot, Vector3 home)
+        {
+            if (z == null || !Settings.Search) return;
+            float now = Time.time;
+            if (curious.TryGetValue(z.entityId, out Interest i)) { i.Spot = spot; i.Phase = 0; i.Started = now; return; }
+            curious[z.entityId] = new Interest { Spot = spot, Home = home, Started = now };
+        }
+
+        /// <summary>True while curiosity is driving this zombie (looking around or walking home: it neither herds nor leads).</summary>
+        private static bool UpdateCurious(EntityEnemy z, float now)
+        {
+            if (!curious.TryGetValue(z.entityId, out Interest i)) return false;
+            if (z.GetAttackTarget() != null) { curious.Remove(z.entityId); return false; } // found someone: the chase (and Search) takes over
+            switch (i.Phase)
+            {
+                case 0:
+                    if (z.HasInvestigatePosition && now - i.Started < GoingMax) return false; // on its way: others may fall in behind it
+                    i.Phase = 1; i.Left = Random.Range(2, 5); i.Next = now;
+                    return true;
+                case 1:
+                    if (now < i.Next) return true;
+                    if (i.Left > 0)
+                    {
+                        Vector3 look = i.Spot + Jitter(10f);
+                        look.y = i.Spot.y;
+                        z.SetInvestigatePosition(look, 300, false);
+                        i.Left--;
+                        i.Next = now + Random.Range(10f, 20f);
+                        return true;
+                    }
+                    // Lost interest. A street group's member rejoins its group's roaming (Streets.Drift).
+                    if (Streets.InGroup(z.entityId) || (i.Home - z.position).sqrMagnitude < 25f) { curious.Remove(z.entityId); return false; }
+                    z.SetInvestigatePosition(i.Home + Jitter(2f), 2400, false);
+                    i.Phase = 2; i.Next = now + 120f;
+                    return true;
+                default:
+                    if (z.HasInvestigatePosition && now < i.Next) return true;
+                    curious.Remove(z.entityId);
+                    return false;
+            }
+        }
         private static readonly Dictionary<int, EntityEnemy> scan = new Dictionary<int, EntityEnemy>();
         private static readonly List<EntityEnemy> movers = new List<EntityEnemy>(), idle = new List<EntityEnemy>();
         private static readonly List<Entity> buf = new List<Entity>();
@@ -54,7 +113,8 @@ namespace Attrition
             {
                 if (Settings.Roam) Rebook(w, z);
                 if (bloodMoon) continue; // the night's own AI runs the show
-                if (Settings.Search && UpdateSearch(w, z, now)) continue;
+                if (Settings.Search && UpdateSearch(w, z, now)) { curious.Remove(z.entityId); continue; }
+                if (UpdateCurious(z, now)) continue;
                 if (z.GetAttackTarget() != null || (z.HasInvestigatePosition && (z.InvestigatePosition - z.position).sqrMagnitude > 16f)) movers.Add(z);
                 else if (!z.HasInvestigatePosition) idle.Add(z);
             }
@@ -179,7 +239,8 @@ namespace Attrition
             stale.Clear();
             foreach (int id in chasing.Keys) if (!scan.ContainsKey(id)) stale.Add(id);
             foreach (int id in searching.Keys) if (!scan.ContainsKey(id)) stale.Add(id);
-            foreach (int id in stale) { chasing.Remove(id); searching.Remove(id); }
+            foreach (int id in curious.Keys) if (!scan.ContainsKey(id)) stale.Add(id);
+            foreach (int id in stale) { chasing.Remove(id); searching.Remove(id); curious.Remove(id); }
             stale.Clear();
             scan.Clear();
         }
@@ -192,7 +253,7 @@ namespace Attrition
 
         public static void Reset()
         {
-            chasing.Clear(); searching.Clear(); scan.Clear();
+            chasing.Clear(); searching.Clear(); curious.Clear(); scan.Clear();
             movers.Clear(); idle.Clear();
             timer = 0f;
         }

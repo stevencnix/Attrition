@@ -39,7 +39,7 @@ namespace Attrition
     }
 
     /// <summary>
-    /// EXPERIMENTAL. Merged claim storage (settings.xml ClaimStorage merged): opening any player-placed crate inside your
+    /// Merged claim storage (settings.xml ClaimStorage merged, on by default): opening any player-placed crate inside your
     /// own land claim shows every crate in that claim as one scrolling grid (9 wide), sized by the total
     /// of their slots. Items physically stay in their own crates: the merged grid is a view.
     ///

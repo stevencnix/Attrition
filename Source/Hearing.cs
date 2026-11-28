@@ -84,7 +84,9 @@ namespace Attrition
                 if (!loud && z.HasInvestigatePosition) continue; // a footstep doesn't distract from a gunshot
                 float err = Mathf.Sqrt(d2) * 0.15f;
                 Vector3 guess = position + new Vector3(Random.Range(-err, err), 0f, Random.Range(-err, err));
+                Vector3 home = z.position;
                 z.SetInvestigatePosition(guess, ticks, loud);
+                Herds.Heard(z, guess, home);
                 heard++;
             }
             near.Clear();

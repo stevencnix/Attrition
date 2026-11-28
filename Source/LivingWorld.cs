@@ -5,13 +5,17 @@ using UnityEngine;
 namespace Attrition
 {
     /// <summary>
-    /// Buildings spill into the street. Loud noise (about 10 gunshots or 2 explosions) right next to a
-    /// building wakes one of its unopened rooms; those sleepers spawn awake and head for the noise.
-    /// They are the building's own counted occupants, not new zombies.
+    /// Buildings spill into the street. Loud noise (a handful of gunshots or an explosion) right next to
+    /// a building wakes one of its unopened rooms; those sleepers spawn awake and head for the noise,
+    /// look around, and in time wander back inside (Herds.Heard). They are the building's own counted
+    /// occupants, not new zombies. The building's noise heat fades: it halves every 30 s of quiet, so
+    /// only a fight wakes a room, not a few shots spread over days.
     /// </summary>
     public static class Spill
     {
+        private const float HalfLife = 30f;
         private static readonly Dictionary<int, float> loudness = new Dictionary<int, float>();
+        private static readonly Dictionary<int, float> heardAt = new Dictionary<int, float>();
         private static readonly Dictionary<int, float> cooldown = new Dictionary<int, float>();
         private static readonly Dictionary<SleeperVolume, Vector3> pending = new Dictionary<SleeperVolume, Vector3>();
         private static readonly List<PrefabInstance> pis = new List<PrefabInstance>();
@@ -25,7 +29,11 @@ namespace Attrition
             foreach (PrefabInstance pi in pis)
             {
                 if (pi.sleeperVolumes.Count == 0) continue;
-                float l = (loudness.TryGetValue(pi.id, out float v) ? v : 0f) + value;
+                float now = Time.time;
+                float l = value;
+                if (loudness.TryGetValue(pi.id, out float v) && heardAt.TryGetValue(pi.id, out float t))
+                    l += v * Mathf.Pow(0.5f, (now - t) / HalfLife);
+                heardAt[pi.id] = now;
                 if (l < Settings.SpillHeat) { loudness[pi.id] = l; continue; }
                 loudness[pi.id] = 0f;
                 if (cooldown.TryGetValue(pi.id, out float until) && Time.time < until) continue;
@@ -73,7 +81,7 @@ namespace Attrition
 
         public static void Done(SleeperVolume v) => pending.Remove(v);
 
-        public static void Clear() { loudness.Clear(); cooldown.Clear(); pending.Clear(); }
+        public static void Clear() { loudness.Clear(); heardAt.Clear(); cooldown.Clear(); pending.Clear(); }
     }
 
     [HarmonyPatch(typeof(SleeperVolume), nameof(SleeperVolume.AddEnemyToWorld))]
@@ -83,7 +91,9 @@ namespace Attrition
         {
             if (zombie == null || !Spill.TryGetTarget(__instance, out Vector3 target)) return;
             zombie.ConditionalTriggerSleeperWakeUp();
+            Vector3 home = zombie.position; // its room: where it goes back to once it loses interest
             zombie.SetInvestigatePosition(target, 6000);
+            Herds.Heard(zombie, target, home);
         }
     }
 
