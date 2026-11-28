@@ -225,6 +225,8 @@ namespace Attrition
             return true;
         }
 
+        public static bool InGroup(int entityId) => memberOf.ContainsKey(entityId);
+
         /// <summary>A zombie fell in behind another: it joins the other's group, which is how a herd grows.</summary>
         public static bool Join(int followerId, int leaderId, int max)
         {
@@ -412,7 +414,9 @@ namespace Attrition
                     if (e is EntityAlive z)
                     {
                         float err = (pos - noise).magnitude * 0.15f;
-                        z.SetInvestigatePosition(noise + new Vector3(Random.Range(-err, err), 0f, Random.Range(-err, err)), ticks, run);
+                        Vector3 spot = noise + new Vector3(Random.Range(-err, err), 0f, Random.Range(-err, err));
+                        z.SetInvestigatePosition(spot, ticks, run);
+                        Herds.Heard(z, spot, pos);
                     }
                     came++;
                 }

@@ -49,7 +49,8 @@
 
 	<!-- ===== LIVING WORLD =====
 	     spill: loud noise right next to a building (spillHeat of noise heat: a gunshot is about 0.5-1,
-	     an explosion 5) wakes one of its unopened rooms; its sleepers come out toward the noise.
+	     an explosion 5) wakes one of its unopened rooms; its sleepers come out toward the noise. The heat
+	     halves every 30 s of quiet, so it takes a fight, not a few shots spread over days.
 	     siege: each in-game day, siegeBase + siegePerWeek x weeks zombies (max siegeMax) drift from
 	     within siegeRadius into the area around each player's bedroll. Only existing zombies move. -->
 	<LivingWorld spill="true" spillHeat="4"
@@ -96,7 +97,9 @@
 	       districts and unloaded ground. Off: they shuffle about their own 80 m area as before.
 	       A zombie that walks into another area moves to that area's count.
 	     search: a zombie that loses you walks to where it last had you and looks around there for up
-	       to searchTime seconds before it goes back to roaming.
+	       to searchTime seconds before it goes back to roaming. Zombies that come to look at a sound
+	       wander around the spot for a while, then lose interest: street groups roam on, and the rest
+	       (woken sleepers too) walk back to where they came from.
 	     remember: when you walk away and a street zombie despawns, its area remembers where it stood
 	       and what it was (up to rememberMax per area, saved with the world); it comes back there.
 	       Off: they come back anywhere in the area. -->
@@ -217,9 +220,9 @@
 	     anything but 1, yours wins. 1 = vanilla. Multiplayer: server and clients should match. -->
 	<StackMultiplier value="4" />
 
-	<!-- EXPERIMENTAL, off by default. merged: opening any crate in your own land claim shows every crate
+	<!-- merged: opening any crate in your own land claim shows every crate
 	     in the claim as one scrolling grid (9 wide, up to 900 slots; crates holding items come first). Items stay in their own crates;
-	     the merged grid is a view that writes back to them. Try it on a throwaway save first.
+	     the merged grid is a view that writes back to them. Single player and hosts.
 	     log: detailed storage log (game log and Attrition_storage.log in the save folder), including
 	     an item audit every time the merged window closes. -->
 	<ClaimStorage merged="true" log="true" />
@@ -308,6 +311,6 @@
 	</LootStage>
 
 	<!-- Log what the mod does (zone, multiplier, swapped groups) to the game log. -->
-	<Debug value="true" />
+	<Debug value="false" />
 
 </Attrition>
