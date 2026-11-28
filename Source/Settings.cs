@@ -43,7 +43,7 @@ namespace Attrition
         public static float DoorLockpickSeconds = 10f, DoorLockpickBreakChance = 0.5f;
         public static float StackMultiplier = 4f;
         public static bool HerbalAntibioticsKnown = true;
-        public static string DeathMode = "practice"; // practice | newPerson | revenant | oneLife
+        public static string DeathMode = "revenant"; // practice | newPerson | revenant | oneLife
         public static bool OneLife => DeathMode == "oneLife";
         public static bool Revenant => DeathMode == "revenant";
         public static bool NewPerson => DeathMode == "newPerson" || DeathMode == "oneLife";
@@ -58,7 +58,7 @@ namespace Attrition
         public static bool NewGamePlus = true;
         public static float NgGoalPercent = 50f, NgXpPerRun = 0.25f, NgMaxXp = 3f;
         public static bool Regrowth = true, ContractsEnabled = true, ScoutNotes = true, CraftFromStorageClients = true, GrowLights = true;
-        public static readonly System.Collections.Generic.HashSet<string> GrowRooms = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase) { "bombshelter_10" };
+        public static readonly HashSet<string> GrowRooms = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "bombshelter_10" };
         public static float StormShare = 0.5f, FortMax = 0.75f;
         public static int FortRadius = 12, FortBlocks = 400, ContractRadius = 1500;
         public static float ContractPayMultiplier = 1f;
@@ -123,7 +123,7 @@ namespace Attrition
         public static float ZombieKillXPMultiplier = 2f;
         public static bool LootByPlace = true;
         public static float LootLevelWeight = 0f;
-        private static readonly System.Collections.Generic.Dictionary<Zone, Vector2> placeRanges = new System.Collections.Generic.Dictionary<Zone, Vector2>
+        private static readonly Dictionary<Zone, Vector2> placeRanges = new Dictionary<Zone, Vector2>
         {
             { Zone.Wilderness, new Vector2(5, 35) }, { Zone.Rural, new Vector2(15, 45) }, { Zone.Residential, new Vector2(35, 75) },
             { Zone.Commercial, new Vector2(60, 110) }, { Zone.Downtown, new Vector2(90, 150) }, { Zone.Military, new Vector2(130, 190) },
@@ -139,6 +139,10 @@ namespace Attrition
         public static LootZone LootRural = new LootZone(0f, 0f);
         public static LootZone LootWilderness = new LootZone(0f, 0f);
         public static LootZone LootDefault = new LootZone(0f, 0f);
+
+        // Values the preset scales, as read before scaling: a reload (atsettings) starts from these again.
+        private static float baseKillXP = ZombieKillXPMultiplier;
+        private static LootZone[] baseLoot;
 
         public static LootZone LootFor(Zone zone)
         {
@@ -392,7 +396,8 @@ namespace Attrition
                 DensityMultiplier = root.Element("Preset")?.Attribute("density") != null ? Float(root.Element("Preset"), "density", 1f) : -1f;
 
                 NeverRespawnLoot = Bool(root, "NeverRespawnLoot", NeverRespawnLoot);
-                ZombieKillXPMultiplier = FloatValue(root, "ZombieKillXPMultiplier", ZombieKillXPMultiplier);
+                ZombieKillXPMultiplier = FloatValue(root, "ZombieKillXPMultiplier", baseKillXP);
+                baseKillXP = ZombieKillXPMultiplier;
 
                 XElement lbp = root.Element("LootByPlace");
                 if (lbp != null)
@@ -402,6 +407,11 @@ namespace Attrition
                     foreach (XElement z in lbp.Elements())
                         if (Enum.TryParse(z.Name.LocalName, out Zone zone))
                             placeRanges[zone] = new Vector2(Float(z, "min", PlaceRange(zone).x), Math.Max(Float(z, "min", 0), Float(z, "max", PlaceRange(zone).y)));
+                }
+                if (baseLoot != null)
+                {
+                    LootMilitary = baseLoot[0]; LootDowntown = baseLoot[1]; LootCommercial = baseLoot[2];
+                    LootResidential = baseLoot[3]; LootRural = baseLoot[4]; LootWilderness = baseLoot[5];
                 }
                 XElement ls = root.Element("LootStage");
                 if (ls != null)
@@ -419,6 +429,7 @@ namespace Attrition
                 Log.Out($"[Attrition] Loot: NeverRespawnLoot={NeverRespawnLoot}, ZombieKillXP x{ZombieKillXPMultiplier}, " +
                         $"lootstage +{LootStagePerDay}/day (cap {LootStageDayCap}), downtown {LootDowntown.Mod}/{LootDowntown.Bonus}, " +
                         $"military {LootMilitary.Mod}/{LootMilitary.Bonus}");
+                baseLoot = new[] { LootMilitary, LootDowntown, LootCommercial, LootResidential, LootRural, LootWilderness };
                 ApplyPreset();
                 Validate();
                 Log.Out($"[Attrition] Preset {Preset}: density x{DensityMultiplier}, skills x{PresetSkillScale}, loot bonus x{PresetLootScale}, kill XP x{ZombieKillXPMultiplier}");
@@ -472,7 +483,7 @@ namespace Attrition
             if (MigrationRadius < 80f) Warn("migrationRadius under 80 m: noise can only pull from the same area.");
             if (ZombieKillXPMultiplier <= 0f) Warn("ZombieKillXPMultiplier is 0: zombie kills give no XP and train no skills.");
             if (MulDowntown < MulRural) Warn("downtown sleeper multiplier is below rural: cities will be emptier than farms.");
-            if (Settings.LootStagePerDay > 5f) Warn($"LootStage perDay {LootStagePerDay} reaches top-tier loot within days.");
+            if (LootStagePerDay > 5f) Warn($"LootStage perDay {LootStagePerDay} reaches top-tier loot within days.");
         }
 
         private static bool AttrBool(XElement el, string attr, bool def) =>

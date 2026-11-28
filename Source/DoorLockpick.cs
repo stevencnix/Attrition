@@ -89,7 +89,7 @@ namespace Attrition
             data.AlternateEvent += Broke;
             data.CloseEvent += Stopped;
             XUiC_Timer.OpenTimer(ui.xui, full, data, left);
-            GTSound(pos, "Misc/unlocking");
+            Sound(pos, "Misc/unlocking");
         }
 
         private static void Keep(TimerEventData td)
@@ -111,7 +111,7 @@ namespace Attrition
             p.PlayerUI.xui.PlayerInventory.RemoveItem(stack);
             p.PlayerUI.xui.CollectedItemList.RemoveItemStack(stack);
             GameManager.ShowTooltip(p, Localization.Get("ttLockpickBroken"));
-            GTSound(pos, "Misc/locked");
+            Sound(pos, "Misc/locked");
         }
 
         private static void Done(TimerEventData td)
@@ -123,12 +123,12 @@ namespace Attrition
             progress.Remove(pos);
             if (w == null || !(w.GetTileEntity(pos) is TileEntityComposite tec) || !Offered(w, pos, p, tec, out TEFeatureLockable lk)) return;
             lk.SetLocked(false); // marks the tile entity modified: saved, and sent to the server / other players
-            GTSound(pos, "Misc/unlocking");
+            Sound(pos, "Misc/unlocking");
             GameManager.ShowTooltip(p, Loc.Get("attritionDoorPicked", "Door unlocked."), _showImmediately: false);
             SkillEngine.Activity(p, "lockpick", 1f);
         }
 
-        private static void GTSound(Vector3i pos, string sound) =>
+        private static void Sound(Vector3i pos, string sound) =>
             Audio.Manager.BroadcastPlayByLocalPlayer(pos.ToVector3() + Vector3.one * 0.5f, sound);
     }
 

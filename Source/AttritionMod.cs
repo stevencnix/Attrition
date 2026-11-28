@@ -31,9 +31,9 @@ namespace Attrition
         {
             World w = GameManager.Instance?.World;
             if (w == null || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
-            Patch_NoiseMigration.Tick(w, UnityEngine.Time.deltaTime);
             float dt = UnityEngine.Time.deltaTime;
-            Siege.Tick(w);
+            Patch_NoiseMigration.Tick(w, dt);
+            Siege.Tick(w, dt);
             Streets.Tick(w, dt);
             Herds.Tick(w, dt);
             Regrowth.Tick(w, dt);

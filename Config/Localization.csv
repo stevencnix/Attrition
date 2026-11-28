@@ -73,6 +73,7 @@ attritionSiege,ui,Text,,,Something is drawn to your camp. More of them are out t
 attritionStreetsClear,ui,Text,,,{0}: the streets are clear. The buildings are not.
 attritionUiCounty,ui,Text,,,County reclaimed: {0:0}% ({1}/{2})
 attritionUiMastered,ui,Text,,,Mastered
+attritionFeedLevel,ui,Text,,,Level {0}
 attritionUiPractice,ui,Text,,,Practice {0:0} / {1} XP
 attritionZoneCommercial,ui,Text,,,Commercial / industrial
 attritionZoneDowntown,ui,Text,,,Downtown

@@ -425,8 +425,10 @@ namespace Attrition
             forming.Clear();
             groups.Clear();
             memberOf.Clear();
-            spawnTimer = driftTimer = 0f;
+            live.Clear(); overBefore.Clear(); overNow.Clear(); fixes.Clear();
+            spawnTimer = driftTimer = recountTimer = 0f;
             playerIndex = 0;
+            healed = 0;
         }
     }
 

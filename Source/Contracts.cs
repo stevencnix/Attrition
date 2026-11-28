@@ -26,9 +26,6 @@ namespace Attrition
             return new Vector3(mx * 16 + 40, 0f, mz * 16 + 40);
         }
 
-        private static string Id(EntityPlayer p) =>
-            GameManager.Instance.GetPersistentPlayerList()?.GetPlayerDataFromEntityID(p.entityId)?.PrimaryId?.CombinedString ?? p.entityId.ToString();
-
         public static int Pay(Zone z) => Mathf.RoundToInt(Settings.ContractPayMultiplier * (z switch
         {
             Zone.Military => 1500, Zone.Downtown => 1200, Zone.Commercial => 800, Zone.Residential => 500, _ => 300,
@@ -38,13 +35,14 @@ namespace Attrition
         public static void OnTraderVisit(World w, EntityPlayer p)
         {
             if (!Settings.ContractsEnabled || !Registry.Loaded || p == null) return;
-            string id = Id(p);
+            string id = Registry.PlayerId(p);
             if (Active.TryGetValue(id, out Contract c))
             {
                 if (c.Done || Registry.Reclaimed.Contains(c.Key))
                 {
                     PayOut(w, p, c);
                     Active.Remove(id);
+                    Registry.Save(); // or a restart before the next save pays it again
                 }
                 else
                 {
@@ -80,7 +78,7 @@ namespace Attrition
                 if (kv.Value.Key != key || kv.Value.Done) continue;
                 kv.Value.Done = true;
                 foreach (EntityPlayer p in w.GetPlayers())
-                    if (Id(p) == kv.Key) GameManager.ShowTooltipMP(p, Loc.Get("attritionContractDone", "Contract fulfilled. Collect your pay at any trader."));
+                    if (Registry.PlayerId(p) == kv.Key) GameManager.ShowTooltipMP(p, Loc.Get("attritionContractDone", "Contract fulfilled. Collect your pay at any trader."));
             }
         }
 
@@ -240,7 +238,7 @@ namespace Attrition
 
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
-            if (_world == null || !(_world.GetEntity(entityId) is EntityPlayer p)) return;
+            if (_world == null || !ValidEntityIdForSender(entityId) || !(_world.GetEntity(entityId) is EntityPlayer p)) return;
             if (kind == Kind.TraderVisit) Contracts.OnTraderVisit(_world, p);
             else Intel.Read(_world, p);
         }

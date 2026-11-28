@@ -233,7 +233,7 @@ namespace Attrition
     }
 
     /// <summary>Console: atskills [all]</summary>
-    public class ConsoleCmdLHSkills : ConsoleCmdAbstract
+    public class ConsoleCmdAtSkills : ConsoleCmdAbstract
     {
         public override bool IsExecuteOnClient => true;
         public override string[] getCommands() => new[] { "atskills" };

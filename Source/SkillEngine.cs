@@ -30,7 +30,6 @@ namespace Attrition
         private static Dictionary<string, List<BookSeries>> seriesByPerk;
         private static Dictionary<string, List<string>> booksByGroup;
         private static Dictionary<string, string> bookItemName;
-        private static readonly FastTags<TagGroup.Global> crouchDummy = FastTags<TagGroup.Global>.none;
 
         public static void OnGameStart()
         {
@@ -217,7 +216,6 @@ namespace Attrition
 
         private static void AddXPInner(EntityPlayerLocal p, string name, float xp, bool propagate, ProgressionClass pc, ProgressionValue pv)
         {
-
             switch (pc.Type)
             {
                 case ProgressionType.Perk:
