@@ -43,9 +43,20 @@ namespace Attrition
         public static float DoorLockpickSeconds = 10f, DoorLockpickBreakChance = 0.5f;
         public static float StackMultiplier = 4f;
         public static bool HerbalAntibioticsKnown = true;
-        public static string DeathMode = "practice"; // practice | newPerson | oneLife
+        public static string DeathMode = "practice"; // practice | newPerson | revenant | oneLife
         public static bool OneLife => DeathMode == "oneLife";
-        public static bool NewPerson => DeathMode == "newPerson" || DeathMode == "oneLife";
+        public static bool Revenant => DeathMode == "revenant";
+        public static bool NewPerson => DeathMode == "newPerson" || DeathMode == "oneLife" || DeathMode == "revenant";
+
+        // Revenant death: what you carried walks off on a zombie that hunts you; legacy points to rebuild.
+        public static string RevenantMale = "zombieJoe", RevenantFemale = "zombieArlene";
+        public static int RevenantFeralAt = 20, RevenantRadiatedAt = 60, RanksPerLegacyPoint = 4;
+        public static float RevenantHealthPerRank = 0.05f, RevenantMaxHealth = 6f, RevenantDamagePerRank = 0.02f, RevenantMaxDamage = 3f;
+        public static float RevenantSpeed = 0.6f, RevenantSpawnRange = 70f;
+
+        // New Game+: reclaim this share of the county to unlock a faster run on a new map.
+        public static bool NewGamePlus = true;
+        public static float NgGoalPercent = 50f, NgXpPerRun = 0.25f, NgMaxXp = 3f;
         public static bool Regrowth = true, ContractsEnabled = true, ScoutNotes = true, CraftFromStorageClients = true, GrowLights = true;
         public static readonly System.Collections.Generic.HashSet<string> GrowRooms = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase) { "bombshelter_10" };
         public static float StormShare = 0.5f, FortMax = 0.75f;
@@ -241,7 +252,30 @@ namespace Attrition
                 if (!string.IsNullOrEmpty(dm))
                 {
                     dm = dm.Trim().ToLowerInvariant();
-                    DeathMode = dm == "newperson" || dm == "semihardcore" ? "newPerson" : dm == "onelife" || dm == "hardcore" ? "oneLife" : "practice";
+                    DeathMode = dm == "newperson" || dm == "semihardcore" ? "newPerson" : dm == "onelife" || dm == "hardcore" ? "oneLife" : dm == "revenant" ? "revenant" : "practice";
+                }
+                XElement rv = root.Element("Revenant");
+                if (rv != null)
+                {
+                    RevenantMale = (string)rv.Attribute("male") ?? RevenantMale;
+                    RevenantFemale = (string)rv.Attribute("female") ?? RevenantFemale;
+                    RevenantFeralAt = (int)Float(rv, "feralAt", RevenantFeralAt);
+                    RevenantRadiatedAt = (int)Float(rv, "radiatedAt", RevenantRadiatedAt);
+                    RevenantHealthPerRank = Float(rv, "healthPerRank", RevenantHealthPerRank);
+                    RevenantMaxHealth = Math.Max(1f, Float(rv, "maxHealth", RevenantMaxHealth));
+                    RevenantDamagePerRank = Float(rv, "damagePerRank", RevenantDamagePerRank);
+                    RevenantMaxDamage = Math.Max(1f, Float(rv, "maxDamage", RevenantMaxDamage));
+                    RevenantSpeed = Mathf.Clamp(Float(rv, "speed", RevenantSpeed), 0f, 10f);
+                    RevenantSpawnRange = Mathf.Clamp(Float(rv, "spawnRange", RevenantSpawnRange), 30f, 110f);
+                    RanksPerLegacyPoint = Math.Max(1, (int)Float(rv, "ranksPerPoint", RanksPerLegacyPoint));
+                }
+                XElement ng = root.Element("NewGamePlus");
+                if (ng != null)
+                {
+                    NewGamePlus = AttrBool(ng, "enabled", NewGamePlus);
+                    NgGoalPercent = Mathf.Clamp(Float(ng, "goalPercent", NgGoalPercent), 1f, 100f);
+                    NgXpPerRun = Float(ng, "xpPerRun", NgXpPerRun);
+                    NgMaxXp = Math.Max(1f, Float(ng, "maxXp", NgMaxXp));
                 }
                 XElement ct = root.Element("Contracts");
                 if (ct != null) { ContractsEnabled = AttrBool(ct, "enabled", ContractsEnabled); ContractRadius = (int)Float(ct, "radius", ContractRadius); ContractPayMultiplier = Float(ct, "pay", ContractPayMultiplier); }

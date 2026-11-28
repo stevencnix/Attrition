@@ -162,13 +162,31 @@
 	<Fortification radius="12" blocks="400" max="0.75" />
 
 	<!-- What death costs you:
-	     practice   (default) you lose part of the practice banked toward each next level (DeathPenalty
+	     practice   you lose part of the practice banked toward each next level (DeathPenalty
 	                below). Levels are never lost.
 	     newPerson  (semi-hardcore) you come back as someone new: level, perks, attributes, crafting skills,
 	                books and blueprints all start over, but you keep everything you carry (nothing drops,
 	                whatever the game's drop-on-death option says). Blueprint copies you carry can be re-read.
+	     revenant   (default) as newPerson, but everything you carried (backpack, toolbelt and what you wore)
+	                rises with you as a zombie that hunts you across the map. Kill it to get it all back
+	                as a backpack. The further you'd come, the tougher it is (Revenant below). You get
+	                legacy points to rebuild with: one per ranksPerPoint perk ranks and attribute levels
+	                you lost, spent on the buy buttons in the skills window (one point per rank or level).
 	     oneLife    (hardcore) as newPerson, and everything you carry is lost too. Only your base remains. -->
-	<DeathMode value="practice" />
+	<DeathMode value="revenant" />
+
+	<!-- The revenant: male/female = the zombie it becomes (its Feral version from feralAt ranks lost,
+	     Radiated from radiatedAt). Health x (1 + healthPerRank x ranks) up to maxHealth, damage likewise.
+	     While far away it walks toward you at speed m/s (it never loses your trail), and it's put in the
+	     world once it's within spawnRange m. ranksPerPoint = ranks lost per legacy point. -->
+	<Revenant male="zombieJoe" female="zombieArlene" feralAt="20" radiatedAt="60" healthPerRank="0.05" maxHealth="6"
+	          damagePerRank="0.02" maxDamage="3" speed="0.6" spawnRange="70" ranksPerPoint="4" />
+
+	<!-- New Game+: reclaim goalPercent of the county's districts to unlock the next run. Your next
+	     character in a NEW world starts from nothing (no items, levels or recipes) but learns
+	     xpPerRun faster per run (run 2 = 1.25x, run 3 = 1.5x ...) up to maxXp. The run count is kept per
+	     player outside the save (Attrition/legacy.xml in the game's user data folder). -->
+	<NewGamePlus enabled="true" goalPercent="50" xpPerRun="0.25" maxXp="3" />
 
 	<!-- Reclaim contracts: each trader visit pays a finished contract or offers the nearest unreclaimed
 	     district within radius (marked on your map). Pay: rural 300 ... military 1500 dukes, x pay, plus XP. -->

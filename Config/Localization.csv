@@ -84,3 +84,11 @@ attritionCrateMoved,ui,Text,,,Crate taken. Its {0} stacks went into your other c
 attritionDoorPicked,ui,Text,,,Door unlocked.
 attritionCrateNoRoom,ui,Text,,,"Your other crates don't have room for this one's contents ({0} stacks won't fit)."
 attritionCrateEmptyFirst,ui,Text,,,Empty the crate before taking it.
+attritionRevenantDeath,ui,Text,,,"You wake up as someone new. What you carried got up and walked away, and it's coming for you. Kill it to get your gear back. Legacy points to spend in the skills window: {0}."
+attritionRevenantNear,ui,Text,,,"Something that used to be you is close. It's carrying everything you lost."
+attritionRevenantKilled,ui,Text,,,"It's down. Everything it carried is in the backpack where it fell."
+attritionNgStart,ui,Text,,,"New Game+ run {0}: you learn {1:0.##}x faster."
+attritionNgUnlocked,ui,Text,,,"New Game+ unlocked: {0:0}% of the county is reclaimed. Start a new world and your next character begins with nothing, but learns {1:0.##}x faster (run {2}). You can keep playing this one."
+attritionNgTitle,ui,Text,,,"New Game+ unlocked"
+attritionLegacyCost,ui,Text,,,"1 legacy point ({0} left)"
+attritionUiLegacy,ui,Text,,,"Legacy points: {0}"

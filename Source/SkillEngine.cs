@@ -90,7 +90,7 @@ namespace Attrition
                     break;
             }
 
-            float scale = SkillConfig.Scale * Social.Factor(p);
+            float scale = SkillConfig.Scale * Social.Factor(p) * Legacy.XPFactor(p);
 
             // Automatic routing by the item's own tags.
             float auto = exp * SkillConfig.XPTypeScale(type) * scale;
@@ -138,7 +138,7 @@ namespace Attrition
             for (int i = 0; i < n; i++)
                 mult += Math.Max(SkillConfig.CraftMinFactor, 1f / (1f + SkillConfig.CraftDiminish * (timesMadeBefore + i)));
             Stats.Source = "Crafting";
-            float xp = craftExp * SkillConfig.CraftScale * mult * SkillConfig.Scale * Social.Factor(p);
+            float xp = craftExp * SkillConfig.CraftScale * mult * SkillConfig.Scale * Social.Factor(p) * Legacy.XPFactor(p);
             if (xp <= 0f) return;
 
             ItemRoute route = RouteFor(item);
@@ -186,7 +186,7 @@ namespace Attrition
                     continue;
                 }
 
-                foreach (Grant g in a.Give) AddXP(p, g.Name, amount * times * g.Scale * SkillConfig.Scale * Social.Factor(p));
+                foreach (Grant g in a.Give) AddXP(p, g.Name, amount * times * g.Scale * SkillConfig.Scale * Social.Factor(p) * Legacy.XPFactor(p));
             }
         }
 

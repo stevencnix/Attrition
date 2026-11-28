@@ -36,6 +36,7 @@ namespace Attrition
             Streets.Tick(w, dt);
             Herds.Tick(w, dt);
             Regrowth.Tick(w, dt);
+            if (Registry.Loaded) Revenants.Tick(w, dt);
             int day = GameUtils.WorldTimeToDays(w.worldTime);
             if (day != lastSaveDay) { if (lastSaveDay >= 0 && Registry.Loaded) Registry.Save(); lastSaveDay = day; }
             Arrivals.Tick(w);

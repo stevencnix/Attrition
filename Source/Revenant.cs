@@ -1,0 +1,337 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using HarmonyLib;
+using UnityEngine;
+
+namespace Attrition
+{
+    /// <summary>
+    /// Revenant death (settings.xml DeathMode revenant), server side. The game drops a dying player's
+    /// backpack, toolbelt and worn gear as a backpack (MoreSystems sets drop-on-death to All); that
+    /// backpack is taken before anyone sees it and its items go onto a revenant: a zombie that hunts
+    /// its owner across the map. Kill it and everything drops as a backpack where it fell.
+    ///
+    /// While nobody is near it the revenant is only a record (Attrition_world.xml) that walks toward
+    /// its owner at RevenantSpeed while they're online. Within RevenantSpawnRange it's put in the world
+    /// and chases them; if it falls far behind or its area unloads, it goes back to being a record.
+    /// Its zombie (Feral, Radiated), health and damage grow with the perk ranks and attribute levels
+    /// its owner lost (Legacy.PowerCvar, sent by the client as it died).
+    /// </summary>
+    public static class Revenants
+    {
+        public class Record
+        {
+            public int Id;
+            public string Owner, Name;
+            public bool Female, Walked;
+            public int Power;
+            public Vector3 Pos;
+            public List<ItemStack> Items = new List<ItemStack>();
+            public int EntityId = -1;
+            // Runtime: heal to the boosted maximum once the buff has raised it.
+            public bool Boosted;
+            public int BoostTries;
+            public float BoostTarget;
+        }
+
+        public const string Buff = "buffAttritionRevenant";
+        public const string HealthCvar = "attritionRevenantHP", DamageCvar = "attritionRevenantDmg";
+
+        public static readonly List<Record> All = new List<Record>();
+        private static int nextId = 1;
+        private static bool spawningRecovered;
+        private static float timer;
+
+        public static string OwnerId(EntityPlayer p) =>
+            GameManager.Instance.GetPersistentPlayerList()?.GetPlayerDataFromEntityID(p.entityId)?.PrimaryId?.CombinedString ?? p.entityId.ToString();
+
+        /// <summary>A backpack was just spawned on the server. If it's a revenant death's drop, take it.</summary>
+        public static void OnBackpackSpawned(World w, EntityBackpack bp)
+        {
+            if (!Settings.Revenant || spawningRecovered || bp?.bag == null || bp.RefPlayerId == -1) return;
+            if (!(w.GetEntity(bp.RefPlayerId) is EntityPlayer owner)) return;
+            // Only death drops. A drop-on-quit backpack comes from a living player.
+            if (GamePrefs.GetInt(EnumGamePrefs.DropOnQuit) != 0 && !owner.IsDead()) return;
+
+            var items = new List<ItemStack>();
+            for (int i = 0; i < bp.bag.SlotCount; i++)
+            {
+                ItemStack s = bp.bag.ItemGrid[i];
+                if (s != null && !s.IsEmpty()) items.Add(s.Clone());
+            }
+            if (items.Count == 0) return;
+            bp.bag.Clear();
+            bp.removeBackpack("revenant");
+
+            var r = new Record
+            {
+                Id = nextId++,
+                Owner = OwnerId(owner),
+                Name = owner.EntityName,
+                Female = !owner.IsMale,
+                Power = Mathf.Max(0, Mathf.RoundToInt(owner.Buffs.GetCustomVar(Legacy.PowerCvar))),
+                Pos = bp.position,
+                Items = items,
+            };
+            All.Add(r);
+            Registry.Save();
+            Log.Out($"[Attrition] Revenant {r.Id} of {r.Name}: {items.Count} stacks, power {r.Power}, rises at {r.Pos.ToCultureInvariantString()}");
+        }
+
+        public static void Tick(World w, float dt)
+        {
+            timer += dt;
+            if (timer < 1f || All.Count == 0) { if (All.Count == 0) timer = 0f; return; }
+            float step = timer;
+            timer = 0f;
+
+            var online = new Dictionary<string, EntityPlayer>();
+            foreach (EntityPlayer p in w.GetPlayers()) if (p != null) online[OwnerId(p)] = p;
+
+            for (int i = All.Count - 1; i >= 0; i--)
+            {
+                Record r = All[i];
+                online.TryGetValue(r.Owner, out EntityPlayer owner);
+                bool hunting = owner != null && owner.Spawned && !owner.IsDead();
+
+                if (r.EntityId != -1)
+                {
+                    EntityAlive e = w.GetEntity(r.EntityId) as EntityAlive;
+                    if (e == null) { r.EntityId = -1; continue; } // unloaded or despawned: walking again from where it was
+                    r.Pos = e.position;
+                    if (e.IsDead())
+                    {
+                        Drop(w, r, e.position, owner);
+                        All.RemoveAt(i);
+                        Registry.Save();
+                        continue;
+                    }
+                    if (!r.Boosted && (e.GetMaxHealth() >= r.BoostTarget - 1f || ++r.BoostTries > 10))
+                    {
+                        e.Health = e.GetMaxHealth();
+                        r.Boosted = true;
+                    }
+                    if (!hunting || (owner.position - e.position).sqrMagnitude > Sq(Settings.RevenantSpawnRange + 40f))
+                    {
+                        r.EntityId = -1; // fell behind (or its owner is gone): back to a record
+                        r.Walked = true;
+                        w.RemoveEntity(e.entityId, EnumRemoveEntityReason.Despawned);
+                        continue;
+                    }
+                    if (e.GetAttackTarget() != owner) e.SetAttackTarget(owner, 1200);
+                    continue;
+                }
+
+                if (!hunting) continue;
+                Vector3 to = owner.position - r.Pos;
+                to.y = 0f;
+                float d = to.magnitude;
+                if (d > Settings.RevenantSpawnRange)
+                {
+                    float move = Mathf.Min(Settings.RevenantSpeed * step, d - Settings.RevenantSpawnRange * 0.9f);
+                    if (move > 0f) { r.Pos += to / d * move; r.Walked = true; }
+                    continue;
+                }
+                Spawn(w, r, owner);
+            }
+        }
+
+        private static float Sq(float x) => x * x;
+
+        private static void Spawn(World w, Record r, EntityPlayer owner)
+        {
+            Vector3 pos = r.Pos;
+            if (r.Walked) pos.y = w.GetHeight(Mathf.FloorToInt(pos.x), Mathf.FloorToInt(pos.z)) + 1f;
+            if (!w.IsChunkAreaLoaded(pos)) return;
+
+            int classId = ClassFor(r);
+            if (classId == 0) return;
+            Entity ent = EntityFactory.CreateEntity(classId, pos, new Vector3(0f, UnityEngine.Random.Range(0f, 360f), 0f));
+            if (!(ent is EntityAlive e)) return;
+            e.SetSpawnerSource(EnumSpawnerSource.Dynamic); // not saved with the chunk: the record is the revenant
+            w.SpawnEntityInWorld(e);
+            float baseMax = e.GetMaxHealth();
+            float hp = Mathf.Min(Settings.RevenantMaxHealth, 1f + Settings.RevenantHealthPerRank * r.Power) - 1f;
+            float dmg = Mathf.Min(Settings.RevenantMaxDamage, 1f + Settings.RevenantDamagePerRank * r.Power) - 1f;
+            e.Buffs.SetCustomVar(HealthCvar, hp);
+            e.Buffs.SetCustomVar(DamageCvar, dmg);
+            e.Buffs.AddBuff(Buff);
+            e.SetAttackTarget(owner, 1200);
+            r.EntityId = e.entityId;
+            r.Boosted = false;
+            r.BoostTries = 0;
+            r.BoostTarget = baseMax * (1f + hp);
+            GameManager.ShowTooltipMP(owner, Loc.Get("attritionRevenantNear", "Something that used to be you is close. It's carrying everything you lost."));
+            if (Settings.Debug) Log.Out($"[Attrition] Revenant {r.Id} up as {EntityClass.list[classId].entityClassName} at {pos.ToCultureInvariantString()}, health +{hp * 100f:0}%, damage +{dmg * 100f:0}%");
+        }
+
+        private static int ClassFor(Record r)
+        {
+            string baseName = r.Female ? Settings.RevenantFemale : Settings.RevenantMale;
+            string name = r.Power >= Settings.RevenantRadiatedAt ? baseName + "Radiated"
+                : r.Power >= Settings.RevenantFeralAt ? baseName + "Feral" : baseName;
+            string[] tries = { name, baseName, "zombieJoe" };
+            foreach (string n in tries)
+            {
+                int id = EntityClass.FromString(n);
+                if (EntityClass.list.ContainsKey(id)) return id;
+            }
+            return 0;
+        }
+
+        private static void Drop(World w, Record r, Vector3 pos, EntityPlayer owner)
+        {
+            var bp = EntityFactory.CreateEntity("Backpack".GetHashCode(), pos + Vector3.up) as EntityBackpack;
+            if (bp?.bag == null) { Log.Warning($"[Attrition] Revenant {r.Id}: could not make its backpack; its items are lost"); return; }
+            if (r.Items.Count > bp.bag.SlotCount)
+            {
+                var slots = new ItemStack[r.Items.Count];
+                for (int i = 0; i < slots.Length; i++) slots[i] = r.Items[i].Clone();
+                bp.bag.SetSlots(slots);
+            }
+            else foreach (ItemStack s in r.Items) bp.bag.AddItem(s.Clone());
+            bp.RefPlayerId = owner != null ? owner.entityId : -1; // map marker for its owner
+            var ecd = new EntityCreationData(bp)
+            {
+                entityName = string.Format(Localization.Get("playersBackpack"), r.Name),
+                id = -1,
+            };
+            spawningRecovered = true;
+            try { GameManager.Instance.RequestToSpawnEntityServer(ecd); }
+            finally { spawningRecovered = false; }
+            bp.OnEntityUnload();
+            if (owner != null)
+                GameManager.ShowTooltipMP(owner, Loc.Get("attritionRevenantKilled", "It's down. Everything it carried is in the backpack where it fell."), "quest_master_complete");
+            Log.Out($"[Attrition] Revenant {r.Id} of {r.Name} killed; {r.Items.Count} stacks dropped at {pos.ToCultureInvariantString()}");
+        }
+
+        // ---- save ----
+
+        public static XElement Save() => new XElement("Revenants", new XAttribute("next", nextId), All.Select(r =>
+            new XElement("R",
+                new XAttribute("id", r.Id), new XAttribute("owner", r.Owner), new XAttribute("name", r.Name ?? ""),
+                new XAttribute("female", r.Female), new XAttribute("walked", r.Walked), new XAttribute("power", r.Power),
+                new XAttribute("x", r.Pos.x), new XAttribute("y", r.Pos.y), new XAttribute("z", r.Pos.z),
+                Encode(r.Items))));
+
+        public static void Load(XElement el)
+        {
+            All.Clear();
+            nextId = 1;
+            timer = 0f;
+            if (el == null) return;
+            nextId = (int?)el.Attribute("next") ?? 1;
+            foreach (XElement x in el.Elements("R"))
+            {
+                try
+                {
+                    All.Add(new Record
+                    {
+                        Id = (int)x.Attribute("id"), Owner = (string)x.Attribute("owner"), Name = (string)x.Attribute("name"),
+                        Female = (bool?)x.Attribute("female") ?? false, Walked = (bool?)x.Attribute("walked") ?? false,
+                        Power = (int?)x.Attribute("power") ?? 0,
+                        Pos = new Vector3((float)x.Attribute("x"), (float)x.Attribute("y"), (float)x.Attribute("z")),
+                        Items = Decode(x.Value),
+                    });
+                }
+                catch (Exception e) { Log.Warning("[Attrition] Could not load a revenant: " + e.Message); }
+            }
+        }
+
+        private static string Encode(List<ItemStack> items)
+        {
+            var ms = new MemoryStream();
+            using (PooledBinaryWriter bw = MemoryPools.poolBinaryWriter.AllocSync(_bReset: false))
+            {
+                bw.SetBaseStream(ms);
+                ((BinaryWriter)bw).Write(items.Count);
+                foreach (ItemStack s in items) s.Write(bw);
+                bw.Flush();
+            }
+            return Convert.ToBase64String(ms.ToArray());
+        }
+
+        private static List<ItemStack> Decode(string data)
+        {
+            var list = new List<ItemStack>();
+            if (string.IsNullOrEmpty(data)) return list;
+            using (PooledBinaryReader br = MemoryPools.poolBinaryReader.AllocSync(_bReset: false))
+            {
+                br.SetBaseStream(new MemoryStream(Convert.FromBase64String(data.Trim())));
+                int n = br.ReadInt32();
+                for (int i = 0; i < n; i++)
+                {
+                    ItemStack s = ItemStack.Empty.Clone().Read(br);
+                    if (!s.IsEmpty()) list.Add(s);
+                }
+            }
+            return list;
+        }
+
+        public static IEnumerable<string> Report(World w, EntityPlayer p)
+        {
+            if (All.Count == 0) { yield return "No revenants."; yield break; }
+            foreach (Record r in All)
+            {
+                string dist = p != null ? $"{(r.Pos - p.position).magnitude:0} m away" : "";
+                yield return $"#{r.Id} {r.Name}: power {r.Power}, {r.Items.Count} stacks, {(r.EntityId != -1 ? "in the world" : "walking")}, {dist}";
+            }
+        }
+
+        /// <summary>Debug: bring your revenants to the edge of spawn range.</summary>
+        public static int Call(EntityPlayer p)
+        {
+            string id = OwnerId(p);
+            int n = 0;
+            foreach (Record r in All)
+            {
+                if (r.Owner != id || r.EntityId != -1) continue;
+                Vector3 dir = r.Pos - p.position;
+                dir.y = 0f;
+                if (dir.sqrMagnitude < 1f) dir = Vector3.forward;
+                r.Pos = p.position + dir.normalized * (Settings.RevenantSpawnRange - 5f);
+                r.Walked = true;
+                n++;
+            }
+            return n;
+        }
+    }
+
+    /// <summary>Take a revenant death's backpack as the server spawns it.</summary>
+    [HarmonyPatch(typeof(GameManager), nameof(GameManager.SpawnEntityServer))]
+    public static class Patch_RevenantBackpack
+    {
+        public static void Postfix(GameManager __instance, Entity __result)
+        {
+            if (__result is EntityBackpack bp && SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
+                Revenants.OnBackpackSpawned(__instance.World, bp);
+        }
+    }
+
+    /// <summary>Console: atrevenant [call]</summary>
+    public class ConsoleCmdAtRevenant : ConsoleCmdAbstract
+    {
+        public override string[] getCommands() => new[] { "atrevenant" };
+        public override string getDescription() => "Attrition: list revenants (atrevenant), or bring yours close (atrevenant call)";
+
+        public override void Execute(List<string> _params, CommandSenderInfo _senderInfo)
+        {
+            World w = GameManager.Instance?.World;
+            EntityPlayer p = _senderInfo.RemoteClientInfo != null
+                ? w?.GetEntity(_senderInfo.RemoteClientInfo.entityId) as EntityPlayer
+                : w?.GetPrimaryPlayer();
+            var console = SingletonMonoBehaviour<SdtdConsole>.Instance;
+            if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) { console.Output("Run this on the server."); return; }
+            if (_params.Count > 0 && _params[0].Equals("call", StringComparison.OrdinalIgnoreCase))
+            {
+                if (p == null) { console.Output("No player."); return; }
+                console.Output($"{Revenants.Call(p)} revenant(s) of yours moved to {Settings.RevenantSpawnRange - 5f:0} m away.");
+                return;
+            }
+            foreach (string line in Revenants.Report(w, p)) console.Output(line);
+        }
+    }
+}
