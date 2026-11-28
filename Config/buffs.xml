@@ -10,6 +10,17 @@
 			<passive_effect name="HarvestCount" operation="perc_add" value=".25" tags="salvageHarvest"/>
 		</effect_group>
 	</append>
+	<!-- Revenant death: the zombie carrying your gear is tougher the further you'd come (Source/Revenant.cs sets the cvars). -->
+	<append xpath="/buffs">
+		<buff name="buffAttritionRevenant" hidden="true" remove_on_death="false">
+			<stack_type value="ignore"/>
+			<duration value="0"/>
+			<effect_group>
+				<passive_effect name="HealthMax" operation="perc_add" value="@attritionRevenantHP"/>
+				<passive_effect name="EntityDamage" operation="perc_add" value="@attritionRevenantDmg"/>
+			</effect_group>
+		</buff>
+	</append>
 	<remove xpath="/buffs/buff[@name='buffStatusCheck01']/effect_group/passive_effect[@name='HealthMax' and @value='@$PlayerLevelBonus']" />
 	<remove xpath="/buffs/buff[@name='buffStatusCheck01']/effect_group/passive_effect[@name='StaminaMax' and @value='@$PlayerLevelBonus']" />
 </configs>

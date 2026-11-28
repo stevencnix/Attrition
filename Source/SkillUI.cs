@@ -70,12 +70,20 @@ namespace Attrition
     [HarmonyPatch(typeof(XUiC_SkillListWindow), nameof(XUiC_SkillListWindow.GetBindingValueInternal))]
     public static class Patch_SkillPointsLabel
     {
-        public static void Postfix(ref string value, string bindingName)
+        public static void Postfix(XUiC_SkillListWindow __instance, ref string value, string bindingName)
         {
             if (bindingName != "skillpointsavailable" || !SkillUI.Active || SkillConfig.SkillPointsFromLevels) return;
-            if (AreaCache.CountyTotal <= 0) return;
-            float pct = 100f * AreaCache.CountyReclaimed / AreaCache.CountyTotal;
-            value = Loc.Format("attritionUiCounty", "County reclaimed: {0:0}% ({1}/{2})", pct, AreaCache.CountyReclaimed, AreaCache.CountyTotal);
+            int legacy = Legacy.Points(__instance.xui?.playerUI?.entityPlayer);
+            string county = "";
+            if (AreaCache.CountyTotal > 0)
+            {
+                float pct = 100f * AreaCache.CountyReclaimed / AreaCache.CountyTotal;
+                county = Loc.Format("attritionUiCounty", "County reclaimed: {0:0}% ({1}/{2})", pct, AreaCache.CountyReclaimed, AreaCache.CountyTotal);
+            }
+            if (legacy > 0)
+                value = Loc.Format("attritionUiLegacy", "Legacy points: {0}", legacy) + (county.Length > 0 ? "   " + county : "");
+            else if (county.Length > 0)
+                value = county;
         }
     }
 }

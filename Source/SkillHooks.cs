@@ -170,6 +170,7 @@ namespace Attrition
                 p.bPlayerStatsChanged = true;
             }
             Blueprints.GrantStarter(p);
+            Legacy.Tick(p, Time.deltaTime);
 
             float dt = Time.deltaTime;
             Vector3 pos = p.position;

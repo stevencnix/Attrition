@@ -13,6 +13,9 @@ namespace Attrition
     {
         public static bool Active => SkillConfig.Enabled && !SkillConfig.SkillPointsFromLevels;
 
+        /// <summary>Buying is blocked unless the player has legacy points to spend (Legacy).</summary>
+        public static bool Blocks(EntityPlayer p) => Active && Legacy.Points(p) <= 0;
+
         public const string Elixir = "drinkJarGrandpasForgettingElixir";
 
         public static void Explain(EntityPlayerLocal p) =>
@@ -22,9 +25,9 @@ namespace Attrition
     [HarmonyPatch(typeof(XUiC_SkillPerkLevel), nameof(XUiC_SkillPerkLevel.btnBuy_OnPress))]
     public static class Patch_NoBuyPerk
     {
-        public static bool Prefix(XUiC_SkillPerkLevel __instance)
+        public static bool Prefix(XUiC_SkillPerkLevel __instance, bool __runOriginal)
         {
-            if (!NoSkillPoints.Active) return true;
+            if (!__runOriginal || !NoSkillPoints.Blocks(__instance.xui?.playerUI?.entityPlayer)) return __runOriginal;
             NoSkillPoints.Explain(__instance.xui?.playerUI?.entityPlayer);
             return false;
         }
@@ -33,9 +36,9 @@ namespace Attrition
     [HarmonyPatch(typeof(XUiC_SkillAttributeLevel), nameof(XUiC_SkillAttributeLevel.btnBuy_OnPress))]
     public static class Patch_NoBuyAttribute
     {
-        public static bool Prefix(XUiC_SkillAttributeLevel __instance)
+        public static bool Prefix(XUiC_SkillAttributeLevel __instance, bool __runOriginal)
         {
-            if (!NoSkillPoints.Active) return true;
+            if (!__runOriginal || !NoSkillPoints.Blocks(__instance.xui?.playerUI?.entityPlayer)) return __runOriginal;
             NoSkillPoints.Explain(__instance.xui?.playerUI?.entityPlayer);
             return false;
         }
@@ -44,18 +47,18 @@ namespace Attrition
     [HarmonyPatch(typeof(XUiC_SkillPerkLevel), nameof(XUiC_SkillPerkLevel.GetBindingValueInternal))]
     public static class Patch_HideBuyPerk
     {
-        public static void Postfix(ref string _value, string _bindingName)
+        public static void Postfix(XUiC_SkillPerkLevel __instance, ref string _value, string _bindingName)
         {
-            if (_bindingName == "buyvisible" && NoSkillPoints.Active) _value = "false";
+            if (_bindingName == "buyvisible" && NoSkillPoints.Blocks(__instance.xui?.playerUI?.entityPlayer)) _value = "false";
         }
     }
 
     [HarmonyPatch(typeof(XUiC_SkillAttributeLevel), nameof(XUiC_SkillAttributeLevel.GetBindingValueInternal))]
     public static class Patch_HideBuyAttribute
     {
-        public static void Postfix(ref string _value, string _bindingName)
+        public static void Postfix(XUiC_SkillAttributeLevel __instance, ref string _value, string _bindingName)
         {
-            if (_bindingName == "buyvisible" && NoSkillPoints.Active) _value = "false";
+            if (_bindingName == "buyvisible" && NoSkillPoints.Blocks(__instance.xui?.playerUI?.entityPlayer)) _value = "false";
         }
     }
 

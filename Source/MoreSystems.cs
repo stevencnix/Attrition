@@ -37,12 +37,18 @@ namespace Attrition
     ///   practice  (default) dying costs part of the practice banked toward each next level (never levels).
     ///   newPerson (semi-hardcore) you come back as someone new: level, skills, attributes, books and
     ///             blueprints start over, but you keep everything you carry (nothing drops).
+    ///   revenant  as newPerson, but everything you carry drops into a revenant that hunts you (Revenant),
+    ///             and the ranks you lose become legacy points to spend (Legacy).
     ///   oneLife   (hardcore) as newPerson, and everything you carry is lost too. Only your base remains.
     /// </summary>
     [HarmonyPatch(typeof(EntityPlayerLocal), nameof(EntityPlayerLocal.OnEntityDeath))]
     public static class Patch_DeathPenalty
     {
-        public static void Prefix() => OneLife.ApplyDropOption();
+        public static void Prefix(EntityPlayerLocal __instance)
+        {
+            OneLife.ApplyDropOption();
+            if (Settings.Revenant) Legacy.OnRevenantDeath(__instance); // before the reset and the drop
+        }
 
         public static void Postfix(EntityPlayerLocal __instance)
         {
@@ -90,7 +96,9 @@ namespace Attrition
                 return;
             }
             if (!original.HasValue) original = EntityPlayerLocal.DropOnDeathOption;
-            EntityPlayerLocal.DropOnDeathOption = Settings.OneLife ? EntityPlayerLocal.DropOption.DeleteAll : EntityPlayerLocal.DropOption.None;
+            EntityPlayerLocal.DropOnDeathOption = Settings.OneLife ? EntityPlayerLocal.DropOption.DeleteAll
+                : Settings.Revenant ? EntityPlayerLocal.DropOption.All // the server hands the backpack to the revenant
+                : EntityPlayerLocal.DropOption.None;
         }
 
         public static void Reset(EntityPlayerLocal p)
@@ -110,7 +118,9 @@ namespace Attrition
             p.Progression.ExpDeficit = 0;
             p.Progression.bProgressionStatsChanged = true;
             p.bPlayerStatsChanged = true;
-            if (Settings.OneLife)
+            if (Settings.Revenant)
+                GameManager.ShowTooltip(p, Legacy.DeathText(p));
+            else if (Settings.OneLife)
                 GameManager.ShowTooltip(p, Loc.Get("attritionOneLife", "One life. Everything you learned and carried died with you. Start again."));
             else
                 GameManager.ShowTooltip(p, Loc.Get("attritionNewPerson", "You wake up as someone new. You keep what they carried, but none of what they knew."));

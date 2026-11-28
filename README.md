@@ -132,7 +132,8 @@ There are **no skill points**: perks and attributes can't be bought, only practi
 * **See it in the game.** In the skills window every perk, attribute and crafting skill has a practice bar and its percentage toward the next level. The info panel shows practice XP against what's needed, and the header shows how much of the county you've reclaimed.
 * **Practice feed.** While you train, a quiet line at the left edge of the screen shows the skill, what you just gained and how close you are to the next level (`Machine Gunner  +480 · 63%`). Repeated gains add up on one line, up to four lines show at once, and they fade a few seconds later. A level up turns its line gold. Set it up or turn it off with `<XPFeed>` in `skills.xml`.
 * **Learning together:** practising near party members gives +25% skill XP each, for up to three partners.
-* **Death costs practice** *(optional, on by default)*: dying loses 20% of the practice banked toward each next level. Levels are never lost.
+* **Revenant death** *(on by default)*: you come back as someone new, with nothing. What you carried (backpack, toolbelt and what you wore) gets up as a zombie and **hunts you across the map**: kill it and it all drops as a backpack. The further you'd come, the tougher it is: Feral from 20 ranks lost, Radiated from 60, with up to 6x health and 3x damage. You also get **legacy points**, one for every 4 perk ranks and attribute levels you lost. While you have some, the skills window's buy buttons come back: one point buys one rank or level. `atrevenant` lists revenants.
+* **Death costs practice** *(optional, off)*: dying loses 20% of the practice banked toward each next level. Levels are never lost.
 * **Semi-hardcore: new person** *(optional, off)*: you come back as someone new. Level, perks, attributes, crafting skills, books and blueprints all start over, but you keep everything you carry.
 * **Hardcore: one life** *(optional, off)*: as above, and everything you carry is lost too. Only your base remains.
 * **Books** arrive with experience: every 25k XP in a series' perks gives you the next volume, and the series bonus still applies. Books you find still work.
@@ -189,6 +190,7 @@ Vanilla's +1 health and stamina per player level is removed; these replace it.
 * **Reclaim contracts:** every trader visit pays a finished contract or hands you a new one: reclaim the nearest unreclaimed district (marked on your map) for 300–1,500 dukes and XP.
 * **Scout's notes** turn up among books. Reading one marks unreclaimed districts within 2 km on your map, with a population estimate.
 * **Reclaim the county.** `atgoal` tracks every district on the map (328 on Navezgane), with milestones for your first district, 10/25/50/75/90%, every military site, and the county itself. Reclaiming it shows your full record.
+* **New Game+.** Reclaim half the county to unlock the next run. Your next character in a **new world** starts with nothing (no items, levels or recipes) but learns 25% faster per run, up to 3x. You can keep playing the old world. The run count is kept for each player outside the save, in `Attrition/legacy.xml` in the game's user data folder (`<NewGamePlus>` in settings.xml).
 * The population map and hints now work **in multiplayer** too: the server syncs nearby districts to each player.
 
 ## <img src="assets/icons/presets.svg" width="32" align="center"> Difficulty presets
@@ -239,6 +241,7 @@ Out-of-range values are flagged in the game log at startup.
 | `atcensus [radius]` | zombies left nearby by district, reclaimed districts |
 | `atbalance` | this session's pacing: kills and skill XP per hour, what you're training, the area you stand in |
 | `atgoal` | progress toward reclaiming the county, milestones, world statistics |
+| `atrevenant` / `atrevenant call` | revenants and how far away they are; `call` brings yours to the edge of spawn range (testing) |
 | `atsettings [Element] [attr] value` | list or change any setting in game (saved to settings.xml) |
 | `atdebug …` | tuning helpers: `xp <name> <amount>`, `area [n]`, `blueprint <skill>`, `reset` (see `help atdebug`) |
 
