@@ -119,6 +119,20 @@ namespace Attrition
         }
     }
 
+    /// <summary>
+    /// A revenant death leaves you no choice of where to wake, so the spawn window shows only its plain
+    /// Respawn button: it's the one vanilla shows when you have neither a bedroll nor a backpack.
+    /// </summary>
+    [HarmonyPatch(typeof(XUiC_SpawnSelectionWindow), nameof(XUiC_SpawnSelectionWindow.GetBindingValueInternal))]
+    public static class Patch_RevenantSpawnButtons
+    {
+        public static void Postfix(XUiC_SpawnSelectionWindow __instance, ref string _value, string _bindingName)
+        {
+            if (!Settings.Revenant || __instance.bEnteringGame) return;
+            if (_bindingName == "hasBedroll" || _bindingName == "hasBackpack") _value = "False";
+        }
+    }
+
     /// <summary>A revenant death ignores the spawn window's choice: see RevenantRespawn.</summary>
     [HarmonyPatch(typeof(PlayerMoveController), nameof(PlayerMoveController.FindRespawnSpawnPointRoutine))]
     public static class Patch_RevenantRespawn
