@@ -16,7 +16,8 @@ namespace Attrition
     ///     searchTime seconds before it goes back to roaming.
     ///   Curiosity: a zombie that heard something (Hearing, Spill) goes to look, wanders around the
     ///     spot for a while, then loses interest: a street group goes back to roaming, and anyone
-    ///     else walks back to where it came from (a woken sleeper to its building).
+    ///     else walks back to where it came from (a woken sleeper to its building; sleepers follow
+    ///     herds but never join a street group, since their room owns them).
     ///   Rebooking: a zombie that walks into another area moves to that area's count, so a herd that
     ///     crosses town really takes its zombies with it (kills, census and reclaiming stay right).
     /// Roaming itself (groups wandering across town) is in Streets; remembered spots are in Spots.
@@ -210,9 +211,13 @@ namespace Attrition
                     goal = lead.position + dir.normalized * Mathf.Min(dir.magnitude, 10f);
                 }
                 else goal = lead.InvestigatePosition;
+                Vector3 home = f.position;
                 f.SetInvestigatePosition(goal + Jitter(3f), 600, alert);
                 followed++;
-                if (Streets.Join(f.entityId, lead.entityId, HerdJoinMax)) joined++;
+                // A building's sleeper tags along but never joins a street group: its room owns it, so once
+                // it loses interest it goes home instead of roaming off with the herd.
+                if (!f.IsSleeper && Streets.Join(f.entityId, lead.entityId, HerdJoinMax)) joined++;
+                else Heard(f, goal, home);
             }
         }
 
