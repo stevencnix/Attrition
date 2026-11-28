@@ -18,6 +18,7 @@ namespace Attrition
             ModEvents.GameUpdate.RegisterHandler(OnServerUpdate);
             ModEvents.GameUpdate.RegisterHandler(PopulationMap.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(PlaytestLog.OnUpdate);
+            ModEvents.GameUpdate.RegisterHandler(RevenantRespawn.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(Ambience.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler((ref ModEvents.SGameUpdateData _d) => ClaimStorage.Tick());
             Compatibility.Check();

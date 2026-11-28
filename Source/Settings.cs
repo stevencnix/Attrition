@@ -46,11 +46,11 @@ namespace Attrition
         public static string DeathMode = "practice"; // practice | newPerson | revenant | oneLife
         public static bool OneLife => DeathMode == "oneLife";
         public static bool Revenant => DeathMode == "revenant";
-        public static bool NewPerson => DeathMode == "newPerson" || DeathMode == "oneLife" || DeathMode == "revenant";
+        public static bool NewPerson => DeathMode == "newPerson" || DeathMode == "oneLife";
 
-        // Revenant death: what you carried walks off on a zombie that hunts you; legacy points to rebuild.
+        // Revenant death: you keep what you knew, but what you carried walks off on a zombie that hunts you.
         public static string RevenantMale = "zombieJoe", RevenantFemale = "zombieArlene";
-        public static int RevenantFeralAt = 20, RevenantRadiatedAt = 60, RanksPerLegacyPoint = 4;
+        public static int RevenantFeralAt = 20, RevenantRadiatedAt = 60;
         public static float RevenantHealthPerRank = 0.05f, RevenantMaxHealth = 6f, RevenantDamagePerRank = 0.02f, RevenantMaxDamage = 3f;
         public static float RevenantSpeed = 0.6f, RevenantSpawnRange = 70f;
 
@@ -267,7 +267,6 @@ namespace Attrition
                     RevenantMaxDamage = Math.Max(1f, Float(rv, "maxDamage", RevenantMaxDamage));
                     RevenantSpeed = Mathf.Clamp(Float(rv, "speed", RevenantSpeed), 0f, 10f);
                     RevenantSpawnRange = Mathf.Clamp(Float(rv, "spawnRange", RevenantSpawnRange), 30f, 110f);
-                    RanksPerLegacyPoint = Math.Max(1, (int)Float(rv, "ranksPerPoint", RanksPerLegacyPoint));
                 }
                 XElement ng = root.Element("NewGamePlus");
                 if (ng != null)

@@ -34,11 +34,12 @@ namespace Attrition
 
     /// <summary>
     /// Death modes (settings.xml DeathMode):
-    ///   practice  (default) dying costs part of the practice banked toward each next level (never levels).
+    ///   practice  dying costs part of the practice banked toward each next level (never levels).
     ///   newPerson (semi-hardcore) you come back as someone new: level, skills, attributes, books and
     ///             blueprints start over, but you keep everything you carry (nothing drops).
-    ///   revenant  as newPerson, but everything you carry drops into a revenant that hunts you (Revenant),
-    ///             and the ranks you lose become legacy points to spend (Legacy).
+    ///   revenant  (default) you keep everything you knew, but everything you carry drops into a revenant
+    ///             that hunts you (Revenant). You wake with nothing on your bedroll, else outside a trader
+    ///             you've found, else in the forest (RevenantRespawn).
     ///   oneLife   (hardcore) as newPerson, and everything you carry is lost too. Only your base remains.
     /// </summary>
     [HarmonyPatch(typeof(EntityPlayerLocal), nameof(EntityPlayerLocal.OnEntityDeath))]
@@ -47,12 +48,13 @@ namespace Attrition
         public static void Prefix(EntityPlayerLocal __instance)
         {
             OneLife.ApplyDropOption();
-            if (Settings.Revenant) Legacy.OnRevenantDeath(__instance); // before the reset and the drop
+            if (Settings.Revenant) Legacy.OnRevenantDeath(__instance); // before the drop
         }
 
         public static void Postfix(EntityPlayerLocal __instance)
         {
             if (Settings.NewPerson) { OneLife.Reset(__instance); return; }
+            if (Settings.Revenant) { GameManager.ShowTooltip(__instance, Legacy.DeathText()); return; } // nothing learned is lost
             if (!SkillConfig.Enabled || Settings.DeathPenalty <= 0f || Progression.ProgressionClasses == null) return;
             float keep = 1f - Mathf.Clamp01(Settings.DeathPenalty);
             foreach (ProgressionClass pc in Progression.ProgressionClasses.Values)
@@ -73,13 +75,13 @@ namespace Attrition
         public static void Prefix(bool _isDying) { if (_isDying) OneLife.ApplyDropOption(); }
     }
 
-    /// <summary>A new person carries no XP debt from the old one.</summary>
+    /// <summary>A new person carries no XP debt from the old one, and a revenant death costs no XP.</summary>
     [HarmonyPatch(typeof(Progression), nameof(Progression.OnRespawnFromDeath))]
     public static class Patch_NewPersonNoDeficit
     {
         public static void Postfix(Progression __instance)
         {
-            if (Settings.NewPerson && __instance.parent is EntityPlayerLocal) __instance.ExpDeficit = 0;
+            if ((Settings.NewPerson || Settings.Revenant) && __instance.parent is EntityPlayerLocal) __instance.ExpDeficit = 0;
         }
     }
 
@@ -90,7 +92,7 @@ namespace Attrition
 
         public static void ApplyDropOption()
         {
-            if (!Settings.NewPerson)
+            if (!Settings.NewPerson && !Settings.Revenant)
             {
                 if (original.HasValue) { EntityPlayerLocal.DropOnDeathOption = original.Value; original = null; }
                 return;
@@ -118,9 +120,7 @@ namespace Attrition
             p.Progression.ExpDeficit = 0;
             p.Progression.bProgressionStatsChanged = true;
             p.bPlayerStatsChanged = true;
-            if (Settings.Revenant)
-                GameManager.ShowTooltip(p, Legacy.DeathText(p));
-            else if (Settings.OneLife)
+            if (Settings.OneLife)
                 GameManager.ShowTooltip(p, Loc.Get("attritionOneLife", "One life. Everything you learned and carried died with you. Start again."));
             else
                 GameManager.ShowTooltip(p, Loc.Get("attritionNewPerson", "You wake up as someone new. You keep what they carried, but none of what they knew."));
