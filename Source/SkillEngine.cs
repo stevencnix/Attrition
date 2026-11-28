@@ -8,7 +8,6 @@ namespace Attrition
     public static class SkillContext
     {
         public static EntityAlive Victim;
-        public static bool Planting;
     }
 
     /// <summary>
@@ -109,9 +108,7 @@ namespace Attrition
             foreach (SkillRule r in SkillConfig.Rules)
             {
                 if (r.XPTypes != null && !r.XPTypes.Contains(type)) continue;
-                if (r.Context == "planting" && !SkillContext.Planting) continue;
                 if (r.Context == "crouched" && !crouched) continue;
-                if (r.Context == null && SkillContext.Planting) continue;
                 if (r.Crafting != null && (crafting == null || !r.Crafting.Contains(crafting))) continue;
                 if (!r.Tags.IsEmpty)
                 {
