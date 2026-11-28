@@ -132,7 +132,7 @@
 	     crafting = the item's crafting skill must be one of these
 	     For xp="Crafting" rules the amount is the crafting XP from CraftingSkillXP.
 	     victim   = the killed entity must have one of these tags
-	     context  = crouched | planting
+	     context  = crouched
 	     give     = progression:scale, ... (scale x the vanilla XP amount) -->
 
 	<Rule xp="Looting"  give="perkLuckyLooter:6, perkTreasureHunter:2" />
@@ -163,7 +163,6 @@
 
 	<Rule xp="Harvesting" tags="miningTool" give="perkJunkMiner:0.3" />
 	<Rule xp="Harvesting" tags="salvageTool" give="perkJunkMiner:0.2" />
-	<Rule context="planting" give="perkLivingOffTheLand:20, craftingSeeds:10" />
 
 	<!-- ===== ACTIVITIES (things with no vanilla XP) =====
 	     Amounts are skill XP per unit, before Scale. -->
@@ -181,6 +180,9 @@
 	<Activity name="lockpick"      give="perkLockPicking:1000" />
 	<Activity name="consume" tags="medical"     give="perkPhysician:200, craftingMedical:75" />
 	<Activity name="consume" tags="food,drinks" give="perkSlowMetabolism:60" />
+	<!-- per seed planted and per crop picked (planted or wild) -->
+	<Activity name="plant"         give="perkLivingOffTheLand:40, craftingSeeds:25" />
+	<Activity name="harvestCrop"   give="perkLivingOffTheLand:60, craftingSeeds:15" />
 
 	<!-- ===== MASTERY PERKS ===== share of all XP gained by the attribute -->
 	<Mastery perk="perkPerceptionMastery" attribute="attPerception" share="0.1" />

@@ -58,11 +58,29 @@ namespace Attrition
         }
     }
 
+    /// <summary>A seed planted. Vanilla's planting XP is the plant material's, which is 0 for every crop,
+    /// so planting is an activity with its own amount.</summary>
     [HarmonyPatch(typeof(BlockPlantGrowing), nameof(BlockPlantGrowing.PlaceBlock))]
     public static class Hook_Planting
     {
-        public static void Prefix() => SkillContext.Planting = true;
-        public static void Finalizer() => SkillContext.Planting = false;
+        public static void Postfix(EntityAlive _ea)
+        {
+            if (_ea is EntityPlayerLocal p) SkillEngine.Activity(p, "plant", 1f);
+        }
+    }
+
+    /// <summary>A crop (planted or wild) picked. Crops give no vanilla harvest XP either.</summary>
+    [HarmonyPatch(typeof(GameUtils), nameof(GameUtils.HarvestOnAttack))]
+    public static class Hook_HarvestCrop
+    {
+        public static void Postfix(ItemActionData _actionData)
+        {
+            var hit = _actionData?.attackDetails;
+            if (hit == null || !hit.bBlockHit || !hit.bKilled) return;
+            if (!(_actionData.invData?.holdingEntity is EntityPlayerLocal p)) return;
+            Block block = hit.blockBeingDamaged.Block;
+            if (block != null && block.HasAnyFastTags(GameUtils.cropTag)) SkillEngine.Activity(p, "harvestCrop", 1f);
+        }
     }
 
     [HarmonyPatch(typeof(EntityPlayer), nameof(EntityPlayer.AddKillXP))]

@@ -211,8 +211,13 @@
 		</recipe>
 	</append>
 
-	<!-- Materials that could only be found: beeswax from honey, and the sham sandwich antibiotics need. -->
+	<!-- Materials that could only be found: beeswax from honey, the sham sandwich antibiotics need, and
+	     rotting flesh (farm plots, chicken feed, Fort Bites, Sham, Hobo Stew), whose sources (zombie
+	     corpses, gore, loot) run out in a finite world. Wildlife still respawns, so raw meat is left to rot. -->
 	<append xpath="/recipes">
+		<recipe name="foodRottingFlesh" count="1" craft_time="30">
+			<ingredient name="foodRawMeat" count="1"/>
+		</recipe>
 		<recipe name="resourceBeeswax" count="1" craft_area="campfire" craft_time="20">
 			<ingredient name="foodHoney" count="2"/>
 		</recipe>
