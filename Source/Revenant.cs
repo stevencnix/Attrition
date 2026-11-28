@@ -18,7 +18,7 @@ namespace Attrition
     /// its owner at RevenantSpeed while they're online. Within RevenantSpawnRange it's put in the world
     /// and chases them; if it falls far behind or its area unloads, it goes back to being a record.
     /// Its zombie (Feral, Radiated), health and damage grow with the perk ranks and attribute levels
-    /// its owner lost (Legacy.PowerCvar, sent by the client as it died).
+    /// its owner had (Legacy.PowerCvar, sent by the client as it died). The owner keeps them.
     /// </summary>
     public static class Revenants
     {
