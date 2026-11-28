@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Attrition
 {
-    /// <summary>Localization with an English fallback (keys live in Config/Localization.txt).</summary>
+    /// <summary>Localization with an English fallback (keys live in Config/Localization.csv).</summary>
     public static class Loc
     {
         public static string Get(string key, string fallback)

@@ -45,9 +45,6 @@ namespace Attrition
         private static bool spawningRecovered;
         private static float timer;
 
-        public static string OwnerId(EntityPlayer p) =>
-            GameManager.Instance.GetPersistentPlayerList()?.GetPlayerDataFromEntityID(p.entityId)?.PrimaryId?.CombinedString ?? p.entityId.ToString();
-
         /// <summary>A backpack was just spawned on the server. If it's a revenant death's drop, take it.</summary>
         public static void OnBackpackSpawned(World w, EntityBackpack bp)
         {
@@ -69,7 +66,7 @@ namespace Attrition
             var r = new Record
             {
                 Id = nextId++,
-                Owner = OwnerId(owner),
+                Owner = Registry.PlayerId(owner),
                 Name = owner.EntityName,
                 Female = !owner.IsMale,
                 Power = Mathf.Max(0, Mathf.RoundToInt(owner.Buffs.GetCustomVar(Legacy.PowerCvar))),
@@ -89,7 +86,7 @@ namespace Attrition
             timer = 0f;
 
             var online = new Dictionary<string, EntityPlayer>();
-            foreach (EntityPlayer p in w.GetPlayers()) if (p != null) online[OwnerId(p)] = p;
+            foreach (EntityPlayer p in w.GetPlayers()) if (p != null) online[Registry.PlayerId(p)] = p;
 
             for (int i = All.Count - 1; i >= 0; i--)
             {
@@ -284,7 +281,7 @@ namespace Attrition
         /// <summary>Debug: bring your revenants to the edge of spawn range.</summary>
         public static int Call(EntityPlayer p)
         {
-            string id = OwnerId(p);
+            string id = Registry.PlayerId(p);
             int n = 0;
             foreach (Record r in All)
             {

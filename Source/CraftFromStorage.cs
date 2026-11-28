@@ -13,8 +13,8 @@ namespace Attrition
     ///
     /// Only crafting sees the boxes (a context flag is set around the crafting UI calls), so ammo
     /// counts, repairs and everything else still use your own inventory.
-    /// Single player and hosts: on a remote client, taking items out of a box without opening it would
-    /// not sync to the server, so the feature is off there.
+    /// Multiplayer clients (settings.xml CraftFromStorage clients) count their synced copy of the boxes
+    /// and ask the server to do the taking (NetPackageAttritionTake).
     /// </summary>
     public static class CraftFromStorage
     {
@@ -283,6 +283,7 @@ namespace Attrition
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
             if (!Settings.CraftFromStorage || !Settings.CraftFromStorageClients || count <= 0) return;
+            if (!ValidEntityIdForSender(entityId)) return; // a client may only take from its own claim
             if (!(_world?.GetEntity(entityId) is EntityPlayer p)) return;
             int took = CraftFromStorage.TakeFrom(CraftFromStorage.BoxesFor(p), new ItemValue(itemType), count, null);
             if (took < count)

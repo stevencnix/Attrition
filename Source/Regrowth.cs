@@ -143,8 +143,9 @@ namespace Attrition
             foreach (XElement r in el.Elements("R"))
             {
                 string[] p = ((string)r.Attribute("p") ?? "").Split(',');
-                if (p.Length != 3 || !int.TryParse(p[0], out int x) || !int.TryParse(p[1], out int y) || !int.TryParse(p[2], out int z)) continue;
-                pending[new Vector3i(x, y, z)] = new Rec { Block = (string)r.Attribute("b"), Due = (ulong?)r.Attribute("d") ?? 0, Kind = (Kind)((int?)r.Attribute("k") ?? 1) };
+                string block = (string)r.Attribute("b");
+                if (string.IsNullOrEmpty(block) || p.Length != 3 || !int.TryParse(p[0], out int x) || !int.TryParse(p[1], out int y) || !int.TryParse(p[2], out int z)) continue;
+                pending[new Vector3i(x, y, z)] = new Rec { Block = block, Due = (ulong?)r.Attribute("d") ?? 0, Kind = (Kind)((int?)r.Attribute("k") ?? 1) };
             }
         }
 

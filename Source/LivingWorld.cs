@@ -105,11 +105,15 @@ namespace Attrition
     public static class Siege
     {
         private static int lastDay = -1;
+        private static float timer;
         private static readonly Dictionary<int, int> owed = new Dictionary<int, int>();
 
-        public static void Tick(World w)
+        public static void Tick(World w, float dt)
         {
             if (!Settings.Siege) return;
+            timer += dt;
+            if (timer < 5f) return; // a day's drift can wait a few seconds; owed bases are checked this often
+            timer = 0f;
             int day = GameUtils.WorldTimeToDays(w.worldTime);
             if (lastDay < 0) { lastDay = day; return; }
 
@@ -191,6 +195,6 @@ namespace Attrition
             return Mathf.Min(Settings.FortMax, (float)n / Settings.FortBlocks * Settings.FortMax);
         }
 
-        public static void Reset() { lastDay = -1; owed.Clear(); }
+        public static void Reset() { lastDay = -1; timer = 0f; owed.Clear(); }
     }
 }

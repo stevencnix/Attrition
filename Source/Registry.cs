@@ -21,6 +21,10 @@ namespace Attrition
         public static bool Loaded;
         private static string file;
 
+        /// <summary>A player's stable id (platform id), for records kept across sessions.</summary>
+        public static string PlayerId(EntityPlayer p) =>
+            GameManager.Instance.GetPersistentPlayerList()?.GetPlayerDataFromEntityID(p.entityId)?.PrimaryId?.CombinedString ?? p.entityId.ToString();
+
         public static int Total => Districts.Count;
         public static float Percent => Total == 0 ? 0f : 100f * Reclaimed.Count(k => Districts.ContainsKey(k)) / Total;
 
