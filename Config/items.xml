@@ -156,4 +156,11 @@
 	<!-- Jars are never destroyed: drinking or eating from a jar always gives the empty jar back
 	     (vanilla gives it back only by the Jar Refund chance). Crafting returns jars too (Source/Jars.cs). -->
 	<set xpath="/items/item/property[@class]/property[@name='Use_jar_refund']/@value">false</set>
+
+	<!-- Learning gear (skills.xml <Learning>). Vanilla's XP gain only raises player level, which gives
+	     nothing in Attrition, so the Nerd and Scavenger helmets speed practice instead. Their PlayerExpGain
+	     is removed and the tooltip shows the practice bonus (Config/ui_display.xml relabels it). -->
+	<remove xpath="/items/item[@name='armorNerdHelmet']/effect_group/passive_effect[@name='PlayerExpGain']"/>
+	<set xpath="/items/item[@name='armorNerdHelmet']/effect_group/display_value[@name='dPlayerExpGain']/@value">.05,.1,.15,.2,.25,.35</set>
+	<remove xpath="/items/item[@name='armorScavengerHelmet']/effect_group/passive_effect[@name='PlayerExpGain']"/>
 </configs>

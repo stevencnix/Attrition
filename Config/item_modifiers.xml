@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: the Treasure Hunter helmet mod's XP gain speeds practice instead (skills.xml <Learning>),
+     since player level gives nothing here. Its loot stage and treasure radius are unchanged. -->
+<configs>
+	<remove xpath="/item_modifiers/item_modifier[@name='modArmorTreasureHunter']/effect_group/passive_effect[@name='PlayerExpGain']"/>
+</configs>

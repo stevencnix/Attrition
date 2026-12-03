@@ -104,3 +104,11 @@ attritionElectricChemistryStation,blocks,Workstation,,,"Electric Chemistry Stati
 attritionElectricChemistryStationDesc,blocks,Workstation,,,"Brews like the chemistry station, 1.5x as fast, with no fuel or heat. Runs only against a powered Appliance Outlet (40 W)."
 attritionElectricianAppliances,progression,Attribute,,,"Electric Appliances"
 attritionApplianceNoPower,ui,Text,,,"[ff8040]No power: place it against a powered Appliance Outlet.[-]"
+attritionBlueprintBonus,ui,Text,,,"Bonus blueprint ({0}): {1}"
+attritionBlueprintsLearnedBonus,ui,Text,,,"Blueprints learned ({0}): {1}, and a bonus one: {2}"
+attritionStatPracticeXP,ui_display,Item stat,,,Practice XP
+attritionStatSalvagePracticeXP,ui_display,Item stat,,,Salvaging Practice XP
+armorNerdHelmetDesc,items,Clothes,,,"Heavy Armor\nYou might not win any dates, but you'll pick things up faster. Every skill you practise gains more XP.\n\nFull Set Bonus: Tools and Weapons degrade slower."
+armorNerdOutfitDesc,items,Clothes,,,"Heavy Armor\nYour lack of fashion sense gives you the ability to focus on your inventions. Adds a chance to learn a second blueprint when reading a magazine.\n\nFull Set Bonus: Tools and Weapons degrade slower."
+armorScavengerHelmetDesc,items,Clothes,,,"Medium Armor\nYou're bound to learn something from taking all that stuff apart. Salvaging trains your skills faster.\n\nFull Set Bonus: Find better quality loot."
+buffDrunkGrandpasLearningElixirDesc,buffs,Buff,,,"It burns going down but now you have a clear head for learn'n stuff.\n+20% practice XP"

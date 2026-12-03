@@ -89,7 +89,8 @@ namespace Attrition
                     break;
             }
 
-            float scale = SkillConfig.Scale * Social.Factor(p) * Legacy.XPFactor(p);
+            float scale = SkillConfig.Scale * Social.Factor(p) * Legacy.XPFactor(p)
+                * Learning.Factor(p, type, Valid(p.inventory?.holdingItemItemValue));
 
             // Automatic routing by the item's own tags.
             float auto = exp * SkillConfig.XPTypeScale(type) * scale;
@@ -137,7 +138,8 @@ namespace Attrition
             for (int i = 0; i < n; i++)
                 mult += Math.Max(SkillConfig.CraftMinFactor, 1f / (1f + SkillConfig.CraftDiminish * (timesMadeBefore + i)));
             Stats.Source = "Crafting";
-            float xp = craftExp * SkillConfig.CraftScale * mult * SkillConfig.Scale * Social.Factor(p) * Legacy.XPFactor(p);
+            float xp = craftExp * SkillConfig.CraftScale * mult * SkillConfig.Scale * Social.Factor(p) * Legacy.XPFactor(p)
+                * Learning.Factor(p, Progression.XPTypes.Crafting, null);
             if (xp <= 0f) return;
 
             ItemRoute route = RouteFor(item);
@@ -162,6 +164,7 @@ namespace Attrition
         {
             if (p == null || amount <= 0f || !SkillConfig.Enabled) return;
             Stats.Source = name;
+            float learning = Learning.Factor(p, null, Valid(p.inventory?.holdingItemItemValue));
             foreach (SkillActivity a in SkillConfig.Activities)
             {
                 if (a.Name != name) continue;
@@ -185,7 +188,7 @@ namespace Attrition
                     continue;
                 }
 
-                foreach (Grant g in a.Give) AddXP(p, g.Name, amount * times * g.Scale * SkillConfig.Scale * Social.Factor(p) * Legacy.XPFactor(p));
+                foreach (Grant g in a.Give) AddXP(p, g.Name, amount * times * g.Scale * SkillConfig.Scale * Social.Factor(p) * Legacy.XPFactor(p) * learning);
             }
         }
 

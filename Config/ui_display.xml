@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: learning gear shows "Practice XP" instead of "XP Gain" (skills.xml <Learning>). -->
+<configs>
+	<set xpath="/ui_display_info/item_display/item_display_info[@display_type='armorNerdHelmet']/display_entry[@name='dPlayerExpGain']/@title_key">attritionStatPracticeXP</set>
+	<set xpath="/ui_display_info/item_display/item_display_info[@display_type='modArmorTreasureHunter']/display_entry[@name='dPlayerExpGain']/@title_key">attritionStatPracticeXP</set>
+	<set xpath="/ui_display_info/item_display/item_display_info[@display_type='waterGrandpasLearningElixir']/display_entry[@name='dPlayerExpGain']/@title_key">attritionStatPracticeXP</set>
+	<set xpath="/ui_display_info/item_display/item_display_info[@display_type='armorScavengerHelmet']/display_entry[@name='dPlayerExpGain']/@title_key">attritionStatSalvagePracticeXP</set>
+</configs>

@@ -136,6 +136,8 @@ There are **no skill points**: perks and attributes can't be bought, only practi
 * **Death costs practice** *(optional, off)*: dying loses 20% of the practice banked toward each next level. Levels are never lost.
 * **Semi-hardcore: new person** *(optional, off)*: you come back as someone new. Level, perks, attributes, crafting skills, books and blueprints all start over, but you keep everything you carry.
 * **Hardcore: one life** *(optional, off)*: as above, and everything you carry is lost too. Only your base remains.
+* **Learning gear speeds practice.** Player level gives nothing here, so gear that vanilla gives "XP gain" adds practice XP instead: the **Nerd helmet** +5–35% to every skill (by quality), the **Treasure Hunter** helmet mod +5–30%, **Grandpa's Learnin' Elixir** +20%, and the **Scavenger helmet** +10–60% while salvaging. The tooltips show it as *Practice XP*. Tune or add sources with `<Learning>` in `skills.xml`.
+* **The Nerd outfit** (and Photographic Memory) gives a chance to learn a **second blueprint** when you read a magazine, 5–50% by quality.
 * **Books** arrive with experience: every 25k XP in a series' perks gives you the next volume, and the series bonus still applies. Books you find still work.
 
 ### Attributes follow your activity

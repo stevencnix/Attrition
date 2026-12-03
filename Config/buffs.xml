@@ -23,4 +23,7 @@
 	</append>
 	<remove xpath="/buffs/buff[@name='buffStatusCheck01']/effect_group/passive_effect[@name='HealthMax' and @value='@$PlayerLevelBonus']" />
 	<remove xpath="/buffs/buff[@name='buffStatusCheck01']/effect_group/passive_effect[@name='StaminaMax' and @value='@$PlayerLevelBonus']" />
+
+	<!-- Grandpa's Learnin' Elixir speeds practice instead of player XP (skills.xml <Learning>). -->
+	<remove xpath="/buffs/buff[@name='buffDrunkGrandpasLearningElixir']/effect_group/passive_effect[@name='PlayerExpGain']"/>
 </configs>

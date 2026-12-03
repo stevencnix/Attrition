@@ -184,6 +184,19 @@
 	<Activity name="plant"         give="perkLivingOffTheLand:40, craftingSeeds:25" />
 	<Activity name="harvestCrop"   give="perkLivingOffTheLand:60, craftingSeeds:15" />
 
+	<!-- ===== LEARNING GEAR =====
+	     Vanilla's "XP gain" only raises player level, which gives nothing here. These speed practice
+	     instead (+bonus x the skill XP). Their vanilla XP gain is removed in Config/*.xml.
+	     item    = worn armor, or a mod installed in something worn   buff = an active buff
+	     bonus   = by quality 1-6 (one value for any quality)
+	     xp      = only these vanilla XP types (all practice if missing; activities like sprinting count only then)
+	     holding = only while holding an item with one of these tags
+	     The item tooltips show the same numbers (Config/items.xml display values). -->
+	<Learning item="armorNerdHelmet"        bonus="0.05, 0.1, 0.15, 0.2, 0.25, 0.35" />
+	<Learning item="modArmorTreasureHunter" bonus="0.05, 0.1, 0.15, 0.2, 0.25, 0.3" />
+	<Learning item="armorScavengerHelmet"   bonus="0.1, 0.2, 0.3, 0.4, 0.5, 0.6" xp="Harvesting" holding="salvageTool" />
+	<Learning buff="buffDrunkGrandpasLearningElixir" bonus="0.2" />
+
 	<!-- ===== MASTERY PERKS ===== share of all XP gained by the attribute -->
 	<Mastery perk="perkPerceptionMastery" attribute="attPerception" share="0.1" />
 	<Mastery perk="perkStrengthMastery"   attribute="attStrength"   share="0.1" />
