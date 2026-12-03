@@ -99,4 +99,14 @@
 			<passive_effect name="CraftingTime" operation="perc_add" level="1,100" value="0,-.5" tags="vehicleBicycleChassis,vehicleBicycleHandlebars,vehicleWheels,vehicleMinibikeChassis,vehicleMinibikeHandlebars,resourceOil,ammoGasCan,vehicleMotorcycleChassis,vehicleMotorcycleHandlebars,ammoGasCanBundle,vehicleTruck4x4Chassis,vehicleTruck4x4Accessories,vehicleGyroCopterChassis,vehicleGyroCopterAccessories"/>
 		</effect_group>
 	</append>
+
+	<!-- Electric appliances: one Electrician blueprint, after the battery bank (vanilla tier 3, level 55). -->
+	<insertAfter xpath="/progression/crafting_skills/crafting_skill[@name='craftingElectrician']/display_entry[@name_key='electricianT3']">
+		<display_entry icon="attritionElectricForge" name_key="attritionElectricianAppliances" has_quality="false" unlock_level="60" >
+			<unlock_entry item="attritionElectricStove,attritionElectricForge,attritionElectricCementMixer,attritionElectricChemistryStation" unlock_tier="1"/>
+		</display_entry>
+	</insertAfter>
+	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingElectrician']/effect_group">
+		<passive_effect name="RecipeTagUnlocked" operation="base_set" level="60,100" value="1" tags="attritionElectricStove,attritionElectricForge,attritionElectricCementMixer,attritionElectricChemistryStation"/>
+	</append>
 </configs>

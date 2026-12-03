@@ -1,7 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Attrition: the practice feed (windowAttritionXP) is part of the always-on HUD. -->
 <configs>
+	<!-- The practice feed (windowAttritionXP) is part of the always-on HUD. -->
 	<append xpath="/xui/window_group[@name='toolbelt']">
 		<window name="windowAttritionXP" />
 	</append>
+
+	<!-- Electric forge: the forge's window without the fuel slots. The other electric appliances use
+	     workstation_cementMixer (list, queue and output only). -->
+	<insertAfter xpath="/xui/window_group[@name='workstation_forge']">
+		<window_group name="workstation_attritionElectricForge" controller="XUiC_WorkstationWindowGroup" open_backpack_on_open="true" close_compass_on_open="true" defaultselected="bp.content">
+			<window name="windowCraftingList"/>
+			<window name="craftingInfoPanel"/>
+			<window name="windowCraftingQueue"/>
+			<window name="windowToolsForge" />
+			<window name="windowForgeInput" />
+			<window name="windowOutput" />
+			<window name="windowNonPagingHeader" />
+		</window_group>
+	</insertAfter>
 </configs>
