@@ -259,13 +259,18 @@ namespace Attrition
     }
 
     /// <summary>
-    /// Magazine reads (and the nerd outfit's bonus read) arrive as AddProgressionLevel level=1 on a
-    /// crafting skill. Teach a blueprint instead of a level. Other uses (level 100 debug items, perks,
-    /// books) run as vanilla.
+    /// Magazine reads (and the bonus read from the Nerd outfit or Photographic Memory) arrive as
+    /// AddProgressionLevel level=1 on a crafting skill. Teach a blueprint instead of a level. Other uses
+    /// (level 100 debug items, perks, books) run as vanilla.
+    /// The bonus read fires in the same frame as the read, for the same skill: it teaches a second
+    /// blueprint and says so alongside the first, and says nothing when there's nothing left to learn.
     /// </summary>
     [HarmonyPatch(typeof(MinEventActionAddProgressionLevel), nameof(MinEventActionAddProgressionLevel.Execute))]
     public static class Hook_MagazineBlueprint
     {
+        private static int lastFrame = -1;
+        private static string lastSkill, lastLearned;
+
         public static bool Prefix(MinEventActionAddProgressionLevel __instance)
         {
             if (!Blueprints.Active || __instance.level != 1 || __instance.targets == null) return true;
@@ -277,11 +282,25 @@ namespace Attrition
             foreach (EntityAlive t in __instance.targets)
             {
                 if (!(t is EntityPlayerLocal p)) continue;
+                bool bonus = UnityEngine.Time.frameCount == lastFrame && lastSkill == pc.Name;
                 Blueprints.Blueprint b = Blueprints.LearnNext(p, pc.Name);
                 string skill = SkillEngine.DisplayName(pc);
-                GameManager.ShowTooltip(p, b != null
-                    ? Loc.Format("attritionBlueprintLearned", "Blueprint learned ({0}): {1}", skill, Blueprints.Describe(b))
-                    : Loc.Format("attritionAllBlueprintsKnown", "You already know every {0} blueprint.", skill));
+                if (bonus)
+                {
+                    if (b != null)
+                        GameManager.ShowTooltip(p, lastLearned != null
+                            ? Loc.Format("attritionBlueprintsLearnedBonus", "Blueprints learned ({0}): {1}, and a bonus one: {2}", skill, lastLearned, Blueprints.Describe(b))
+                            : Loc.Format("attritionBlueprintBonus", "Bonus blueprint ({0}): {1}", skill, Blueprints.Describe(b)));
+                }
+                else
+                {
+                    GameManager.ShowTooltip(p, b != null
+                        ? Loc.Format("attritionBlueprintLearned", "Blueprint learned ({0}): {1}", skill, Blueprints.Describe(b))
+                        : Loc.Format("attritionAllBlueprintsKnown", "You already know every {0} blueprint.", skill));
+                    lastFrame = UnityEngine.Time.frameCount;
+                    lastSkill = pc.Name;
+                    lastLearned = b != null ? Blueprints.Describe(b) : null;
+                }
                 p.bPlayerStatsChanged = true;
             }
             return false;

@@ -32,6 +32,16 @@ namespace Attrition
         public float PackMuleFill = 0.8f;
     }
 
+    /// <summary>Gear or a buff that speeds practice (skills.xml &lt;Learning&gt;).</summary>
+    public class LearningSource
+    {
+        public string Item;                              // worn item or installed mod, or
+        public string Buff;                              // an active buff
+        public float[] Bonus;                            // by quality 1-6; one value = any quality
+        public HashSet<Progression.XPTypes> XPTypes;     // null = all practice
+        public FastTags<TagGroup.Global> Holding;        // empty = whatever you hold
+    }
+
     public class BookSeries
     {
         public string Group;
@@ -65,6 +75,7 @@ namespace Attrition
         public static readonly List<SkillActivity> Activities = new List<SkillActivity>();
         public static readonly Dictionary<string, List<Grant>> Masteries = new Dictionary<string, List<Grant>>(); // attribute -> mastery perks
         public static readonly List<BookSeries> Books = new List<BookSeries>();
+        public static readonly List<LearningSource> Learning = new List<LearningSource>();
         public static float BookEvery = 25000f;
 
         public static void Load(string modPath)
@@ -180,6 +191,30 @@ namespace Attrition
                     list.Add(new Grant { Name = (string)e.Attribute("perk"), Scale = Float(e, "share", 0.2f) });
                 }
 
+                Learning.Clear();
+                foreach (XElement e in root.Elements("Learning"))
+                {
+                    var l = new LearningSource
+                    {
+                        Item = (string)e.Attribute("item"),
+                        Buff = (string)e.Attribute("buff"),
+                        Bonus = Split((string)e.Attribute("bonus") ?? "")
+                            .Select(v => float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out float f) ? f : 0f).ToArray(),
+                        Holding = TagsOf(e, "holding"),
+                    };
+                    string xp = (string)e.Attribute("xp");
+                    if (!string.IsNullOrEmpty(xp))
+                    {
+                        l.XPTypes = new HashSet<Progression.XPTypes>();
+                        foreach (string s in Split(xp))
+                            if (Enum.TryParse(s, true, out Progression.XPTypes t)) l.XPTypes.Add(t);
+                    }
+                    if ((l.Item == null) == (l.Buff == null) || l.Bonus.Length == 0)
+                        Log.Warning("[Attrition] skills.xml: a <Learning> needs item or buff, and bonus.");
+                    else
+                        Learning.Add(l);
+                }
+
                 XElement books = root.Element("Books");
                 if (books != null)
                 {
@@ -199,7 +234,7 @@ namespace Attrition
                 if (PerkCost.Any(c => c <= 0) || AttributeCost.Any(c => c <= 0) || PerkFirst <= 0f || AttFirst <= 0f || CraftFirst <= 0f) Log.Warning("[Attrition] skills.xml: costs must be above 0.");
                 if (CraftMinFactor <= 0f) Log.Warning("[Attrition] skills.xml: minFactor 0 lets repeated crafting give nothing.");
                 Log.Out($"[Attrition] Skills: enabled={Enabled}, skillPointsFromLevels={SkillPointsFromLevels}, " +
-                        $"{Rules.Count} rules, {Activities.Count} activities, {Books.Count} book series");
+                        $"{Rules.Count} rules, {Activities.Count} activities, {Books.Count} book series, {Learning.Count} learning sources");
             }
             catch (Exception ex)
             {
@@ -225,6 +260,13 @@ namespace Attrition
             foreach (string n in names.Distinct())
             {
                 if (!all.ContainsKey(n)) Log.Warning($"[Attrition] skills.xml: unknown progression '{n}'");
+            }
+            foreach (LearningSource l in Learning)
+            {
+                if (l.Item != null && ItemClass.GetItemClass(l.Item, true) == null)
+                    Log.Warning($"[Attrition] skills.xml: <Learning> unknown item '{l.Item}'");
+                if (l.Buff != null && BuffManager.GetBuff(l.Buff) == null)
+                    Log.Warning($"[Attrition] skills.xml: <Learning> unknown buff '{l.Buff}'");
             }
         }
 
