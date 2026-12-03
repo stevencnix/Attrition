@@ -167,6 +167,22 @@ Vanilla's +1 health and stamina per player level is removed; these replace it.
   * learned by taking one apart: small engines, solar cells, insulated armor liners, night vision, clothing
   * learned by using them: painkillers and vitamins
 
+### Electric appliances
+
+Once you have power, your base can stop burning wood. Each appliance is a workstation with no fuel slot that runs only while it touches a powered **Appliance Outlet**. Wire the outlet to a generator, battery bank or solar bank, the same way you'd wire a light.
+
+| Appliance | Does what | Draw | Speed |
+|---|---|---|---|
+| **Electric Stove** | everything the campfire cooks, with the pot and grill built in | 30 W | 1.5× |
+| **Electric Forge** | smelts and crafts like the forge, and takes its tools | 60 W | 2× |
+| **Electric Cement Mixer** | everything the cement mixer makes | 40 W | 2× |
+| **Electric Chemistry Station** | everything the chemistry station brews | 40 W | 1.5× |
+
+* **No fire, smoke or heat.** Cooking and smelting add nothing to the heat that calls screamers, and the stove won't burn you.
+* **Power is real.** An outlet draws what the appliances touching it need (1 W with none), so a generator's fuel and a battery's charge go down. When the power drops, crafting and smelting stop, even with the window open, and the station says why when you look at it. A generator engine gives 100 W, a solar cell 30 W, a car battery 50 W.
+* **Getting them:** the outlet is always craftable at a workbench. The four appliances are one Electrician blueprint (after the battery bank). Salvaging an opened kitchen stove in a POI with a wrench has a 50% chance to give you a working electric stove in the same look.
+* Draw and speed are the `AttritionWatts` and `AttritionSpeed` properties of each block in `Config/blocks.xml`.
+
 ### Living off the land
 
 * **Nature grows back.** Loot and zombies are finite, but felled trees, harvested stumps, mined boulders and picked wild plants regrow after a few days (trees 5, rocks 10, plants 3), outside POIs and land claims and never in front of you. Build anywhere in the space a tree would grow into and it never comes back.
