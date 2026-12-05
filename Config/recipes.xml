@@ -246,12 +246,6 @@
 			<ingredient name="resourceMechanicalParts" count="10"/>
 			<ingredient name="resourceClayLump" count="30"/>
 		</recipe>
-		<recipe name="attritionElectricCementMixer" count="1" craft_area="workbench" tags="learnable,workbenchCrafting">
-			<ingredient name="resourceForgedIron" count="25"/>
-			<ingredient name="resourceSpring" count="4"/>
-			<ingredient name="resourceMechanicalParts" count="10"/>
-			<ingredient name="resourceElectricParts" count="12"/>
-		</recipe>
 		<recipe name="attritionElectricChemistryStation" count="1" craft_area="workbench" tags="learnable,workbenchCrafting">
 			<ingredient name="toolBeaker" count="1"/>
 			<ingredient name="resourceForgedIron" count="60"/>

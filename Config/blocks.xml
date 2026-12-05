@@ -114,31 +114,6 @@
 			<property name="SortOrder2" value="0011" />
 		</block>
 
-		<block name="attritionElectricCementMixer">
-			<property name="Extends" value="cementMixer" param1="HeatMapStrength,HeatMapTime,HeatMapFrequency,TraderStageTemplate,UnlockedBy,Tags" />
-			<property class="Workstation">
-				<property name="CraftingAreaRecipes" value="cementMixer" />
-				<property name="Modules" value="output" />
-			</property>
-			<property name="WorkstationWindow" value="workstation_cementMixer" />
-			<property name="AttritionWatts" value="40" />
-			<property name="AttritionSpeed" value="2" />
-			<property name="UnlockedBy" value="craftingElectrician" />
-			<property name="DescriptionKey" value="attritionElectricCementMixerDesc" />
-			<property name="CustomIcon" value="cementMixer" />
-			<property name="CustomIconTint" value="7FB2FF" />
-			<property name="EconomicValue" value="3000" />
-			<property name="Tags" value="workstationSkill" />
-			<dropextendsoff />
-			<drop event="Harvest" name="resourceScrapIron" count="200" tag="allHarvest,perkJunkMiner" />
-			<drop event="Harvest" name="terrStone" count="0" tool_category="Disassemble" />
-			<drop event="Harvest" name="resourceForgedIron" count="10" tag="salvageHarvest" />
-			<drop event="Harvest" name="resourceMechanicalParts" count="4" tag="salvageHarvest" />
-			<drop event="Harvest" name="resourceElectricParts" count="4" tag="salvageHarvest" />
-			<drop event="Destroy" count="0" />
-			<drop event="Fall" name="scrapMetalPile" count="1" prob="0.75" stick_chance="1" />
-			<property name="SortOrder2" value="0410" />
-		</block>
 
 		<block name="attritionElectricChemistryStation">
 			<property name="Extends" value="chemistryStation" param1="ParticleName,ParticleOffset,HeatMapStrength,HeatMapTime,HeatMapFrequency,ActiveRadiusEffects,TraderStageTemplate,UnlockedBy,Tags" />
