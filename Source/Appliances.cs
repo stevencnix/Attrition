@@ -16,19 +16,24 @@ namespace Attrition
     ///   makes the workstation electric.
     /// * AttritionSpeed (appliance): crafting and smelting speed while powered (1 = vanilla).
     /// * AttritionOutlet (outlet): true. Its draw is the sum of the appliances touching it, or 1 W idle.
+    /// * AttritionTools (appliance): workstation tools it has built in, e.g. "toolCookingPot,toolCookingGrill".
+    ///   Their crafting-time effects apply as if they sat in a tool slot, at AttritionToolQuality (default 6).
+    ///   Without them the stove would pay the full Master Chef cooking penalty that the pot and grill offset.
     ///
     /// A workstation without a fuel module already crafts and smelts with nothing in it, so the gate
     /// only has to stop time for it: unpowered, its clock is held, so nothing progresses.
     /// </summary>
     public static class Appliances
     {
-        public const string WattsProp = "AttritionWatts", SpeedProp = "AttritionSpeed", OutletProp = "AttritionOutlet";
+        public const string WattsProp = "AttritionWatts", SpeedProp = "AttritionSpeed", OutletProp = "AttritionOutlet",
+            ToolsProp = "AttritionTools", ToolQualityProp = "AttritionToolQuality";
 
         public struct Info
         {
             public int Watts;
             public float Speed;
             public bool Outlet;
+            public ItemValue[] Tools;
         }
 
         private static readonly Dictionary<int, Info> infos = new Dictionary<int, Info>();
@@ -59,6 +64,22 @@ namespace Attrition
             b.Properties.ParseFloat(SpeedProp, ref i.Speed);
             b.Properties.ParseBool(OutletProp, ref i.Outlet);
             i.Speed = Mathf.Clamp(i.Speed, 0.1f, 10f);
+            string tools = null;
+            b.Properties.ParseString(ToolsProp, ref tools);
+            if (!string.IsNullOrEmpty(tools))
+            {
+                int q = 6;
+                b.Properties.ParseInt(ToolQualityProp, ref q);
+                q = Mathf.Clamp(q, 1, 6);
+                var list = new List<ItemValue>();
+                foreach (string n in tools.Split(','))
+                {
+                    ItemClass ic = ItemClass.GetItemClass(n.Trim());
+                    if (ic == null) { Log.Warning($"[Attrition] {b.GetBlockName()}: unknown built-in tool '{n.Trim()}'"); continue; }
+                    list.Add(new ItemValue(ic.Id, q, q));
+                }
+                if (list.Count > 0) i.Tools = list.ToArray();
+            }
             infos[b.blockID] = i;
             return i;
         }
@@ -203,6 +224,39 @@ namespace Attrition
             if (te == null || w == null) return;
             Appliances.Info info = Appliances.Get(w.GetBlock(te.ToWorldPos()).Block);
             if (info.Watts > 0 && info.Speed != 1f) _dt *= info.Speed;
+        }
+    }
+
+    /// <summary>
+    /// Built-in tools (AttritionTools): vanilla adds the effects of the tools in the open tool grid to a
+    /// recipe's crafting time. An appliance with built-in tools has no grid, so add theirs here. All
+    /// CraftingTime sources are perc_add into one sum, so a tool's share is added to vanilla's (unclamped)
+    /// value rather than multiplied on top.
+    /// </summary>
+    [HarmonyPatch(typeof(XUiM_Recipes), nameof(XUiM_Recipes.GetRecipeCraftTime))]
+    public static class Patch_ApplianceBuiltInTools
+    {
+        public static bool Prefix(XUi xui, Recipe _recipe, ref float __result)
+        {
+            if (_recipe == null || xui?.playerUI?.entityPlayer == null) return true;
+            if (!(xui.CurrentWorkstationOutputGrid?.windowGroup?.Controller is XUiC_WorkstationWindowGroup wg)) return true;
+            TileEntityWorkstation te = wg.WorkstationData?.TileEntity;
+            World w = GameManager.Instance?.World;
+            if (te == null || w == null) return true;
+            Appliances.Info info = Appliances.Get(w.GetBlock(te.ToWorldPos()).Block);
+            if (info.Watts <= 0 || info.Tools == null) return true;
+
+            EntityPlayerLocal player = xui.playerUI.entityPlayer;
+            float t = EffectManager.GetValue(PassiveEffects.CraftingTime, null, _recipe.craftingTime, player, _recipe, _recipe.tags);
+            foreach (ItemValue tool in info.Tools)
+            {
+                float baseValue = _recipe.craftingTime, perc = 1f;
+                tool.ModifyValue(player, null, PassiveEffects.CraftingTime, ref baseValue, ref perc, _recipe.tags);
+                t += baseValue * (perc - 1f);
+            }
+            t *= XUiM_Recipes.CraftingTimeModifier;
+            __result = t < 0f ? 0f : t;
+            return false;
         }
     }
 

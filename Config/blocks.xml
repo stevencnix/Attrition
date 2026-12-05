@@ -8,7 +8,8 @@
 
 	<!-- Electric appliances (Source/Appliances.cs). A workstation with no fuel slot that runs only while
 	     a powered Appliance Outlet touches it. AttritionWatts: what it draws through that outlet.
-	     AttritionSpeed: crafting and smelting speed while powered (1 = vanilla). No fire, no heat, no smoke. -->
+	     AttritionSpeed: crafting and smelting speed while powered (1 = vanilla). AttritionTools: tools built in,
+	     whose crafting-time effects apply at AttritionToolQuality. No fire, no heat, no smoke. -->
 	<append xpath="/blocks">
 		<!-- Wired like a light. Draws the watts of the appliances touching it (1 W with none). -->
 		<block name="attritionApplianceOutlet">
@@ -53,7 +54,8 @@
 			<property name="SortOrder2" value="0210" />
 		</block>
 
-		<!-- Cooks what the campfire cooks. Pot and grill are built in (no tool slots). -->
+		<!-- Cooks what the campfire cooks. Pot and grill are built in (no tool slots), at quality 6: they cancel
+		     the Master Chef cooking penalty the way the campfire's own pot and grill do. -->
 		<block name="attritionElectricStove">
 			<property name="Class" value="Workstation" />
 			<property class="Workstation">
@@ -63,6 +65,8 @@
 			<property name="WorkstationWindow" value="workstation_cementMixer" />
 			<property name="AttritionWatts" value="30" />
 			<property name="AttritionSpeed" value="1.5" />
+			<property name="AttritionTools" value="toolCookingPot,toolCookingGrill" />
+			<property name="AttritionToolQuality" value="6" />
 			<property name="UnlockedBy" value="craftingElectrician" />
 			<property name="CreativeMode" value="Player" />
 			<property name="DescriptionKey" value="attritionElectricStoveDesc" />
