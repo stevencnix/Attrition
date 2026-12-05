@@ -195,6 +195,7 @@ The town's utilities still run when you start, and fail on days each world rolls
 
 * You get a message when each one cuts ("The taps have run dry", "The power is out"). A world that's already past the days when you install this cuts on load.
 * Sinks in a trader compound always run.
+* **Town lights.** While a town has power, half its building lights come on at night, and they go dark with the power cut. A running substation or electric company lights the buildings in its reach again. Trader compounds keep their own. `<TownLights enabled="false"/>` turns it off if it costs you frames.
 * **Bring a facility back.** Every substation, electric company, water tower and waterworks on the map can be restored. Hold the interact key at its control panels, breaker boxes or pipe valves to **Repair** it with parts, and **Refuel** a power plant. While it runs, the power or water it supplies is back on around it, and it shows on your map once you've been there:
 
   | Facility | Gives | Reach | Repair | Runs on |

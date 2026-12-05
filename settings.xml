@@ -160,6 +160,12 @@
 	<Utilities enabled="true" waterFrom="7" waterTo="14" powerAfterFrom="2" powerAfterTo="7" powerLatest="21"
 	           sinkJarsMin="1" sinkJarsMax="4" toiletJarsMin="2" toiletJarsMax="5" />
 
+	<!-- Town lights: while a building has power (the town grid until the power cuts, then a running substation
+	     or electric company in reach), share of its lights come on at night (the same ones every night); with no
+	     power they're all dark. Trader compounds are left as they are, and a light you switched keeps your choice
+	     while there's power. Only what you see changes, nothing is saved. Turn it off if it costs you frames. -->
+	<TownLights enabled="true" share="0.5" />
+
 	<!-- Utility facilities: every substation, electric company, water tower and waterworks on the map. Hold the
 	     interact key at one of its control panels, breaker boxes or pipe valves to Repair it (parts below, takes
 	     repairSeconds) or, at a power plant, Refuel it. Power plants burn the fuels listed in fuels (item:units,
