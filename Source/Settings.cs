@@ -51,12 +51,17 @@ namespace Attrition
         public static float FacilityWearPerDay = 0.07f, FacilityRerepairShare = 0.34f, FacilityRepairSeconds = 10f;
         public static float FacilityTrickleHours = 3f, FacilityTrickleRadius = 300f;
         public static int FacilityTrickleMin = 2, FacilityTrickleMax = 4;
+        /// <summary>What power plants burn, dearest first, and the fuel units one item adds (a gas can is 1).</summary>
+        public static List<KeyValuePair<string, float>> FacilityFuels = new List<KeyValuePair<string, float>>
+        {
+            new KeyValuePair<string, float>("ammoGasCan", 1f), new KeyValuePair<string, float>("resourceCoal", 0.5f), new KeyValuePair<string, float>("resourceWood", 0.2f),
+        };
         public static readonly Dictionary<FacilityKind, FacilitySpec> FacilitySpecs = new Dictionary<FacilityKind, FacilitySpec>
         {
             [FacilityKind.Substation] = new FacilitySpec { Reach = 1000f, Tank = 300f, BurnPerDay = 30f, Parts = FacilitySpec.ParseParts("resourceElectricParts:10,resourceMechanicalParts:5") },
             [FacilityKind.ElectricCo] = new FacilitySpec { Reach = 3000f, Tank = 1000f, BurnPerDay = 80f, Parts = FacilitySpec.ParseParts("resourceElectricParts:25,resourceMechanicalParts:15,resourceForgedSteel:10") },
-            [FacilityKind.WaterTower] = new FacilitySpec { Reach = 1000f, Tank = 200f, BurnPerDay = 20f, Parts = FacilitySpec.ParseParts("resourceMetalPipe:10,resourceMechanicalParts:5") },
-            [FacilityKind.Waterworks] = new FacilitySpec { Reach = 3000f, Tank = 800f, BurnPerDay = 60f, Parts = FacilitySpec.ParseParts("resourceMetalPipe:20,resourceMechanicalParts:15,resourceElectricParts:10") },
+            [FacilityKind.WaterTower] = new FacilitySpec { Reach = 1000f, Parts = FacilitySpec.ParseParts("resourceMetalPipe:10,resourceMechanicalParts:5") },
+            [FacilityKind.Waterworks] = new FacilitySpec { Reach = 3000f, Parts = FacilitySpec.ParseParts("resourceMetalPipe:20,resourceMechanicalParts:15,resourceElectricParts:10") },
         };
         public static bool HerbalAntibioticsKnown = true;
         public static string DeathMode = "revenant"; // practice | newPerson | revenant | oneLife
@@ -337,6 +342,18 @@ namespace Attrition
                     FacilityTrickleRadius = Mathf.Clamp(Float(fac, "trickleRadius", FacilityTrickleRadius), 50f, 1000f);
                     FacilityTrickleMin = Mathf.Clamp((int)Float(fac, "trickleMin", FacilityTrickleMin), 0, 20);
                     FacilityTrickleMax = Mathf.Clamp((int)Float(fac, "trickleMax", FacilityTrickleMax), FacilityTrickleMin, 20);
+                    string fuels = (string)fac.Attribute("fuels");
+                    if (fuels != null)
+                    {
+                        var list = new List<KeyValuePair<string, float>>();
+                        foreach (string part in fuels.Split(','))
+                        {
+                            string[] kv = part.Split(':');
+                            if (kv.Length == 2 && float.TryParse(kv[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && v > 0f)
+                                list.Add(new KeyValuePair<string, float>(kv[0].Trim(), v));
+                        }
+                        if (list.Count > 0) FacilityFuels = list.OrderByDescending(kv => kv.Value).ToList();
+                    }
                     foreach (XElement f in fac.Elements("Facility"))
                     {
                         FacilityKind k = ((string)f.Attribute("kind")) switch
