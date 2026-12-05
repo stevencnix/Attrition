@@ -160,6 +160,22 @@
 	<Utilities enabled="true" waterFrom="7" waterTo="14" powerAfterFrom="2" powerAfterTo="7" powerLatest="21"
 	           sinkJarsMin="1" sinkJarsMax="4" toiletJarsMin="2" toiletJarsMax="5" />
 
+	<!-- Utility facilities: every substation, electric company, water tower and waterworks on the map. Hold the
+	     interact key at one of its control panels, breaker boxes or pipe valves to Repair it (parts below, takes
+	     repairSeconds) or Refuel it (gas cans into its tank). While it runs it puts power or water back on within
+	     reach (metres) after the cut. Only once its utility is cut does it burn burnPerDay gas and lose wearPerDay
+	     of its condition; at 0 it goes offline until refuelled or repaired again (rerepairShare of the parts).
+	     A running facility draws trickleMin-Max zombies every trickleHours in-game hours from the areas within
+	     trickleRadius (walking in when you're near, waiting in its area when you're not). Found facilities show on
+	     the map. Console: atfacilities (list; "atfacilities fix <id>" repairs and fills one). -->
+	<Facilities enabled="true" wearPerDay="0.07" rerepairShare="0.34" repairSeconds="10"
+	            trickleHours="3" trickleMin="2" trickleMax="4" trickleRadius="300">
+		<Facility kind="substation" reach="1000" tank="300" burnPerDay="30" parts="resourceElectricParts:10,resourceMechanicalParts:5" />
+		<Facility kind="electricCompany" reach="3000" tank="1000" burnPerDay="80" parts="resourceElectricParts:25,resourceMechanicalParts:15,resourceForgedSteel:10" />
+		<Facility kind="waterTower" reach="1000" tank="200" burnPerDay="20" parts="resourceMetalPipe:10,resourceMechanicalParts:5" />
+		<Facility kind="waterworks" reach="3000" tank="800" burnPerDay="60" parts="resourceMetalPipe:20,resourceMechanicalParts:15,resourceElectricParts:10" />
+	</Facilities>
+
 	<!-- Infection: herbal antibiotics (campfire + cooking pot: blueberries, mushrooms, chrysanthemum,
 	     potassium nitrate, boiled water) are known from the start, so a cure is always within reach.
 	     Infection clears on death as in vanilla. The game's Infection Rate sandbox option sets its speed. -->

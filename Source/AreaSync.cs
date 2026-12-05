@@ -52,8 +52,9 @@ namespace Attrition
         public static void Tick(World w, float dt)
         {
             timer += dt;
-            if (timer < 5f) return;
+            if (timer < 5f && Facilities.SyncNow <= 0f) return; // a facility change goes out at once
             timer = 0f;
+            Facilities.SyncNow = 0f;
             foreach (EntityPlayer p in w.GetPlayers())
             {
                 List<AreaInfo> list = Build(w, p.position, Settings.SyncRadius);
@@ -89,6 +90,7 @@ namespace Attrition
     {
         private List<AreaInfo> areas = new List<AreaInfo>();
         private int reclaimed, total, waterOff, powerOff;
+        private List<Facility> facilities;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
@@ -108,6 +110,7 @@ namespace Attrition
             total = br.ReadInt32();
             waterOff = br.ReadInt32();
             powerOff = br.ReadInt32();
+            facilities = Facilities.Read(br);
             int n = br.ReadInt32();
             areas = new List<AreaInfo>(n);
             for (int i = 0; i < n; i++)
@@ -128,6 +131,7 @@ namespace Attrition
             w.Write((int)total);
             w.Write((int)waterOff);
             w.Write((int)powerOff);
+            Facilities.Write(w);
             w.Write((int)areas.Count);
             foreach (AreaInfo a in areas)
             {
@@ -144,6 +148,7 @@ namespace Attrition
             AreaCache.CountyTotal = total;
             Utilities.WaterOffDay = waterOff; // the server's roll (a host has it already)
             Utilities.PowerOffDay = powerOff;
+            if (facilities != null) Facilities.Set(facilities);
         }
     }
 }
