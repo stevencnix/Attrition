@@ -39,7 +39,7 @@ namespace Attrition
     /// <summary>What a kind of facility gives and costs (settings.xml &lt;Facility kind=...&gt;).</summary>
     public class FacilitySpec
     {
-        public float Reach, Tank, BurnPerDay;
+        public float Reach, Tank, BurnPerDay, LoadPerDay; // LoadPerDay: a pump's draw on the plant that powers it
         public List<KeyValuePair<string, int>> Parts = new List<KeyValuePair<string, int>>();
 
         public static List<KeyValuePair<string, int>> ParseParts(string s)
@@ -104,6 +104,31 @@ namespace Attrition
             if (!Settings.Facilities) return false;
             foreach (Facility f in All.Values) if (!f.Power && f.Running && f.Reaches(p)) return true;
             return false;
+        }
+
+        /// <summary>The running power plant that carries a pump once the grid is down: the nearest one in reach.</summary>
+        public static Facility Supplier(Facility pump)
+        {
+            if (pump.Power || Utilities.GridOn) return null;
+            Facility best = null;
+            float bestD = float.MaxValue;
+            foreach (Facility f in All.Values)
+            {
+                if (!f.Power || !f.Running || !f.Reaches(pump.Center)) continue;
+                float d = (f.Center - pump.Center).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = f; }
+            }
+            return best;
+        }
+
+        /// <summary>What a power plant burns a day: its own need plus the running pumps it powers (after the water cut).</summary>
+        public static float BurnPerDay(Facility plant)
+        {
+            float burn = plant.Spec.BurnPerDay;
+            if (!plant.Power || Utilities.WaterOffDay <= 0 || Utilities.Today < Utilities.WaterOffDay) return burn;
+            foreach (Facility f in All.Values)
+                if (!f.Power && f.Running && Supplier(f) == plant) burn += f.Spec.LoadPerDay;
+            return burn;
         }
 
         /// <summary>The facility whose building holds this block, if any.</summary>
@@ -191,6 +216,8 @@ namespace Attrition
             bool changed = false;
             List<EntityPlayer> players = w.GetPlayers();
 
+            var burns = new Dictionary<int, float>(); // worked out before anything burns, so pumps count against this tick's plants
+            foreach (Facility f in All.Values) if (f.Power) burns[f.Id] = BurnPerDay(f);
             foreach (Facility f in All.Values)
             {
                 Vector3 c = f.Center;
@@ -201,7 +228,7 @@ namespace Attrition
                 bool cut = today >= (f.Power ? Utilities.PowerOffDay : Utilities.WaterOffDay);
                 if (f.Running && cut) // until its utility is cut the town still supplies it: the plant idles
                 {
-                    if (f.Power) f.Fuel = Mathf.Max(0f, f.Fuel - f.Spec.BurnPerDay * days);
+                    if (f.Power) f.Fuel = Mathf.Max(0f, f.Fuel - burns[f.Id] * days);
                     f.Condition = Mathf.Max(0f, f.Condition - Settings.FacilityWearPerDay * days);
                     changed = true;
                 }
@@ -295,9 +322,13 @@ namespace Attrition
             if (!f.Power)
                 return f.Running || f.Condition <= 0f
                     ? Loc.Format("attritionFacPumpStatus", "{0}: {1}. Condition {2:0}%.", head, state, f.Condition * 100f)
+                      + (Supplier(f) is Facility sup ? " " + Loc.Format("attritionFacPumpFed", "Powered by the {0}, which burns {1:0} more a day for it.", Name(sup.Kind).ToLowerInvariant(), f.Spec.LoadPerDay) : "")
                     : Loc.Format("attritionFacPumpNoPowerStatus", "{0}: no power. Condition {1:0}%. The pumps need the grid, or a substation or electric company running nearby.", head, f.Condition * 100f);
-            return Loc.Format("attritionFacStatus", "{0}: {1}. Fuel {2:0}/{3:0} (about {4:0.#} days), condition {5:0}%.",
-                head, state, f.Fuel, f.Spec.Tank, f.Fuel / Mathf.Max(0.01f, f.Spec.BurnPerDay), f.Condition * 100f);
+            float burn = BurnPerDay(f);
+            string s = Loc.Format("attritionFacStatus", "{0}: {1}. Fuel {2:0}/{3:0} (about {4:0.#} days), condition {5:0}%.",
+                head, state, f.Fuel, f.Spec.Tank, f.Fuel / Mathf.Max(0.01f, burn), f.Condition * 100f);
+            if (burn > f.Spec.BurnPerDay + 0.01f) s += " " + Loc.Format("attritionFacPumpLoad", "Pumps add {0:0} a day.", burn - f.Spec.BurnPerDay);
+            return s;
         }
 
         public static string PartsText(List<KeyValuePair<string, int>> parts) =>
@@ -328,7 +359,7 @@ namespace Attrition
                     Audio.Manager.BroadcastPlayByLocalPlayer(pos.ToVector3() + Vector3.one * 0.5f, kv.Key == GasCan ? "gas_refill" : "campfire_open");
                     Send(f.Id, ActionRefuel, n, item.type);
                     GameManager.ShowTooltip(p, Loc.Format("attritionFacFuelled", "Fed it {0} {1}: about {2:0.#} more days of running.",
-                        n, item.ItemClass.GetLocalizedItemName(), n * kv.Value / Mathf.Max(0.01f, f.Spec.BurnPerDay)));
+                        n, item.ItemClass.GetLocalizedItemName(), n * kv.Value / Mathf.Max(0.01f, BurnPerDay(f))));
                     return;
                 }
                 GameManager.ShowTooltip(p, Loc.Format("attritionFacNeedFuel", "It burns {0}.", FuelsText()), string.Empty, "ui_denied");

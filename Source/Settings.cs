@@ -60,8 +60,8 @@ namespace Attrition
         {
             [FacilityKind.Substation] = new FacilitySpec { Reach = 1000f, Tank = 300f, BurnPerDay = 30f, Parts = FacilitySpec.ParseParts("resourceElectricParts:10,resourceMechanicalParts:5") },
             [FacilityKind.ElectricCo] = new FacilitySpec { Reach = 3000f, Tank = 1000f, BurnPerDay = 80f, Parts = FacilitySpec.ParseParts("resourceElectricParts:25,resourceMechanicalParts:15,resourceForgedSteel:10") },
-            [FacilityKind.WaterTower] = new FacilitySpec { Reach = 1000f, Parts = FacilitySpec.ParseParts("resourceMetalPipe:10,resourceMechanicalParts:5") },
-            [FacilityKind.Waterworks] = new FacilitySpec { Reach = 3000f, Parts = FacilitySpec.ParseParts("resourceMetalPipe:20,resourceMechanicalParts:15,resourceElectricParts:10") },
+            [FacilityKind.WaterTower] = new FacilitySpec { Reach = 1000f, LoadPerDay = 10f, Parts = FacilitySpec.ParseParts("resourceMetalPipe:10,resourceMechanicalParts:5") },
+            [FacilityKind.Waterworks] = new FacilitySpec { Reach = 3000f, LoadPerDay = 30f, Parts = FacilitySpec.ParseParts("resourceMetalPipe:20,resourceMechanicalParts:15,resourceElectricParts:10") },
         };
         public static bool HerbalAntibioticsKnown = true;
         public static string DeathMode = "revenant"; // practice | newPerson | revenant | oneLife
@@ -365,6 +365,7 @@ namespace Attrition
                         spec.Reach = Mathf.Clamp(Float(f, "reach", spec.Reach), 50f, 20000f);
                         spec.Tank = Mathf.Clamp(Float(f, "tank", spec.Tank), 1f, 100000f);
                         spec.BurnPerDay = Float(f, "burnPerDay", spec.BurnPerDay);
+                        spec.LoadPerDay = Float(f, "load", spec.LoadPerDay);
                         string parts = (string)f.Attribute("parts");
                         if (parts != null) spec.Parts = FacilitySpec.ParseParts(parts);
                     }
