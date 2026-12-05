@@ -41,6 +41,7 @@ namespace Attrition
             int day = GameUtils.WorldTimeToDays(w.worldTime);
             if (day != lastSaveDay) { if (lastSaveDay >= 0 && Registry.Loaded) Registry.Save(); lastSaveDay = day; }
             Arrivals.Tick(w);
+            Utilities.Tick(w);
             AreaSync.Tick(w, dt);
         }
 

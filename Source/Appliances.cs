@@ -91,7 +91,7 @@ namespace Attrition
         {
             float now = Time.time;
             if (poweredCache.TryGetValue(pos, out var c) && now - c.Key < RecheckSeconds) return c.Value;
-            bool on = false;
+            bool on = false, grid = Utilities.GridOn;
             BlockValue bv = w.GetBlock(pos);
             Footprint(pos, bv);
             for (int i = 0; i < footprint.Count && !on; i++)
@@ -100,16 +100,20 @@ namespace Attrition
                 {
                     Vector3i q = footprint[i] + d;
                     if (!Get(w.GetBlock(q).Block).Outlet) continue;
-                    if (w.GetTileEntity(q) is TileEntityPowered te && te.IsPowered) { on = true; break; }
+                    if (grid || w.GetTileEntity(q) is TileEntityPowered te && te.IsPowered) { on = true; break; } // the town grid powers every outlet until the cut
                 }
             }
             poweredCache[pos] = new KeyValuePair<float, bool>(now, on);
             return on;
         }
 
-        /// <summary>What an outlet at pos draws: the appliances touching it, or 1 W when nothing is plugged in.</summary>
+        /// <summary>
+        /// What an outlet at pos draws from what it's wired to: the appliances touching it, or 1 W when nothing is
+        /// plugged in. While the town grid is up the grid carries the load, so a wired source only sees 1 W.
+        /// </summary>
         public static ushort Draw(WorldBase w, Vector3i pos)
         {
+            if (Utilities.GridOn) return 1;
             float now = Time.time;
             if (drawCache.TryGetValue(pos, out var c) && now - c.Key < RecheckSeconds) return c.Value;
             int watts = 0;
