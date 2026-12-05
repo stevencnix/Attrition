@@ -175,7 +175,7 @@ Once you have power, your base can stop burning wood. Each appliance is a workst
 
 | Appliance | Does what | Draw | Speed |
 |---|---|---|---|
-| **Electric Stove** | everything the campfire cooks, with the pot and grill built in | 30 W | 1.5× |
+| **Electric Stove** | everything the campfire cooks, with a quality 6 pot and grill built in | 30 W | 1.5× |
 | **Electric Forge** | smelts and crafts like the forge, and takes its tools | 60 W | 2× |
 | **Electric Cement Mixer** | everything the cement mixer makes | 40 W | 2× |
 | **Electric Chemistry Station** | everything the chemistry station brews | 40 W | 1.5× |
