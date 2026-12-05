@@ -151,6 +151,15 @@
 	     inside your own land claim; trader doors never. A locked door without the option logs why. -->
 	<DoorLockpick enabled="true" seconds="10" breakChance="0.5" />
 
+	<!-- The town's water and power. Each world rolls the day its water cuts (waterFrom-waterTo) and the day its
+	     power cuts (powerAfterFrom-powerAfterTo days later, by powerLatest at the latest), saved with the world;
+	     a world already past them cuts on load. Until then sinks give clean water (Drink, Fill jars) and Appliance
+	     Outlets run off the grid without a generator. After the cut each sink holds sinkJarsMin-Max jars of clean
+	     water and each toilet tank toiletJarsMin-Max jars of murky water, once. Sinks in a trader compound always
+	     run. Console: atutilities (when they cut; "atutilities water|power|both" cuts now, "reroll" rolls new days). -->
+	<Utilities enabled="true" waterFrom="7" waterTo="14" powerAfterFrom="2" powerAfterTo="7" powerLatest="21"
+	           sinkJarsMin="1" sinkJarsMax="4" toiletJarsMin="2" toiletJarsMax="5" />
+
 	<!-- Infection: herbal antibiotics (campfire + cooking pot: blueberries, mushrooms, chrysanthemum,
 	     potassium nitrate, boiled water) are known from the start, so a cure is always within reach.
 	     Infection clears on death as in vanilla. The game's Infection Rate sandbox option sets its speed. -->

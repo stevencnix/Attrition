@@ -42,6 +42,10 @@ namespace Attrition
         public static bool DoorLockpick = true;
         public static float DoorLockpickSeconds = 10f, DoorLockpickBreakChance = 0.5f;
         public static float StackMultiplier = 4f;
+        // Utilities: the town's water and power cut on days each world rolls.
+        public static bool Utilities = true;
+        public static int WaterOffFrom = 7, WaterOffTo = 14, PowerAfterFrom = 2, PowerAfterTo = 7, PowerLatest = 21;
+        public static int SinkJarsMin = 1, SinkJarsMax = 4, ToiletJarsMin = 2, ToiletJarsMax = 5;
         public static bool HerbalAntibioticsKnown = true;
         public static string DeathMode = "revenant"; // practice | newPerson | revenant | oneLife
         public static bool OneLife => DeathMode == "oneLife";
@@ -295,6 +299,20 @@ namespace Attrition
                 {
                     CratePickup = AttrBool(cp, "enabled", CratePickup);
                     CratePickupSeconds = Mathf.Clamp(Float(cp, "seconds", CratePickupSeconds), 0.5f, 30f);
+                }
+                XElement util = root.Element("Utilities");
+                if (util != null)
+                {
+                    Utilities = AttrBool(util, "enabled", Utilities);
+                    WaterOffFrom = Mathf.Clamp((int)Float(util, "waterFrom", WaterOffFrom), 1, 365);
+                    WaterOffTo = Mathf.Clamp((int)Float(util, "waterTo", WaterOffTo), WaterOffFrom, 365);
+                    PowerAfterFrom = Mathf.Clamp((int)Float(util, "powerAfterFrom", PowerAfterFrom), 0, 365);
+                    PowerAfterTo = Mathf.Clamp((int)Float(util, "powerAfterTo", PowerAfterTo), PowerAfterFrom, 365);
+                    PowerLatest = Mathf.Clamp((int)Float(util, "powerLatest", PowerLatest), 1, 730);
+                    SinkJarsMin = Mathf.Clamp((int)Float(util, "sinkJarsMin", SinkJarsMin), 0, 14);
+                    SinkJarsMax = Mathf.Clamp((int)Float(util, "sinkJarsMax", SinkJarsMax), SinkJarsMin, 14);
+                    ToiletJarsMin = Mathf.Clamp((int)Float(util, "toiletJarsMin", ToiletJarsMin), 0, 14);
+                    ToiletJarsMax = Mathf.Clamp((int)Float(util, "toiletJarsMax", ToiletJarsMax), ToiletJarsMin, 14);
                 }
                 XElement dl = root.Element("DoorLockpick");
                 if (dl != null)

@@ -180,9 +180,22 @@ Once you have power, your base can stop burning wood. Each appliance is a workst
 | **Electric Chemistry Station** | everything the chemistry station brews | 40 W | 1.5× |
 
 * **No fire, smoke or heat.** Cooking and smelting add nothing to the heat that calls screamers, and the stove won't burn you.
-* **Power is real.** An outlet draws what the appliances touching it need (1 W with none), so a generator's fuel and a battery's charge go down. When the power drops, crafting and smelting stop, even with the window open, and the station says why when you look at it. A generator engine gives 100 W, a solar cell 30 W, a car battery 50 W.
+* **Power is real.** An outlet draws what the appliances touching it need (1 W with none), so a generator's fuel and a battery's charge go down. When the power drops, crafting and smelting stop, even with the window open, and the station says why when you look at it. A generator engine gives 100 W, a solar cell 30 W, a car battery 50 W. Until the town's power cuts (see [Water and power](#water-and-power)), every outlet runs off the grid, wired or not, and draws nothing from your own sources.
 * **Getting them:** the outlet is always craftable at a workbench. The three appliances are one Electrician blueprint (after the battery bank). Salvaging an opened kitchen stove in a POI with a wrench has a 50% chance to give you a working electric stove in the same look.
 * Draw and speed are the `AttritionWatts` and `AttritionSpeed` properties of each block in `Config/blocks.xml`.
+
+### Water and power
+
+The town's utilities still run when you start, and fail on days each world rolls for itself.
+
+| | Until the cut | After it |
+|---|---|---|
+| **Water** (cuts on day 7–14) | sinks give clean water: **Drink** or **Fill jars** | each sink holds 1–4 jars, each toilet tank 2–5 jars of murky water to boil, once |
+| **Power** (cuts 2–7 days later, by day 21) | Appliance Outlets run off the grid with no generator | outlets need your own generator, battery or solar bank |
+
+* You get a message when each one cuts ("The taps have run dry", "The power is out"). A world that's already past the days when you install this cuts on load.
+* Sinks in a trader compound always run.
+* `atutilities` shows the days; `atutilities water`, `power` or `both` cuts them now, for testing. Days and amounts are in `<Utilities>` in settings.xml.
 
 ### Living off the land
 
@@ -258,6 +271,7 @@ Out-of-range values are flagged in the game log at startup.
 | `atcensus [radius]` | zombies left nearby by district, reclaimed districts |
 | `atbalance` | this session's pacing: kills and skill XP per hour, what you're training, the area you stand in |
 | `atgoal` | progress toward reclaiming the county, milestones, world statistics |
+| `atutilities [water\|power\|both\|reroll]` | when the water and power cut; with an argument, cuts them now or rolls new days |
 | `atrevenant` / `atrevenant call` | revenants and how far away they are; `call` brings yours to the edge of spawn range (testing) |
 | `atsettings [Element] [attr] value` | list or change any setting in game (saved to settings.xml) |
 | `atdebug …` | tuning helpers: `xp <name> <amount>`, `area [n]`, `blueprint <skill>`, `reset` (see `help atdebug`) |
