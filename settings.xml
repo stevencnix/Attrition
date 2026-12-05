@@ -166,7 +166,7 @@
 	     a gas can is 1 unit; coal and wood fill less, so they burn through faster). Refuel feeds the fuel in your
 	     hand, else the cheapest you carry. Water towers and the waterworks have no fuel: their pumps run while
 	     they have power, the town grid until the power cuts, then a running substation or electric company that
-	     reaches them. A running facility puts power or water back on within reach (metres) after the cut. Only
+	     reaches them; the nearest such plant then burns load more units a day for each running pump it powers. A running facility puts power or water back on within reach (metres) after the cut. Only
 	     once its utility is cut does a plant burn burnPerDay units, and does any facility lose wearPerDay of its
 	     condition; at 0 it goes offline until refuelled or repaired again (rerepairShare of the parts). A running
 	     facility draws trickleMin-Max zombies every trickleHours in-game hours from the areas within trickleRadius
@@ -177,8 +177,8 @@
 	            fuels="ammoGasCan:1,resourceCoal:0.5,resourceWood:0.2">
 		<Facility kind="substation" reach="1000" tank="300" burnPerDay="30" parts="resourceElectricParts:10,resourceMechanicalParts:5" />
 		<Facility kind="electricCompany" reach="3000" tank="1000" burnPerDay="80" parts="resourceElectricParts:25,resourceMechanicalParts:15,resourceForgedSteel:10" />
-		<Facility kind="waterTower" reach="1000" parts="resourceMetalPipe:10,resourceMechanicalParts:5" />
-		<Facility kind="waterworks" reach="3000" parts="resourceMetalPipe:20,resourceMechanicalParts:15,resourceElectricParts:10" />
+		<Facility kind="waterTower" reach="1000" load="10" parts="resourceMetalPipe:10,resourceMechanicalParts:5" />
+		<Facility kind="waterworks" reach="3000" load="30" parts="resourceMetalPipe:20,resourceMechanicalParts:15,resourceElectricParts:10" />
 	</Facilities>
 
 	<!-- Infection: herbal antibiotics (campfire + cooking pot: blueberries, mushrooms, chrysanthemum,
