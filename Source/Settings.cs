@@ -48,6 +48,8 @@ namespace Attrition
         public static int SinkJarsMin = 1, SinkJarsMax = 4, ToiletJarsMin = 2, ToiletJarsMax = 5;
         // Facilities: substations, electric companies, water towers and waterworks you can bring back.
         public static bool Facilities = true;
+        public static bool TownLights = true;
+        public static float TownLightsShare = 0.5f;
         public static float FacilityWearPerDay = 0.07f, FacilityRerepairShare = 0.34f, FacilityRepairSeconds = 10f;
         public static float FacilityTrickleHours = 3f, FacilityTrickleRadius = 300f;
         public static int FacilityTrickleMin = 2, FacilityTrickleMax = 4;
@@ -330,6 +332,12 @@ namespace Attrition
                     SinkJarsMax = Mathf.Clamp((int)Float(util, "sinkJarsMax", SinkJarsMax), SinkJarsMin, 14);
                     ToiletJarsMin = Mathf.Clamp((int)Float(util, "toiletJarsMin", ToiletJarsMin), 0, 14);
                     ToiletJarsMax = Mathf.Clamp((int)Float(util, "toiletJarsMax", ToiletJarsMax), ToiletJarsMin, 14);
+                }
+                XElement tl = root.Element("TownLights");
+                if (tl != null)
+                {
+                    TownLights = AttrBool(tl, "enabled", TownLights);
+                    TownLightsShare = Mathf.Clamp01(Float(tl, "share", TownLightsShare));
                 }
                 XElement fac = root.Element("Facilities");
                 if (fac != null)

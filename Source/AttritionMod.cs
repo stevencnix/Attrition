@@ -21,6 +21,7 @@ namespace Attrition
             ModEvents.GameUpdate.RegisterHandler(RevenantRespawn.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(Ambience.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(Facilities.OnUpdate);
+            ModEvents.GameUpdate.RegisterHandler(TownLights.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler((ref ModEvents.SGameUpdateData _d) => ClaimStorage.Tick());
             Compatibility.Check();
             Log.Out("[Attrition] Loaded");
