@@ -15,13 +15,18 @@ namespace Attrition
         public int Id;
         public FacilityKind Kind;
         public Vector3i Min, Size;
-        public float Fuel, Condition;   // gas cans; 0..1
+        public float Fuel, Condition;   // fuel units (a gas can is 1); 0..1
         public bool Found, Repaired;
         public float Owed;              // server: zombies owed by the trickle (batches)
+        public bool WasRunning;         // server: to notice it going offline
 
         public Vector3 Center => new Vector3(Min.x + Size.x * 0.5f, Min.y, Min.z + Size.z * 0.5f);
         public bool Power => Kind == FacilityKind.Substation || Kind == FacilityKind.ElectricCo;
-        public bool Running => Repaired && Fuel > 0f && Condition > 0f;
+        /// <summary>
+        /// Power plants run on their fuel; pumps (water towers, waterworks) run on electricity: the town grid
+        /// until the power cuts, then a running substation or electric company that reaches them.
+        /// </summary>
+        public bool Running => Repaired && Condition > 0f && (Power ? Fuel > 0f : Utilities.PowerAt(Center));
         public FacilitySpec Spec => Facilities.Spec(Kind);
 
         public bool Inside(Vector3i p, int margin) =>
@@ -193,18 +198,23 @@ namespace Attrition
                     foreach (EntityPlayer p in players)
                         if (f.Inside(new Vector3i(p.position), 30)) { f.Found = true; changed = true; break; }
 
-                if (!f.Running) continue;
                 bool cut = today >= (f.Power ? Utilities.PowerOffDay : Utilities.WaterOffDay);
-                if (!cut) continue; // the town still supplies it: the plant idles
-                f.Fuel = Mathf.Max(0f, f.Fuel - f.Spec.BurnPerDay * days);
-                f.Condition = Mathf.Max(0f, f.Condition - Settings.FacilityWearPerDay * days);
-                if (!f.Running)
+                if (f.Running && cut) // until its utility is cut the town still supplies it: the plant idles
                 {
-                    string why = f.Fuel <= 0f ? Loc.Get("attritionFacNoFuel", "out of fuel") : Loc.Get("attritionFacWorn", "worn out");
+                    if (f.Power) f.Fuel = Mathf.Max(0f, f.Fuel - f.Spec.BurnPerDay * days);
+                    f.Condition = Mathf.Max(0f, f.Condition - Settings.FacilityWearPerDay * days);
+                    changed = true;
+                }
+                bool running = f.Running;
+                if (f.WasRunning && !running && cut)
+                {
+                    string why = f.Condition <= 0f ? Loc.Get("attritionFacWorn", "worn out")
+                        : f.Power ? Loc.Get("attritionFacNoFuel", "out of fuel") : Loc.Get("attritionFacNoPower", "no power");
                     Tell(w, f, Loc.Format("attritionFacOffline", "The {0} has gone offline: {1}.", Name(f.Kind).ToLowerInvariant(), why));
                     changed = true;
-                    continue;
                 }
+                f.WasRunning = running;
+                if (!running || !cut) continue;
 
                 // The trickle: a batch every trickleHours, from the areas around it.
                 f.Owed = Mathf.Min(f.Owed + days * 24f / Settings.FacilityTrickleHours, 3f);
@@ -236,17 +246,32 @@ namespace Attrition
         }
 
         /// <summary>Server: a player repaired or fuelled a facility.</summary>
-        public static void Apply(World w, EntityPlayer p, int id, byte action, int amount)
+        public static void Apply(World w, EntityPlayer p, int id, byte action, int count, int itemType)
         {
             if (!All.TryGetValue(id, out Facility f) || !f.Inside(new Vector3i(p.position), 12)) return; // must be at it
             bool was = f.Running;
             if (action == ActionRepair) { f.Repaired = true; f.Condition = 1f; f.Found = true; }
-            else if (action == ActionRefuel) f.Fuel = Mathf.Min(f.Spec.Tank, f.Fuel + Mathf.Max(0, amount));
+            else if (action == ActionRefuel && f.Power)
+            {
+                float per = FuelValue(ItemClass.GetForId(itemType)?.Name);
+                f.Fuel = Mathf.Min(f.Spec.Tank, f.Fuel + per * Mathf.Max(0, count));
+            }
             if (!was && f.Running)
                 Tell(w, f, Loc.Format("attritionFacOnline", "The {0} is running. {1} is back on within {2:0.#} km, and the noise carries.",
                     Name(f.Kind).ToLowerInvariant(), f.Power ? Loc.Get("attritionPower", "Power") : Loc.Get("attritionWater", "Water"), f.Spec.Reach / 1000f));
+            else if (action == ActionRepair && !f.Power && !f.Running)
+                GameManager.ShowTooltipMP(p, Loc.Get("attritionFacPumpNoPower", "Repaired, but the pumps have no power. Get a substation or electric company running nearby."), "ui_denied");
+            f.WasRunning = f.Running;
             SyncNow = 1f;
             Registry.Save();
+        }
+
+        /// <summary>Fuel units one item of this name adds to a power plant's tank (0 = not a fuel).</summary>
+        public static float FuelValue(string item)
+        {
+            if (item == null) return 0f;
+            foreach (var kv in Settings.FacilityFuels) if (kv.Key == item) return kv.Value;
+            return 0f;
         }
 
         public const byte ActionRepair = 1, ActionRefuel = 2;
@@ -267,7 +292,12 @@ namespace Attrition
             string head = Name(f.Kind);
             if (!f.Repaired) return Loc.Format("attritionFacBroken", "{0}: broken. Repair it with {1}.", head, PartsText(Cost(f)));
             string state = f.Running ? Loc.Get("attritionFacRunning", "running") : Loc.Get("attritionFacOff", "offline");
-            return Loc.Format("attritionFacStatus", "{0}: {1}. Fuel {2:0}/{3:0} gas, condition {4:0}%.", head, state, f.Fuel, f.Spec.Tank, f.Condition * 100f);
+            if (!f.Power)
+                return f.Running || f.Condition <= 0f
+                    ? Loc.Format("attritionFacPumpStatus", "{0}: {1}. Condition {2:0}%.", head, state, f.Condition * 100f)
+                    : Loc.Format("attritionFacPumpNoPowerStatus", "{0}: no power. Condition {1:0}%. The pumps need the grid, or a substation or electric company running nearby.", head, f.Condition * 100f);
+            return Loc.Format("attritionFacStatus", "{0}: {1}. Fuel {2:0}/{3:0} (about {4:0.#} days), condition {5:0}%.",
+                head, state, f.Fuel, f.Spec.Tank, f.Fuel / Mathf.Max(0.01f, f.Spec.BurnPerDay), f.Condition * 100f);
         }
 
         public static string PartsText(List<KeyValuePair<string, int>> parts) =>
@@ -280,15 +310,28 @@ namespace Attrition
             var inv = p.PlayerUI.xui.PlayerInventory;
             if (cmd == RefuelCmd)
             {
-                ItemValue gas = ItemClass.GetItem(GasCan);
-                int space = Mathf.FloorToInt(f.Spec.Tank - f.Fuel), have = inv.GetItemCount(gas);
-                if (space <= 0) { GameManager.ShowTooltip(p, Loc.Get("attritionFacFull", "The tank is full.")); return; }
-                if (have <= 0) { GameManager.ShowTooltip(p, Loc.Get("attritionFacNeedGas", "You need gas cans."), string.Empty, "ui_denied"); return; }
-                int n = Mathf.Min(space, have);
-                inv.RemoveItem(new ItemStack(gas, n));
-                Audio.Manager.BroadcastPlayByLocalPlayer(pos.ToVector3() + Vector3.one * 0.5f, "gas_refill");
-                Send(f.Id, ActionRefuel, n);
-                GameManager.ShowTooltip(p, Loc.Format("attritionFacFuelled", "Poured in {0} gas.", n));
+                if (!f.Power) return;
+                float space = f.Spec.Tank - f.Fuel;
+                if (space < 0.01f) { GameManager.ShowTooltip(p, Loc.Get("attritionFacFull", "The tank is full.")); return; }
+                // The fuel in your hand, else the cheapest you carry (the list in settings runs dearest first).
+                ItemClass held = p.inventory.holdingItemItemValue?.ItemClass;
+                var order = new List<KeyValuePair<string, float>>();
+                if (held != null && FuelValue(held.Name) > 0f) order.Add(new KeyValuePair<string, float>(held.Name, FuelValue(held.Name)));
+                else for (int i = Settings.FacilityFuels.Count - 1; i >= 0; i--) order.Add(Settings.FacilityFuels[i]);
+                foreach (var kv in order)
+                {
+                    ItemValue item = ItemClass.GetItem(kv.Key);
+                    int have = item == null || item.IsEmpty() ? 0 : inv.GetItemCount(item);
+                    if (have <= 0) continue;
+                    int n = Mathf.Min(have, Mathf.Max(1, Mathf.FloorToInt(space / kv.Value)));
+                    inv.RemoveItem(new ItemStack(item, n));
+                    Audio.Manager.BroadcastPlayByLocalPlayer(pos.ToVector3() + Vector3.one * 0.5f, kv.Key == GasCan ? "gas_refill" : "campfire_open");
+                    Send(f.Id, ActionRefuel, n, item.type);
+                    GameManager.ShowTooltip(p, Loc.Format("attritionFacFuelled", "Fed it {0} {1}: about {2:0.#} more days of running.",
+                        n, item.ItemClass.GetLocalizedItemName(), n * kv.Value / Mathf.Max(0.01f, f.Spec.BurnPerDay)));
+                    return;
+                }
+                GameManager.ShowTooltip(p, Loc.Format("attritionFacNeedFuel", "It burns {0}.", FuelsText()), string.Empty, "ui_denied");
                 return;
             }
             if (cmd != RepairCmd) return;
@@ -314,20 +357,23 @@ namespace Attrition
             var cost = Cost(f);
             foreach (var kv in cost) if (inv.GetItemCount(ItemClass.GetItem(kv.Key)) < kv.Value) return; // dropped something meanwhile
             foreach (var kv in cost) inv.RemoveItem(new ItemStack(ItemClass.GetItem(kv.Key), kv.Value));
-            Send(f.Id, ActionRepair, 0);
+            Send(f.Id, ActionRepair, 0, 0);
             SkillEngine.Activity(p, "repair", 5f);
-            if (f.Fuel <= 0f) GameManager.ShowTooltip(p, Loc.Get("attritionFacRepairedNoFuel", "Repaired. It needs gas to run."));
+            if (f.Power && f.Fuel <= 0f) GameManager.ShowTooltip(p, Loc.Format("attritionFacRepairedNoFuel", "Repaired. It needs fuel to run: {0}.", FuelsText()));
         }
 
-        private static void Send(int id, byte action, int amount)
+        private static void Send(int id, byte action, int count, int itemType)
         {
             World w = GameManager.Instance.World;
             EntityPlayerLocal p = w?.GetPrimaryPlayer();
             if (p == null) return;
-            if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) Apply(w, p, id, action, amount);
+            if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) Apply(w, p, id, action, count, itemType);
             else SingletonMonoBehaviour<ConnectionManager>.Instance.SendToServer(
-                NetPackageManager.GetPackage<NetPackageAttritionFacility>().Setup(p.entityId, id, action, amount));
+                NetPackageManager.GetPackage<NetPackageAttritionFacility>().Setup(p.entityId, id, action, count, itemType));
         }
+
+        public static string FuelsText() =>
+            string.Join(", ", Settings.FacilityFuels.Select(kv => ItemClass.GetItemClass(kv.Key)?.GetLocalizedItemName() ?? kv.Key));
 
         // ---- sync (in NetPackageAttritionAreas) ----
 
@@ -399,26 +445,26 @@ namespace Attrition
     [Preserve]
     public class NetPackageAttritionFacility : NetPackage
     {
-        private int entityId, id, amount;
+        private int entityId, id, count, itemType;
         private byte action;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToServer;
 
-        public NetPackageAttritionFacility Setup(int entity, int facility, byte act, int amt) { entityId = entity; id = facility; action = act; amount = amt; return this; }
+        public NetPackageAttritionFacility Setup(int entity, int facility, byte act, int n, int item) { entityId = entity; id = facility; action = act; count = n; itemType = item; return this; }
 
-        public override void read(PooledBinaryReader br) { entityId = br.ReadInt32(); id = br.ReadInt32(); action = br.ReadByte(); amount = br.ReadInt32(); }
+        public override void read(PooledBinaryReader br) { entityId = br.ReadInt32(); id = br.ReadInt32(); action = br.ReadByte(); count = br.ReadInt32(); itemType = br.ReadInt32(); }
 
         public override void write(PooledBinaryWriter bw)
         {
             base.write(bw);
             System.IO.BinaryWriter w = bw;
-            w.Write(entityId); w.Write(id); w.Write(action); w.Write(amount);
+            w.Write(entityId); w.Write(id); w.Write(action); w.Write(count); w.Write(itemType);
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
             if (_world == null || !ValidEntityIdForSender(entityId) || !(_world.GetEntity(entityId) is EntityPlayer p)) return;
-            Facilities.Apply(_world, p, id, action, Mathf.Clamp(amount, 0, 100000));
+            Facilities.Apply(_world, p, id, action, Mathf.Clamp(count, 0, 100000), itemType);
         }
     }
 
@@ -437,12 +483,12 @@ namespace Attrition
     {
         public static void Postfix(BlockValue _blockValue, Vector3i _blockPos, ref BlockActivationCommand[] __result)
         {
-            if (!Settings.Facilities || !Settings.Utilities || !Facilities.IsMachinery(_blockValue.Block) || Facilities.At(_blockPos) == null) return;
-            __result = Utilities.Append(__result, new[]
-            {
-                new BlockActivationCommand(Facilities.RepairCmd, "wrench", true),
-                new BlockActivationCommand(Facilities.RefuelCmd, "fuel", true),
-            });
+            if (!Settings.Facilities || !Settings.Utilities || !Facilities.IsMachinery(_blockValue.Block)) return;
+            Facility f = Facilities.At(_blockPos);
+            if (f == null) return;
+            __result = Utilities.Append(__result, f.Power
+                ? new[] { new BlockActivationCommand(Facilities.RepairCmd, "wrench", true), new BlockActivationCommand(Facilities.RefuelCmd, "fuel", true) }
+                : new[] { new BlockActivationCommand(Facilities.RepairCmd, "wrench", true) });
         }
     }
 
@@ -482,7 +528,7 @@ namespace Attrition
             if (w == null || !Registry.Loaded) { c.Output("No world loaded (or not the server)."); return; }
             if (_params.Count == 2 && _params[0] == "fix" && int.TryParse(_params[1], out int id) && Facilities.All.TryGetValue(id, out Facility ff))
             {
-                ff.Repaired = ff.Found = true; ff.Condition = 1f; ff.Fuel = ff.Spec.Tank;
+                ff.Repaired = ff.Found = true; ff.Condition = 1f; ff.Fuel = ff.Power ? ff.Spec.Tank : 0f; ff.WasRunning = ff.Running;
                 Facilities.SyncNow = 1f;
                 Registry.Save();
                 c.Output($"Fixed and fuelled {Facilities.Name(ff.Kind)} {id}.");

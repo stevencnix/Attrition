@@ -195,16 +195,16 @@ The town's utilities still run when you start, and fail on days each world rolls
 
 * You get a message when each one cuts ("The taps have run dry", "The power is out"). A world that's already past the days when you install this cuts on load.
 * Sinks in a trader compound always run.
-* **Bring a facility back.** Every substation, electric company, water tower and waterworks on the map can be restored. Hold the interact key at its control panels, breaker boxes or pipe valves to **Repair** it with parts and **Refuel** it with gas cans. While it runs, the power or water it supplies is back on around it, and it shows on your map once you've been there:
+* **Bring a facility back.** Every substation, electric company, water tower and waterworks on the map can be restored. Hold the interact key at its control panels, breaker boxes or pipe valves to **Repair** it with parts, and **Refuel** a power plant. While it runs, the power or water it supplies is back on around it, and it shows on your map once you've been there:
 
-  | Facility | Gives | Reach | Repair | Tank | Gas a day |
-  |---|---|---|---|---|---|
-  | Substation | power | 1 km | 10 electrical, 5 mechanical parts | 300 | 30 |
-  | Electric company | power | 3 km | 25 electrical, 15 mechanical parts, 10 forged steel | 1,000 | 80 |
-  | Water tower | water | 1 km | 10 pipes, 5 mechanical parts | 200 | 20 |
-  | Waterworks | water | 3 km | 20 pipes, 15 mechanical, 10 electrical parts | 800 | 60 |
+  | Facility | Gives | Reach | Repair | Runs on |
+  |---|---|---|---|---|
+  | Substation | power | 1 km | 10 electrical, 5 mechanical parts | fuel: tank 300, burns 30 a day |
+  | Electric company | power | 3 km | 25 electrical, 15 mechanical parts, 10 forged steel | fuel: tank 1,000, burns 80 a day |
+  | Water tower | water | 1 km | 10 pipes, 5 mechanical parts | power |
+  | Waterworks | water | 3 km | 20 pipes, 15 mechanical, 10 electrical parts | power |
 
-  It burns gas and wears down only once its utility is cut, over about two weeks; worn machinery costs a third of the parts to fix. **It's loud:** every 3 in-game hours a running facility draws 2–4 zombies from the areas within 300 m. Clear the area around it, or wall it in.
+  **Fuel:** a power plant burns gas cans, coal or wood. A gas can fills 1 unit of the tank, coal 0.5 and wood 0.2, so a substation goes through 30 gas cans, 60 coal or 150 wood a day. Refuel feeds whatever fuel is in your hand, or else the cheapest you carry. **Pumps need power:** a water tower or the waterworks runs only while the town grid is up, or after the power cut while a running substation or electric company reaches it. A plant burns fuel, and any facility wears down, only once its utility is cut, over about two weeks; worn machinery costs a third of the parts to fix. **It's loud:** every 3 in-game hours a running facility draws 2–4 zombies from the areas within 300 m. Clear the area around it, or wall it in.
 * `atutilities` shows the days; `atutilities water`, `power` or `both` cuts them now, for testing. Days and amounts are in `<Utilities>` in settings.xml.
 
 ### Living off the land
