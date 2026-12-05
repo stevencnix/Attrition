@@ -195,6 +195,16 @@ The town's utilities still run when you start, and fail on days each world rolls
 
 * You get a message when each one cuts ("The taps have run dry", "The power is out"). A world that's already past the days when you install this cuts on load.
 * Sinks in a trader compound always run.
+* **Bring a facility back.** Every substation, electric company, water tower and waterworks on the map can be restored. Hold the interact key at its control panels, breaker boxes or pipe valves to **Repair** it with parts and **Refuel** it with gas cans. While it runs, the power or water it supplies is back on around it, and it shows on your map once you've been there:
+
+  | Facility | Gives | Reach | Repair | Tank | Gas a day |
+  |---|---|---|---|---|---|
+  | Substation | power | 1 km | 10 electrical, 5 mechanical parts | 300 | 30 |
+  | Electric company | power | 3 km | 25 electrical, 15 mechanical parts, 10 forged steel | 1,000 | 80 |
+  | Water tower | water | 1 km | 10 pipes, 5 mechanical parts | 200 | 20 |
+  | Waterworks | water | 3 km | 20 pipes, 15 mechanical, 10 electrical parts | 800 | 60 |
+
+  It burns gas and wears down only once its utility is cut, over about two weeks; worn machinery costs a third of the parts to fix. **It's loud:** every 3 in-game hours a running facility draws 2–4 zombies from the areas within 300 m. Clear the area around it, or wall it in.
 * `atutilities` shows the days; `atutilities water`, `power` or `both` cuts them now, for testing. Days and amounts are in `<Utilities>` in settings.xml.
 
 ### Living off the land
@@ -271,6 +281,7 @@ Out-of-range values are flagged in the game log at startup.
 | `atcensus [radius]` | zombies left nearby by district, reclaimed districts |
 | `atbalance` | this session's pacing: kills and skill XP per hour, what you're training, the area you stand in |
 | `atgoal` | progress toward reclaiming the county, milestones, world statistics |
+| `atfacilities [fix <id>]` | utility facilities on the map and their state; `fix` repairs and fuels one, for testing |
 | `atutilities [water\|power\|both\|reroll]` | when the water and power cut; with an argument, cuts them now or rolls new days |
 | `atrevenant` / `atrevenant call` | revenants and how far away they are; `call` brings yours to the edge of spawn range (testing) |
 | `atsettings [Element] [attr] value` | list or change any setting in game (saved to settings.xml) |

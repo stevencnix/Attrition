@@ -35,6 +35,7 @@ namespace Attrition
             Contracts.Load(null);
             Revenants.Load(null);
             Utilities.Load(null);
+            Facilities.Load(null);
             ZombiesKilled = BloodMoonDrawn = 0;
             Loaded = false;
             if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
@@ -43,6 +44,7 @@ namespace Attrition
             Load();
             if (Districts.Count == 0) Scan(w);
             if (Settings.Utilities) Utilities.EnsureRolled();
+            if (Settings.Utilities && Settings.Facilities) Facilities.EnsureScanned(w);
             Loaded = true;
             Log.Out($"[Attrition] Registry: {Districts.Count} reclaimable districts, {Reclaimed.Count} reclaimed ({Percent:0.0}%)");
         }
@@ -126,6 +128,7 @@ namespace Attrition
                     Contracts.Save(),
                     Revenants.Save(),
                     Utilities.Save(),
+                    Facilities.Save(),
                     new XElement("Districts", Districts.Select(d =>
                         new XElement("D", new XAttribute("k", d.Key), new XAttribute("z", (int)d.Value),
                             Reclaimed.Contains(d.Key) ? new XAttribute("r", 1) : null))));
@@ -150,6 +153,7 @@ namespace Attrition
                 Contracts.Load(root.Element("Contracts"));
                 Revenants.Load(root.Element("Revenants"));
                 Utilities.Load(root.Element("Utilities"));
+                Facilities.Load(root.Element("Facilities"));
                 foreach (string m in ((string)root.Element("Milestones") ?? "").Split(','))
                     if (m.Length > 0) Milestones.Add(m);
                 foreach (XElement d in root.Element("Districts")?.Elements("D") ?? Enumerable.Empty<XElement>())

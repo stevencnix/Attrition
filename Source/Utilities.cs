@@ -30,11 +30,14 @@ namespace Attrition
 
         public static bool GridOn => Settings.Utilities && PowerOffDay > 0 && Today < PowerOffDay;
 
+        /// <summary>Power at a spot: the town grid until the cut, then a running substation or electric company in reach.</summary>
+        public static bool PowerAt(Vector3 pos) => GridOn || Settings.Utilities && Facilities.PowerAt(pos);
+
         public static bool WaterOn(WorldBase w, Vector3i pos)
         {
             if (!Settings.Utilities || WaterOffDay <= 0) return false;
             if (Today < WaterOffDay) return true;
-            return w is World world && world.GetTraderAreaAt(pos) != null;
+            return w is World world && world.GetTraderAreaAt(pos) != null || Facilities.WaterAt(pos.ToVector3());
         }
 
         public static byte Kind(Block b)
@@ -163,7 +166,7 @@ namespace Attrition
         {
             if (kind == None || WaterOffDay <= 0) return null; // a client before its first sync doesn't know yet
             if (kind == Sink) return new[] { new BlockActivationCommand(DrinkCmd, "water", true), new BlockActivationCommand(FillCmd, "water", true) };
-            if (kind == Toilet && WaterOffDay > 0 && Today >= WaterOffDay) return new[] { new BlockActivationCommand(TankCmd, "water", true) };
+            if (kind == Toilet && !WaterOn(w, pos)) return new[] { new BlockActivationCommand(TankCmd, "water", true) };
             return null;
         }
 

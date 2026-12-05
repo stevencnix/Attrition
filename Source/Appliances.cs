@@ -91,7 +91,7 @@ namespace Attrition
         {
             float now = Time.time;
             if (poweredCache.TryGetValue(pos, out var c) && now - c.Key < RecheckSeconds) return c.Value;
-            bool on = false, grid = Utilities.GridOn;
+            bool on = false, grid = Utilities.PowerAt(pos.ToVector3());
             BlockValue bv = w.GetBlock(pos);
             Footprint(pos, bv);
             for (int i = 0; i < footprint.Count && !on; i++)
@@ -113,7 +113,7 @@ namespace Attrition
         /// </summary>
         public static ushort Draw(WorldBase w, Vector3i pos)
         {
-            if (Utilities.GridOn) return 1;
+            if (Utilities.PowerAt(pos.ToVector3())) return 1;
             float now = Time.time;
             if (drawCache.TryGetValue(pos, out var c) && now - c.Key < RecheckSeconds) return c.Value;
             int watts = 0;

@@ -164,7 +164,7 @@ namespace Attrition
             foreach (int id in done) owed.Remove(id);
         }
 
-        private static int Drift(World w, ChunkAreaBiomeSpawnData target, Vector3 home, int want)
+        public static int Drift(World w, ChunkAreaBiomeSpawnData target, Vector3 home, int want)
         {
             int moved = 0;
             var sources = Population.AreasNear(w, home, Settings.SiegeRadius);
