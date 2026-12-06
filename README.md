@@ -180,32 +180,9 @@ Once you have power, your base can stop burning wood. Each appliance is a workst
 | **Electric Chemistry Station** | everything the chemistry station brews | 40 W | 1.5× |
 
 * **No fire, smoke or heat.** Cooking and smelting add nothing to the heat that calls screamers, and the stove won't burn you.
-* **Power is real.** An outlet draws what the appliances touching it need (1 W with none), so a generator's fuel and a battery's charge go down. When the power drops, crafting and smelting stop, even with the window open, and the station says why when you look at it. A generator engine gives 100 W, a solar cell 30 W, a car battery 50 W. Until the town's power cuts (see [Water and power](#water-and-power)), every outlet runs off the grid, wired or not, and draws nothing from your own sources.
+* **Power is real.** An outlet draws what the appliances touching it need (1 W with none), so a generator's fuel and a battery's charge go down. When the power drops, crafting and smelting stop, even with the window open, and the station says why when you look at it. A generator engine gives 100 W, a solar cell 30 W, a car battery 50 W.
 * **Getting them:** the outlet is always craftable at a workbench. The three appliances are one Electrician blueprint (after the battery bank). Salvaging an opened kitchen stove in a POI with a wrench has a 50% chance to give you a working electric stove in the same look.
 * Draw and speed are the `AttritionWatts` and `AttritionSpeed` properties of each block in `Config/blocks.xml`.
-
-### Water and power
-
-The town's utilities still run when you start, and fail on days each world rolls for itself.
-
-| | Until the cut | After it |
-|---|---|---|
-| **Water** (cuts on day 7–14) | sinks give clean water: **Drink** or **Fill jars** | each sink holds 1–4 jars, each toilet tank 2–5 jars of murky water to boil, once |
-| **Power** (cuts 2–7 days later, by day 21) | Appliance Outlets run off the grid with no generator | outlets need your own generator, battery or solar bank |
-
-* You get a message when each one cuts ("The taps have run dry", "The power is out"). A world that's already past the days when you install this cuts on load.
-* Sinks in a trader compound always run.
-* **Bring a facility back.** Every substation, electric company, water tower and waterworks on the map can be restored. Hold the interact key at its control panels, breaker boxes or pipe valves to **Repair** it with parts, and **Refuel** a power plant. While it runs, the power or water it supplies is back on around it, and it shows on your map once you've been there:
-
-  | Facility | Gives | Reach | Repair | Runs on |
-  |---|---|---|---|---|
-  | Substation | power | 1 km | 10 electrical, 5 mechanical parts | fuel: tank 300, burns 30 a day |
-  | Electric company | power | 3 km | 25 electrical, 15 mechanical parts, 10 forged steel | fuel: tank 1,000, burns 80 a day |
-  | Water tower | water | 1 km | 10 pipes, 5 mechanical parts | power |
-  | Waterworks | water | 3 km | 20 pipes, 15 mechanical, 10 electrical parts | power |
-
-  **Fuel:** a power plant burns gas cans, coal or wood. A gas can fills 1 unit of the tank, coal 0.5 and wood 0.2, so a substation goes through 30 gas cans, 60 coal or 150 wood a day. Refuel feeds whatever fuel is in your hand, or else the cheapest you carry. **Pumps need power:** a water tower or the waterworks runs only while the town grid is up, or after the power cut while a running substation or electric company reaches it. Then the nearest such plant burns more for it: 10 units a day for a water tower, 30 for the waterworks. A plant burns fuel, and any facility wears down, only once its utility is cut, over about two weeks; worn machinery costs a third of the parts to fix. **It's loud:** every 3 in-game hours a running facility draws 2–4 zombies from the areas within 300 m. Clear the area around it, or wall it in.
-* `atutilities` shows the days; `atutilities water`, `power` or `both` cuts them now, for testing. Days and amounts are in `<Utilities>` in settings.xml.
 
 ### Living off the land
 
@@ -282,8 +259,6 @@ Out-of-range values are flagged in the game log at startup.
 | `atcensus [radius]` | zombies left nearby by district, reclaimed districts |
 | `atbalance` | this session's pacing: kills and skill XP per hour, what you're training, the area you stand in |
 | `atgoal` | progress toward reclaiming the county, milestones, world statistics |
-| `atfacilities [fix <id>]` | utility facilities on the map and their state; `fix` repairs and fuels one, for testing |
-| `atutilities [water\|power\|both\|reroll]` | when the water and power cut; with an argument, cuts them now or rolls new days |
 | `atrevenant` / `atrevenant call` | revenants and how far away they are; `call` brings yours to the edge of spawn range (testing) |
 | `atsettings [Element] [attr] value` | list or change any setting in game (saved to settings.xml) |
 | `atdebug …` | tuning helpers: `xp <name> <amount>`, `area [n]`, `blueprint <skill>`, `reset` (see `help atdebug`) |

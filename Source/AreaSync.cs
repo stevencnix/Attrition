@@ -52,16 +52,15 @@ namespace Attrition
         public static void Tick(World w, float dt)
         {
             timer += dt;
-            if (timer < 5f && Facilities.SyncNow <= 0f) return; // a facility change goes out at once
+            if (timer < 5f) return;
             timer = 0f;
-            Facilities.SyncNow = 0f;
             foreach (EntityPlayer p in w.GetPlayers())
             {
                 List<AreaInfo> list = Build(w, p.position, Settings.SyncRadius);
                 int rec = Registry.Reclaimed.Count, tot = Registry.Total;
                 if (p is EntityPlayerLocal) { AreaCache.Set(list); AreaCache.CountyReclaimed = rec; AreaCache.CountyTotal = tot; }
                 else SingletonMonoBehaviour<ConnectionManager>.Instance.SendPackage(
-                    NetPackageManager.GetPackage<NetPackageAttritionAreas>().Setup(list, rec, tot, Utilities.WaterOffDay, Utilities.PowerOffDay), _onlyClientsAttachedToAnEntity: false, p.entityId);
+                    NetPackageManager.GetPackage<NetPackageAttritionAreas>().Setup(list, rec, tot), _onlyClientsAttachedToAnEntity: false, p.entityId);
             }
         }
 
@@ -89,15 +88,12 @@ namespace Attrition
     public class NetPackageAttritionAreas : NetPackage
     {
         private List<AreaInfo> areas = new List<AreaInfo>();
-        private int reclaimed, total, waterOff, powerOff;
-        private List<Facility> facilities;
+        private int reclaimed, total;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
-        public NetPackageAttritionAreas Setup(List<AreaInfo> list, int countyReclaimed, int countyTotal, int waterOffDay, int powerOffDay)
+        public NetPackageAttritionAreas Setup(List<AreaInfo> list, int countyReclaimed, int countyTotal)
         {
-            waterOff = waterOffDay;
-            powerOff = powerOffDay;
             areas = list;
             reclaimed = countyReclaimed;
             total = countyTotal;
@@ -108,9 +104,6 @@ namespace Attrition
         {
             reclaimed = br.ReadInt32();
             total = br.ReadInt32();
-            waterOff = br.ReadInt32();
-            powerOff = br.ReadInt32();
-            facilities = Facilities.Read(br);
             int n = br.ReadInt32();
             areas = new List<AreaInfo>(n);
             for (int i = 0; i < n; i++)
@@ -129,9 +122,6 @@ namespace Attrition
             System.IO.BinaryWriter w = bw;
             w.Write((int)reclaimed);
             w.Write((int)total);
-            w.Write((int)waterOff);
-            w.Write((int)powerOff);
-            Facilities.Write(w);
             w.Write((int)areas.Count);
             foreach (AreaInfo a in areas)
             {
@@ -146,9 +136,6 @@ namespace Attrition
             AreaCache.Set(areas);
             AreaCache.CountyReclaimed = reclaimed;
             AreaCache.CountyTotal = total;
-            Utilities.WaterOffDay = waterOff; // the server's roll (a host has it already)
-            Utilities.PowerOffDay = powerOff;
-            if (facilities != null) Facilities.Set(facilities);
         }
     }
 }

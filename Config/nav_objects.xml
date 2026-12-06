@@ -26,38 +26,5 @@
 				<property name="color" value="120,220,120,255"/>
 			</map_settings>
 		</nav_object_class>
-		<!-- Utility facilities you have found (Source/Facilities.cs): coloured while running, grey when not. -->
-		<nav_object_class name="attrition_power_on">
-			<map_settings>
-				<property name="sprite_name" value="ui_game_symbol_electric_generator"/>
-				<property name="min_distance" value="0"/>
-				<property name="max_distance" value="-1"/>
-				<property name="color" value="242,182,50,255"/>
-			</map_settings>
-		</nav_object_class>
-		<nav_object_class name="attrition_power_off">
-			<map_settings>
-				<property name="sprite_name" value="ui_game_symbol_electric_generator"/>
-				<property name="min_distance" value="0"/>
-				<property name="max_distance" value="-1"/>
-				<property name="color" value="150,150,150,255"/>
-			</map_settings>
-		</nav_object_class>
-		<nav_object_class name="attrition_water_on">
-			<map_settings>
-				<property name="sprite_name" value="ui_game_symbol_water"/>
-				<property name="min_distance" value="0"/>
-				<property name="max_distance" value="-1"/>
-				<property name="color" value="90,169,214,255"/>
-			</map_settings>
-		</nav_object_class>
-		<nav_object_class name="attrition_water_off">
-			<map_settings>
-				<property name="sprite_name" value="ui_game_symbol_water"/>
-				<property name="min_distance" value="0"/>
-				<property name="max_distance" value="-1"/>
-				<property name="color" value="150,150,150,255"/>
-			</map_settings>
-		</nav_object_class>
 	</append>
 </configs>

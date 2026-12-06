@@ -143,18 +143,6 @@
 		</block>
 	</append>
 
-	<!-- Utilities (Source/Utilities.cs): sinks give water until the town's water cuts, then hold a few jars;
-	     toilet tanks hold a few jars of murky water. Their variants inherit the property. Urinals have no tank. -->
-	<append xpath="/blocks/block[@name='utilitySink' or @name='pedestalSink' or @name='cntCabinetGraniteSinkHoleRound']">
-		<property name="AttritionWater" value="sink" />
-	</append>
-	<append xpath="/blocks/block[@name='cntToilet01']">
-		<property name="AttritionWater" value="toilet" />
-	</append>
-	<append xpath="/blocks/block[@name='urinalCommercialMounted']">
-		<property name="AttritionWater" value="none" />
-	</append>
-
 	<!-- Kitchen stoves in POIs: salvaging an opened (looted) one with a wrench has a 50% chance to give a
 	     working electric stove in the same look, on top of its electrical parts. -->
 	<append xpath="/blocks/block[@name='cntStoveOldVer2Open']">
