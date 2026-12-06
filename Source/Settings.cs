@@ -105,7 +105,7 @@ namespace Attrition
         public static int QuestMinPerVolume = 1;
 
         // Census
-        public static bool Census = true, ClearedMarkers = true, PopulationMap = true;
+        public static bool Census = true, ClearedMarkers = true, PopulationMap = true, QuietMapLabels = true;
         public static float ScoutRadius = 200f;
         public static int DenseThreshold = 30, ModerateThreshold = 12;
         public static int ReclaimXP = 1500;
@@ -458,6 +458,7 @@ namespace Attrition
                     Census = AttrBool(cen, "enabled", Census);
                     ClearedMarkers = AttrBool(cen, "markers", ClearedMarkers);
                     PopulationMap = AttrBool(cen, "populationMap", PopulationMap);
+                    QuietMapLabels = AttrBool(cen, "quietLabels", QuietMapLabels);
                     ScoutRadius = Float(cen, "scoutRadius", ScoutRadius);
                     DenseThreshold = (int)Float(cen, "dense", DenseThreshold);
                     ModerateThreshold = (int)Float(cen, "moderate", ModerateThreshold);

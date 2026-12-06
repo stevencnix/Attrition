@@ -285,8 +285,10 @@
 	     Console: "atcensus [radius]" lists zombies left around you by district.
 	     A district area is reclaimed when no zombies are left outside AND every building in it is
 	     cleared. That gives reclaimXP once and +reclaimedLootBonus loot stage there for good.
-	     markers: map markers for cleared buildings and reclaimed districts. -->
-	<Census enabled="true" markers="true" reclaimXP="1500" reclaimedLootBonus="10"
+	     markers: map markers for cleared buildings and reclaimed districts.
+	     quietLabels: those markers and the population map's show only their icon; hover one on the map to
+	     see its name (false: always labelled, which crowds a scouted town). -->
+	<Census enabled="true" markers="true" quietLabels="true" reclaimXP="1500" reclaimedLootBonus="10"
 	        populationMap="true" scoutRadius="200" dense="30" moderate="12" syncRadius="300" />
 	<!-- populationMap: as you scout (within scoutRadius) districts get map markers: red skull =
 	     at least "dense" zombies left, orange = at least "moderate", green house = reclaimed. Entering a

@@ -104,3 +104,46 @@ namespace Attrition
         }
     }
 }
+
+namespace Attrition
+{
+    /// <summary>
+    /// The map labels every marker that has a name, so a scouted town's skulls and houses and one
+    /// "Cleared: ..." marker per building buried the map's own names under text. Those markers now show
+    /// only their icon; the name appears while the cursor is on one (the map already enlarges that icon).
+    /// Facility markers and your own waypoints keep their labels.
+    /// </summary>
+    [HarmonyPatch(typeof(XUiC_MapArea), nameof(XUiC_MapArea.UpdateWaypointSelection))]
+    public static class Patch_QuietMapLabels
+    {
+        private static string clearedPrefix, reclaimed;
+
+        public static bool Quiet(NavObject nav)
+        {
+            string cls = nav?.NavObjectClass?.NavObjectClassName;
+            if (cls == null) return false;
+            if (cls == "attrition_dense" || cls == "attrition_moderate" || cls == "attrition_reclaimed") return true;
+            if (cls != "waypoint" || string.IsNullOrEmpty(nav.name)) return false;
+            if (clearedPrefix == null)
+            {
+                string f = Loc.Get("attritionMarkerCleared", "Cleared: {0}");
+                int i = f.IndexOf("{0}", System.StringComparison.Ordinal);
+                clearedPrefix = i > 0 ? f.Substring(0, i) : f;
+                reclaimed = Loc.Get("attritionMarkerReclaimed", "Reclaimed");
+            }
+            return nav.name.StartsWith(clearedPrefix, System.StringComparison.Ordinal) || nav.name == reclaimed;
+        }
+
+        public static void Postfix(XUiC_MapArea __instance)
+        {
+            if (!Settings.QuietMapLabels) return;
+            foreach (KeyValuePair<int, NavObject> kv in __instance.keyToNavObject.Dict)
+            {
+                if (kv.Value == __instance.closestMouseOverNavObject || !Quiet(kv.Value)) continue;
+                if (!__instance.keyToNavSprite.Dict.TryGetValue(kv.Key, out GameObject go) || go == null) continue;
+                UILabel label = go.transform.Find("Name")?.GetComponent<UILabel>();
+                if (label != null && label.text.Length > 0) label.text = "";
+            }
+        }
+    }
+}
