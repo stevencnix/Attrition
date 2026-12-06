@@ -72,7 +72,9 @@ namespace Attrition
             int woke = 0;
             foreach (Entity e in near)
             {
-                if (!(e is EntityEnemy z) || z.IsDead() || z.GetAttackTarget() != null) continue;
+                // Only zombies: the game's wolves, coyotes, boars, bears, mountain lions and snakes are
+                // EntityEnemy too, and sending them to every noise made every predator around run at you.
+                if (!(e is EntityEnemy z) || !Zones.IsZombie(z) || z.IsDead() || z.GetAttackTarget() != null) continue;
                 float d2 = (z.position - position).sqrMagnitude;
                 if (d2 > r2) continue;
                 if (z.IsSleeping)
