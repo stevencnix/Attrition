@@ -446,7 +446,7 @@ namespace Attrition
         public static void Prefix(EntityAlive __instance)
         {
             if (!Settings.Streets || __instance.isEntityRemote || __instance.despawnDelayCounter != 19) return; // only on vanilla's check tick
-            if (!(__instance is EntityEnemy) || __instance.GetSpawnerSource() != EnumSpawnerSource.Biome) return;
+            if (!(__instance is EntityEnemy) || !Zones.IsZombie(__instance) || __instance.GetSpawnerSource() != EnumSpawnerSource.Biome) return; // animals despawn as usual
             if (__instance.world.GetClosestPlayer(__instance, Settings.StreetsRadius, false) != null)
                 __instance.ticksNoPlayerAdjacent = 0;
         }
