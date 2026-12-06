@@ -224,6 +224,7 @@ The town's utilities still run when you start, and fail on days each world rolls
 * `atcensus [radius]` lists zombies left around you by district, with the nearest areas.
 * **Population map:** as you scout, districts get map markers. A red skull means dense, orange means moderate, and a green house means reclaimed. Walking into a dense or reclaimed district shows a hint.
 * Clearing every zombie in a building puts a **Cleared** marker on your map.
+* These markers show only their icon, so they don't bury the map's names: hover one to see what it is. Facility markers and your own waypoints keep their labels (`<Census quietLabels>`).
 * Clearing a district's streets and all its buildings **reclaims** it: you get a one-time XP reward, a map marker, and a **permanent loot-stage bonus** there.
 * **Reclaimed ground is safe.** The siege, noise and arrivals never bring zombies into it, which makes it the natural place for a base.
 * **Trader goodwill:** each reclaimed district near a trader cuts their prices and raises what they pay you by 2%, up to 20%.
