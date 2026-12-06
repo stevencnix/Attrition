@@ -28,7 +28,11 @@ namespace Attrition
 
         public static int Today => GameManager.Instance?.World is World w ? GameUtils.WorldTimeToDays(w.worldTime) : 0;
 
-        public static bool GridOn => Settings.Utilities && PowerOffDay > 0 && Today < PowerOffDay;
+        public static bool GridOn => Settings.Utilities && PowerOffDay > 0 && (Today < PowerOffDay || NothingToRestore(power: true));
+
+        /// <summary>A map with no facility of this kind could never get it back, so it never cuts there.</summary>
+        public static bool NothingToRestore(bool power) =>
+            Settings.Facilities && Facilities.All.Count > 0 && (power ? !Facilities.HasPower : !Facilities.HasWater);
 
         /// <summary>Power at a spot: the town grid until the cut, then a running substation or electric company in reach.</summary>
         public static bool PowerAt(Vector3 pos) => GridOn || Settings.Utilities && Facilities.PowerAt(pos);
@@ -36,7 +40,7 @@ namespace Attrition
         public static bool WaterOn(WorldBase w, Vector3i pos)
         {
             if (!Settings.Utilities || WaterOffDay <= 0) return false;
-            if (Today < WaterOffDay) return true;
+            if (Today < WaterOffDay || NothingToRestore(power: false)) return true;
             return w is World world && world.GetTraderAreaAt(pos) != null || Facilities.WaterAt(pos.ToVector3());
         }
 
@@ -86,8 +90,8 @@ namespace Attrition
             if (!Settings.Utilities || !Registry.Loaded || WaterOffDay <= 0 || w.GetPlayers().Count == 0) return;
             int day = GameUtils.WorldTimeToDays(w.worldTime);
             bool changed = false;
-            if (!waterAnnounced && day >= WaterOffDay) { Announce(w, Loc.Get("attritionWaterOff", "The taps have run dry.")); waterAnnounced = changed = true; }
-            if (!powerAnnounced && day >= PowerOffDay) { Announce(w, Loc.Get("attritionPowerOff", "The power is out.")); powerAnnounced = changed = true; }
+            if (!waterAnnounced && day >= WaterOffDay && !NothingToRestore(power: false)) { Announce(w, Loc.Get("attritionWaterOff", "The taps have run dry.")); waterAnnounced = changed = true; }
+            if (!powerAnnounced && day >= PowerOffDay && !NothingToRestore(power: true)) { Announce(w, Loc.Get("attritionPowerOff", "The power is out.")); powerAnnounced = changed = true; }
             if (changed) Registry.Save();
         }
 

@@ -18,6 +18,7 @@ namespace Attrition
         public float Fuel, Condition;   // fuel units (a gas can is 1); 0..1
         public bool Found, Repaired;
         public float Owed;              // server: zombies owed by the trickle (batches)
+        public float Reach;             // metres, worked out per world (Facilities.UpdateCoverage); 0 = the spec's
         public bool WasRunning;         // server: to notice it going offline
 
         public Vector3 Center => new Vector3(Min.x + Size.x * 0.5f, Min.y, Min.z + Size.z * 0.5f);
@@ -33,7 +34,8 @@ namespace Attrition
             p.x >= Min.x - margin && p.x <= Min.x + Size.x + margin && p.z >= Min.z - margin && p.z <= Min.z + Size.z + margin &&
             p.y >= Min.y - margin && p.y <= Min.y + Size.y + margin;
 
-        public bool Reaches(Vector3 p) => new Vector2(p.x - Center.x, p.z - Center.z).sqrMagnitude <= Spec.Reach * Spec.Reach;
+        public float ReachM => Reach > 0f ? Reach : Spec.Reach;
+        public bool Reaches(Vector3 p) => new Vector2(p.x - Center.x, p.z - Center.z).sqrMagnitude <= ReachM * ReachM;
     }
 
     /// <summary>What a kind of facility gives and costs (settings.xml &lt;Facility kind=...&gt;).</summary>
@@ -91,6 +93,60 @@ namespace Attrition
         };
 
         // ---- coverage (both sides) ----
+
+        public static bool HasPower => All.Values.Any(f => f.Power);
+        public static bool HasWater => All.Values.Any(f => !f.Power);
+
+        private static string coverageKey;
+
+        /// <summary>
+        /// Server: make the whole map reachable. Every spot on the map is given to its nearest power facility and
+        /// its nearest water facility, and each facility's reach grows to its farthest spot (never below its
+        /// settings.xml reach). So with every facility running, power and water are on everywhere, whatever the
+        /// map generated, and every pump has a plant in reach. Worked out again only when something it uses changes.
+        /// </summary>
+        public static void UpdateCoverage(World w)
+        {
+            if (All.Count == 0 || w == null) return;
+            Vector3i min = Vector3i.zero, max = Vector3i.zero;
+            bool ok = Settings.FacilityCoverAll && w.GetWorldExtent(out min, out max) && max.x > min.x && max.z > min.z;
+            string key = $"{ok}|{min}|{max}|{All.Count}|" + string.Join(",", Settings.FacilitySpecs.Select(kv => kv.Key + ":" + kv.Value.Reach));
+            if (key == coverageKey) return;
+            coverageKey = key;
+            foreach (Facility f in All.Values) f.Reach = 0f;
+            if (!ok) return;
+
+            const int step = 64;
+            var need = new Dictionary<int, float>();
+            Facility[] power = All.Values.Where(f => f.Power).ToArray(), water = All.Values.Where(f => !f.Power).ToArray();
+            void nearest(Facility[] set, float x, float z)
+            {
+                Facility best = null;
+                float bestD = float.MaxValue;
+                foreach (Facility f in set)
+                {
+                    float dx = f.Center.x - x, dz = f.Center.z - z, d = dx * dx + dz * dz;
+                    if (d < bestD) { bestD = d; best = f; }
+                }
+                if (best == null) return;
+                float dist = Mathf.Sqrt(bestD);
+                if (!need.TryGetValue(best.Id, out float n) || dist > n) need[best.Id] = dist;
+            }
+            for (int x = min.x; x <= max.x + step - 1; x += step)
+                for (int z = min.z; z <= max.z + step - 1; z += step)
+                {
+                    float px = Mathf.Min(x, max.x), pz = Mathf.Min(z, max.z);
+                    nearest(power, px, pz);
+                    nearest(water, px, pz);
+                }
+            foreach (Facility f in All.Values)
+                if (need.TryGetValue(f.Id, out float n)) f.Reach = Mathf.Max(f.Spec.Reach, Mathf.Ceil(n + step)); // + step: spots between samples
+            Log.Out($"[Attrition] Facilities: whole map covered ({max.x - min.x + 1}x{max.z - min.z + 1} m): " +
+                    string.Join(", ", All.Values.OrderBy(f => f.Kind).ThenByDescending(f => f.ReachM).Select(f => $"{Name(f.Kind)} {f.Id} {f.ReachM / 1000f:0.0} km")) +
+                    (power.Length == 0 ? ". No power plants on this map: the power never cuts." : "") +
+                    (water.Length == 0 ? ". No water towers or waterworks on this map: the water never cuts." : ""));
+            SyncNow = 1f;
+        }
 
         public static bool PowerAt(Vector3 p)
         {
@@ -187,7 +243,7 @@ namespace Attrition
         /// <summary>Server, once per world: find every utility building on the map.</summary>
         public static void EnsureScanned(World w)
         {
-            if (All.Count > 0) return;
+            if (All.Count > 0) { UpdateCoverage(w); return; }
             DynamicPrefabDecorator dec = w.ChunkCache?.ChunkProvider?.GetDynamicPrefabDecorator();
             if (dec == null) return;
             foreach (PrefabInstance pi in dec.allPrefabs)
@@ -198,6 +254,7 @@ namespace Attrition
                 All[pi.id] = new Facility { Id = pi.id, Kind = k, Min = pi.boundingBoxPosition, Size = pi.boundingBoxSize };
             }
             Log.Out($"[Attrition] Facilities: {All.Count} on the map ({string.Join(", ", All.Values.GroupBy(f => f.Kind).Select(g => g.Count() + " " + g.Key))})");
+            UpdateCoverage(w);
         }
 
         // ---- server: fuel, wear, trickle, discovery ----
@@ -208,6 +265,7 @@ namespace Attrition
             timer += dt;
             if (timer < 5f) return;
             timer = 0f;
+            UpdateCoverage(w); // settings.xml reloaded with other reaches: work it out again
             ulong now = w.worldTime;
             if (lastTime == 0 || now < lastTime) { lastTime = now; return; }
             float days = (now - lastTime) / 24000f;
@@ -285,7 +343,7 @@ namespace Attrition
             }
             if (!was && f.Running)
                 Tell(w, f, Loc.Format("attritionFacOnline", "The {0} is running. {1} is back on within {2:0.#} km, and the noise carries.",
-                    Name(f.Kind).ToLowerInvariant(), f.Power ? Loc.Get("attritionPower", "Power") : Loc.Get("attritionWater", "Water"), f.Spec.Reach / 1000f));
+                    Name(f.Kind).ToLowerInvariant(), f.Power ? Loc.Get("attritionPower", "Power") : Loc.Get("attritionWater", "Water"), f.ReachM / 1000f));
             else if (action == ActionRepair && !f.Power && !f.Running)
                 GameManager.ShowTooltipMP(p, Loc.Get("attritionFacPumpNoPower", "Repaired, but the pumps have no power. Get a substation or electric company running nearby."), "ui_denied");
             f.WasRunning = f.Running;
@@ -418,6 +476,7 @@ namespace Attrition
                 w.Write((short)f.Size.x); w.Write((short)f.Size.y); w.Write((short)f.Size.z);
                 w.Write(f.Fuel); w.Write(f.Condition);
                 w.Write((byte)((f.Found ? 1 : 0) | (f.Repaired ? 2 : 0)));
+                w.Write(f.Reach);
             }
         }
 
@@ -433,6 +492,7 @@ namespace Attrition
                 f.Fuel = r.ReadSingle(); f.Condition = r.ReadSingle();
                 byte flags = r.ReadByte();
                 f.Found = (flags & 1) != 0; f.Repaired = (flags & 2) != 0;
+                f.Reach = r.ReadSingle();
                 list.Add(f);
             }
             return list;

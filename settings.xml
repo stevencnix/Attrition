@@ -171,8 +171,12 @@
 	     condition; at 0 it goes offline until refuelled or repaired again (rerepairShare of the parts). A running
 	     facility draws trickleMin-Max zombies every trickleHours in-game hours from the areas within trickleRadius
 	     (walking in when you're near, waiting in its area when you're not). Found facilities show on the map.
+	     coverAll: whatever the map generated, running every facility puts power and water back on across the
+	     whole map. Each facility's reach grows past its reach below as far as needed (each spot of the map goes
+	     to its nearest power and nearest water facility); a map with no power plants (or no water facilities)
+	     never loses that utility. The game log lists each facility's reach on load.
 	     Console: atfacilities (list; "atfacilities fix <id>" repairs and fills one). -->
-	<Facilities enabled="true" wearPerDay="0.07" rerepairShare="0.34" repairSeconds="10"
+	<Facilities enabled="true" coverAll="true" wearPerDay="0.07" rerepairShare="0.34" repairSeconds="10"
 	            trickleHours="3" trickleMin="2" trickleMax="4" trickleRadius="300"
 	            fuels="ammoGasCan:1,resourceCoal:0.5,resourceWood:0.2">
 		<Facility kind="substation" reach="1000" tank="300" burnPerDay="30" parts="resourceElectricParts:10,resourceMechanicalParts:5" />

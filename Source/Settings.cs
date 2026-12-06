@@ -47,7 +47,7 @@ namespace Attrition
         public static int WaterOffFrom = 7, WaterOffTo = 14, PowerAfterFrom = 2, PowerAfterTo = 7, PowerLatest = 21;
         public static int SinkJarsMin = 1, SinkJarsMax = 4, ToiletJarsMin = 2, ToiletJarsMax = 5;
         // Facilities: substations, electric companies, water towers and waterworks you can bring back.
-        public static bool Facilities = true;
+        public static bool Facilities = true, FacilityCoverAll = true;
         public static float FacilityWearPerDay = 0.07f, FacilityRerepairShare = 0.34f, FacilityRepairSeconds = 10f;
         public static float FacilityTrickleHours = 3f, FacilityTrickleRadius = 300f;
         public static int FacilityTrickleMin = 2, FacilityTrickleMax = 4;
@@ -335,6 +335,7 @@ namespace Attrition
                 if (fac != null)
                 {
                     Facilities = AttrBool(fac, "enabled", Facilities);
+                    FacilityCoverAll = AttrBool(fac, "coverAll", FacilityCoverAll);
                     FacilityWearPerDay = Mathf.Clamp(Float(fac, "wearPerDay", FacilityWearPerDay), 0f, 1f);
                     FacilityRerepairShare = Mathf.Clamp(Float(fac, "rerepairShare", FacilityRerepairShare), 0f, 1f);
                     FacilityRepairSeconds = Mathf.Clamp(Float(fac, "repairSeconds", FacilityRepairSeconds), 1f, 120f);
