@@ -106,7 +106,8 @@
 			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
 		</block>
 
-		<!-- The same stove in the retro look: only from salvaging a retro kitchen stove. -->
+		<!-- The same stove in the retro look. No longer obtainable (it came from salvaging POI stoves); kept so ones
+		     already placed in a save keep working. -->
 		<block name="attritionElectricStoveRetro">
 			<property name="Extends" value="attritionElectricStove" />
 			<property name="CustomIcon" value="cntStoveOldVer1Closed" />
@@ -143,17 +144,13 @@
 		</block>
 	</append>
 
-	<!-- Kitchen stoves in POIs: salvaging an opened (looted) one with a wrench has a 50% chance to give a
-	     working electric stove in the same look, on top of its electrical parts. -->
-	<append xpath="/blocks/block[@name='cntStoveOldVer2Open']">
-		<drop event="Harvest" name="attritionElectricStoveRetro" count="1" prob="0.5" tag="salvageHarvest" />
-	</append>
+	<!-- Opened kitchen stoves in POIs salvage for their electrical parts. (They no longer give a working electric
+	     stove: appliances come only from the Electrician magazines.) -->
 	<append xpath="/blocks/block[@name='cntStoveModernVer2Open']">
 		<dropextendsoff />
 		<drop event="Harvest" name="terrStone" count="0" tool_category="Disassemble" />
 		<drop event="Harvest" name="resourceElectricParts" count="1,4" tag="salvageHarvest" />
 		<drop event="Destroy" name="resourceScrapIron" count="5,15" />
-		<drop event="Harvest" name="attritionElectricStove" count="1" prob="0.5" tag="salvageHarvest" />
 	</append>
 
 	<!-- Plumbing (Source/Plumbing.cs). A Water Pump touching water and a powered Appliance Outlet pumps without

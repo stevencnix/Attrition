@@ -181,7 +181,7 @@ Once you have power, your base can stop burning wood. Each appliance is a workst
 
 * **No fire, smoke or heat.** Cooking and smelting add nothing to the heat that calls screamers, and the stove won't burn you.
 * **Power is real.** An outlet draws what the appliances touching it need (1 W with none), so a generator's fuel and a battery's charge go down. When the power drops, crafting and smelting stop, even with the window open, and the station says why when you look at it. A generator engine gives 100 W, a solar cell 30 W, a car battery 50 W.
-* **Getting them:** the outlet and the three appliances are one Electrician blueprint, the second-to-last that Electrician magazines teach (only plumbing comes after it). They can't be learned by reverse engineering. Salvaging an opened kitchen stove in a POI with a wrench has a 50% chance to give you a working electric stove in the same look.
+* **Getting them:** the outlet and the three appliances are one Electrician blueprint, the second-to-last that Electrician magazines teach (only plumbing comes after it). They can't be learned by reverse engineering or salvaged from POI stoves.
 * Draw and speed are the `AttritionWatts` and `AttritionSpeed` properties of each block in `Config/blocks.xml`.
 
 ### Plumbing
