@@ -101,6 +101,7 @@ attritionElectricStoveDesc,blocks,Workstation,,,"Cooks everything the campfire d
 attritionElectricChemistryStation,blocks,Workstation,,,"Electric Chemistry Station"
 attritionElectricChemistryStationDesc,blocks,Workstation,,,"Brews like the chemistry station, 1.5x as fast, with no fuel or heat. Runs only against a powered Appliance Outlet (40 W)."
 attritionElectricianAppliances,progression,Attribute,,,"Electric Appliances"
+attritionElectricianPlumbing,progression,Attribute,,,"Plumbing"
 attritionApplianceNoPower,ui,Text,,,"[ff8040]No power: place it against a powered Appliance Outlet.[-]"
 attritionBlueprintBonus,ui,Text,,,"Bonus blueprint ({0}): {1}"
 attritionBlueprintsLearnedBonus,ui,Text,,,"Blueprints learned ({0}): {1}, and a bonus one: {2}"

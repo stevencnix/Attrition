@@ -11,6 +11,8 @@ namespace Attrition
     /// </summary>
     public static class Research
     {
+        private static readonly FastTags<TagGroup.Global> MagazineOnly = FastTags<TagGroup.Global>.Parse("attritionMagazineOnly");
+
         public static bool KnowsRecipe(EntityPlayer p, Recipe r) => r == null || !r.IsLearnable || r.IsUnlocked(p);
 
         public static void OnScrapped(EntityPlayerLocal p, ItemValue scrapped)
@@ -32,7 +34,7 @@ namespace Attrition
             if (!Settings.ReverseEngineering) return;
             string name = scrapped.ItemClass?.Name;
             Recipe r = name != null ? CraftingManager.GetRecipe(name) : null;
-            if (r == null || !r.IsLearnable || KnowsRecipe(p, r)) return;
+            if (r == null || !r.IsLearnable || KnowsRecipe(p, r) || r.tags.Test_AnySet(MagazineOnly)) return; // appliances, plumbing: magazines only
 
             int intellect = p.Progression.GetProgressionValue("attIntellect")?.Level ?? 1;
             float chance = Mathf.Min(Settings.ReverseMax,
