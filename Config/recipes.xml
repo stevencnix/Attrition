@@ -254,4 +254,26 @@
 			<ingredient name="resourceAcid" count="5"/>
 		</recipe>
 	</append>
+
+	<!-- Plumbing (Config/blocks.xml, Source/Plumbing.cs): always known. -->
+	<append xpath="/recipes">
+		<recipe name="attritionWaterPipe" count="2">
+			<ingredient name="resourceMetalPipe" count="1"/>
+		</recipe>
+		<recipe name="attritionWaterFilter" count="1" craft_area="workbench" tags="workbenchCrafting">
+			<ingredient name="resourceMetalPipe" count="1"/>
+			<ingredient name="resourceCloth" count="6"/>
+			<ingredient name="resourceDuctTape" count="1"/>
+		</recipe>
+		<recipe name="attritionWaterPump" count="1" craft_area="workbench" tags="workbenchCrafting">
+			<ingredient name="resourceForgedIron" count="10"/>
+			<ingredient name="resourceMechanicalParts" count="6"/>
+			<ingredient name="resourceElectricParts" count="4"/>
+			<ingredient name="resourceMetalPipe" count="4"/>
+		</recipe>
+		<recipe name="attritionPlumbedSink" count="1" craft_area="workbench" tags="workbenchCrafting">
+			<ingredient name="resourceForgedIron" count="6"/>
+			<ingredient name="resourceMetalPipe" count="2"/>
+		</recipe>
+	</append>
 </configs>

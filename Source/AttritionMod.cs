@@ -53,6 +53,7 @@ namespace Attrition
             Blueprints.Init();
             Spill.Clear();
             Appliances.Clear();
+            Plumbing.Clear();
             Jars.Clear();
             Siege.Reset();
             Streets.Reset();
