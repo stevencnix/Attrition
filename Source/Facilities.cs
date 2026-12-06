@@ -448,25 +448,39 @@ namespace Attrition
         // ---- map (local player) ----
 
         private static readonly Dictionary<int, KeyValuePair<string, NavObject>> marks = new Dictionary<int, KeyValuePair<string, NavObject>>();
+        private static readonly HashSet<int> seen = new HashSet<int>(); // uncovered on this player's map
         private static float mapTimer;
         private static World mapWorld;
+
+        /// <summary>True once any part of the facility is uncovered on the local player's map (no fog over it).</summary>
+        private static bool OnMap(EntityPlayerLocal p, Facility f)
+        {
+            if (seen.Contains(f.Id)) return true;
+            IMapChunkDatabase db = p.ChunkObserver?.mapDatabase;
+            if (db == null) return false;
+            for (int x = f.Min.x; x <= f.Min.x + f.Size.x; x += 16)
+                for (int z = f.Min.z; z <= f.Min.z + f.Size.z; z += 16)
+                    if (db.Contains(WorldChunkCache.MakeChunkKey(World.toChunkXZ(x), World.toChunkXZ(z)))) { seen.Add(f.Id); return true; }
+            return false;
+        }
 
         public static void OnUpdate(ref ModEvents.SGameUpdateData _data)
         {
             World w = GameManager.Instance?.World;
-            if (w != mapWorld) { marks.Clear(); mapWorld = w; }
-            if (w?.GetPrimaryPlayer() == null || !Settings.Facilities) return;
+            if (w != mapWorld) { marks.Clear(); seen.Clear(); mapWorld = w; }
+            EntityPlayerLocal p = w?.GetPrimaryPlayer();
+            if (p == null || !Settings.Facilities) return;
             mapTimer += Time.deltaTime;
             if (mapTimer < 2f) return;
             mapTimer = 0f;
             foreach (Facility f in All.Values)
             {
-                if (!f.Found) continue;
+                if (!f.Found && !OnMap(p, f)) continue; // under the fog: not on your map yet
                 string cls = (f.Power ? "attrition_power" : "attrition_water") + (f.Running ? "_on" : "_off");
                 if (marks.TryGetValue(f.Id, out var m) && m.Key == cls) continue;
                 if (m.Value != null) NavObjectManager.Instance.UnRegisterNavObject(m.Value);
                 NavObject nav = NavObjectManager.Instance.RegisterNavObject(cls, f.Center, "", hiddenOnCompass: true);
-                if (nav != null) nav.name = Name(f.Kind) + (f.Running ? "" : " (" + Loc.Get("attritionFacOff", "offline") + ")");
+                if (nav != null) nav.name = Name(f.Kind); // green while running, red while down (nav_objects.xml)
                 marks[f.Id] = new KeyValuePair<string, NavObject>(cls, nav);
             }
         }
