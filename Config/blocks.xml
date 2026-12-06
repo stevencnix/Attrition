@@ -155,4 +155,75 @@
 		<drop event="Destroy" name="resourceScrapIron" count="5,15" />
 		<drop event="Harvest" name="attritionElectricStove" count="1" prob="0.5" tag="salvageHarvest" />
 	</append>
+
+	<!-- Plumbing (Source/Plumbing.cs). A Water Pump touching water and a powered Appliance Outlet pumps without
+	     limit; Water Pipes carry it, face to face, to a Plumbed Sink (Drink, Fill jars). A Water Filter in the line
+	     makes it clean water, else it's river water. AttritionPlumbing: pump | pipe | filter | sink. -->
+	<append xpath="/blocks">
+		<block name="attritionWaterPipeStraight">
+			<property name="Extends" value="pipeSmall1x1" />
+			<property name="CreativeMode" value="None" />
+			<property name="AttritionPlumbing" value="pipe" />
+			<property name="CanPickup" value="true" />
+			<property name="DescriptionKey" value="attritionWaterPipeDesc" />
+		</block>
+		<block name="attritionWaterPipeCorner">
+			<property name="Extends" value="pipeSmallCorner" />
+			<property name="CreativeMode" value="None" />
+			<property name="AttritionPlumbing" value="pipe" />
+			<property name="CanPickup" value="true" />
+			<property name="DescriptionKey" value="attritionWaterPipeDesc" />
+		</block>
+		<block name="attritionWaterPipeJoint">
+			<property name="Extends" value="pipeSmallJoint" />
+			<property name="CreativeMode" value="None" />
+			<property name="AttritionPlumbing" value="pipe" />
+			<property name="CanPickup" value="true" />
+			<property name="DescriptionKey" value="attritionWaterPipeDesc" />
+		</block>
+		<!-- The craftable pipe: pick straight, corner or joint when placing it, like vanilla's pipe variants. -->
+		<block name="attritionWaterPipe">
+			<property name="Extends" value="attritionWaterPipeStraight" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CustomIcon" value="pipeSmall1x1" />
+			<property name="SelectAlternates" value="true" />
+			<property name="PlaceAltBlockValue" value="attritionWaterPipeStraight,attritionWaterPipeCorner,attritionWaterPipeJoint" />
+			<property name="SortOrder2" value="0010" />
+		</block>
+
+		<block name="attritionWaterFilter">
+			<property name="Extends" value="pipeSmallValve" />
+			<property name="CreativeMode" value="Player" />
+			<property name="AttritionPlumbing" value="filter" />
+			<property name="CanPickup" value="true" />
+			<property name="TintColor" value="3A6EA5" />
+			<property name="CustomIcon" value="pipeSmallValve" />
+			<property name="CustomIconTint" value="3A6EA5" />
+			<property name="DescriptionKey" value="attritionWaterFilterDesc" />
+			<property name="SortOrder2" value="0011" />
+		</block>
+
+		<block name="attritionWaterPump">
+			<property name="Extends" value="metalPipeValve" />
+			<property name="CreativeMode" value="Player" />
+			<property name="AttritionPlumbing" value="pump" />
+			<property name="AttritionWatts" value="20" />
+			<property name="CanPickup" value="true" />
+			<property name="CustomIcon" value="metalPipeValve" />
+			<property name="CustomIconTint" value="7FB2FF" />
+			<property name="DescriptionKey" value="attritionWaterPumpDesc" />
+			<property name="EconomicValue" value="400" />
+			<property name="SortOrder2" value="0012" />
+		</block>
+
+		<block name="attritionPlumbedSink">
+			<property name="Extends" value="utilitySink" />
+			<property name="CreativeMode" value="Player" />
+			<property name="AttritionPlumbing" value="sink" />
+			<property name="CanPickup" value="true" />
+			<property name="CustomIcon" value="utilitySink" />
+			<property name="DescriptionKey" value="attritionPlumbedSinkDesc" />
+			<property name="SortOrder2" value="0013" />
+		</block>
+	</append>
 </configs>
