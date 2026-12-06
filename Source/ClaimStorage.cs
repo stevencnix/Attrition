@@ -69,6 +69,7 @@ namespace Attrition
         private static readonly List<Part> parts = new List<Part>();
         private static Dictionary<int, int> snapshot;
         private static XUi xuiRef;
+        private static XUiC_LootContainer lootRef;
         private static int mapped;
 
         public static bool IsMerged(TEFeatureStorage st) => st != null && st == opened;
@@ -119,6 +120,7 @@ namespace Attrition
             original = te.itemGrid;
             te.itemGrid = combined;
             xuiRef = window.xui;
+            lootRef = window.lootContainer;
             foreach (Part pt in parts) pt.Storage.Parent.Destroyed += OnCrateDestroyed;
             snapshot = Totals(p);
 
@@ -127,11 +129,12 @@ namespace Attrition
                 StorageLog.Line($"  crate {pt.Pos}: slots {pt.Offset}-{pt.Offset + pt.Length - 1} ({pt.Length}), {pt.Grid.items.Count(s => s != null && !s.IsEmpty())} stacks");
         }
 
-        /// <summary>Write every merged slot back to the crate that owns it. Logs each change.</summary>
-        public static void SyncBack(string why)
+        /// <summary>Write every merged slot back to the crate that owns it. Logs each change. True if any slot's item or count changed.</summary>
+        public static bool SyncBack(string why)
         {
-            if (opened == null || combined == null) return;
+            if (opened == null || combined == null) return false;
             int changes = 0;
+            bool anyEdited = false;
             foreach (Part pt in parts)
             {
                 bool changed = false;
@@ -145,6 +148,7 @@ namespace Attrition
                     if (!replaced && !edited) continue;
                     if (edited)
                     {
+                        anyEdited = true;
                         string before = pt.LastType[j] == 0 ? "empty" : $"{ItemClass.GetForId(pt.LastType[j])?.Name ?? "?"} x{pt.LastCount[j]}";
                         StorageLog.Line($"  [{why}] slot {pt.Offset + j} -> crate {pt.Pos}[{j}]: {before} => {StorageLog.Item(now)}");
                     }
@@ -171,9 +175,11 @@ namespace Attrition
                     combined.items[i] = ItemStack.Empty.Clone();
                     StorageLog.Line($"  [{why}] spare slot {i}: moved {StorageLog.Item(s)} into slot {free}");
                     changes++;
+                    anyEdited = true;
                 }
             }
             if (changes > 0) opened.Parent.SetChunkModified();
+            return anyEdited;
         }
 
         private static int Stacks(TEFeatureStorage b) => b.itemGrid.items.Count(x => x != null && !x.IsEmpty());
@@ -211,7 +217,11 @@ namespace Attrition
         {
             if (opened != null)
             {
-                SyncBack("frame");
+                // A stack can change in place without the window hearing of it: eating or drinking from the
+                // merged view uses the stack itself, and its change is reported only to the crate it lives in,
+                // so the window kept showing the old count (and moving that stale stack wrote it back).
+                // Any change found here redraws the window from the crates.
+                if (SyncBack("frame") && lootRef != null) redrawPending = lootRef;
                 if (redrawPending != null)
                 {
                     XUiC_LootContainer c = redrawPending;
@@ -248,7 +258,7 @@ namespace Attrition
             StorageLog.Line($"CLOSE merged view ({why}), crate at {opened.ToWorldPos()} restored to its own {original.Length} slots");
 
             if (p != null && snapshot != null) Audit(snapshot, Totals(p));
-            opened = null; original = null; combined = null; snapshot = null; xuiRef = null; parts.Clear();
+            opened = null; original = null; combined = null; snapshot = null; xuiRef = null; lootRef = null; parts.Clear();
             redrawPending = null;
             StorageLog.Flush();
         }
