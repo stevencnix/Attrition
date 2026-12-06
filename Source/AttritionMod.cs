@@ -21,7 +21,6 @@ namespace Attrition
             ModEvents.GameUpdate.RegisterHandler(PlaytestLog.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(RevenantRespawn.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(Ambience.OnUpdate);
-            ModEvents.GameUpdate.RegisterHandler(Facilities.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler((ref ModEvents.SGameUpdateData _d) => ClaimStorage.Tick());
             Compatibility.Check();
             Log.Out("[Attrition] Loaded");
@@ -43,8 +42,6 @@ namespace Attrition
             int day = GameUtils.WorldTimeToDays(w.worldTime);
             if (day != lastSaveDay) { if (lastSaveDay >= 0 && Registry.Loaded) Registry.Save(); lastSaveDay = day; }
             Arrivals.Tick(w);
-            Utilities.Tick(w);
-            Facilities.Tick(w, dt);
             AreaSync.Tick(w, dt);
         }
 

@@ -42,27 +42,6 @@ namespace Attrition
         public static bool DoorLockpick = true;
         public static float DoorLockpickSeconds = 10f, DoorLockpickBreakChance = 0.5f;
         public static float StackMultiplier = 4f;
-        // Utilities: the town's water and power cut on days each world rolls.
-        public static bool Utilities = true;
-        public static int WaterOffFrom = 7, WaterOffTo = 14, PowerAfterFrom = 2, PowerAfterTo = 7, PowerLatest = 21;
-        public static int SinkJarsMin = 1, SinkJarsMax = 4, ToiletJarsMin = 2, ToiletJarsMax = 5;
-        // Facilities: substations, electric companies, water towers and waterworks you can bring back.
-        public static bool Facilities = true;
-        public static float FacilityWearPerDay = 0.07f, FacilityRerepairShare = 0.34f, FacilityRepairSeconds = 10f;
-        public static float FacilityTrickleHours = 3f, FacilityTrickleRadius = 300f;
-        public static int FacilityTrickleMin = 2, FacilityTrickleMax = 4;
-        /// <summary>What power plants burn, dearest first, and the fuel units one item adds (a gas can is 1).</summary>
-        public static List<KeyValuePair<string, float>> FacilityFuels = new List<KeyValuePair<string, float>>
-        {
-            new KeyValuePair<string, float>("ammoGasCan", 1f), new KeyValuePair<string, float>("resourceCoal", 0.5f), new KeyValuePair<string, float>("resourceWood", 0.2f),
-        };
-        public static readonly Dictionary<FacilityKind, FacilitySpec> FacilitySpecs = new Dictionary<FacilityKind, FacilitySpec>
-        {
-            [FacilityKind.Substation] = new FacilitySpec { Reach = 1000f, Tank = 300f, BurnPerDay = 30f, Parts = FacilitySpec.ParseParts("resourceElectricParts:10,resourceMechanicalParts:5") },
-            [FacilityKind.ElectricCo] = new FacilitySpec { Reach = 3000f, Tank = 1000f, BurnPerDay = 80f, Parts = FacilitySpec.ParseParts("resourceElectricParts:25,resourceMechanicalParts:15,resourceForgedSteel:10") },
-            [FacilityKind.WaterTower] = new FacilitySpec { Reach = 1000f, LoadPerDay = 10f, Parts = FacilitySpec.ParseParts("resourceMetalPipe:10,resourceMechanicalParts:5") },
-            [FacilityKind.Waterworks] = new FacilitySpec { Reach = 3000f, LoadPerDay = 30f, Parts = FacilitySpec.ParseParts("resourceMetalPipe:20,resourceMechanicalParts:15,resourceElectricParts:10") },
-        };
         public static bool HerbalAntibioticsKnown = true;
         public static string DeathMode = "revenant"; // practice | newPerson | revenant | oneLife
         public static bool OneLife => DeathMode == "oneLife";
@@ -316,59 +295,6 @@ namespace Attrition
                 {
                     CratePickup = AttrBool(cp, "enabled", CratePickup);
                     CratePickupSeconds = Mathf.Clamp(Float(cp, "seconds", CratePickupSeconds), 0.5f, 30f);
-                }
-                XElement util = root.Element("Utilities");
-                if (util != null)
-                {
-                    Utilities = AttrBool(util, "enabled", Utilities);
-                    WaterOffFrom = Mathf.Clamp((int)Float(util, "waterFrom", WaterOffFrom), 1, 365);
-                    WaterOffTo = Mathf.Clamp((int)Float(util, "waterTo", WaterOffTo), WaterOffFrom, 365);
-                    PowerAfterFrom = Mathf.Clamp((int)Float(util, "powerAfterFrom", PowerAfterFrom), 0, 365);
-                    PowerAfterTo = Mathf.Clamp((int)Float(util, "powerAfterTo", PowerAfterTo), PowerAfterFrom, 365);
-                    PowerLatest = Mathf.Clamp((int)Float(util, "powerLatest", PowerLatest), 1, 730);
-                    SinkJarsMin = Mathf.Clamp((int)Float(util, "sinkJarsMin", SinkJarsMin), 0, 14);
-                    SinkJarsMax = Mathf.Clamp((int)Float(util, "sinkJarsMax", SinkJarsMax), SinkJarsMin, 14);
-                    ToiletJarsMin = Mathf.Clamp((int)Float(util, "toiletJarsMin", ToiletJarsMin), 0, 14);
-                    ToiletJarsMax = Mathf.Clamp((int)Float(util, "toiletJarsMax", ToiletJarsMax), ToiletJarsMin, 14);
-                }
-                XElement fac = root.Element("Facilities");
-                if (fac != null)
-                {
-                    Facilities = AttrBool(fac, "enabled", Facilities);
-                    FacilityWearPerDay = Mathf.Clamp(Float(fac, "wearPerDay", FacilityWearPerDay), 0f, 1f);
-                    FacilityRerepairShare = Mathf.Clamp(Float(fac, "rerepairShare", FacilityRerepairShare), 0f, 1f);
-                    FacilityRepairSeconds = Mathf.Clamp(Float(fac, "repairSeconds", FacilityRepairSeconds), 1f, 120f);
-                    FacilityTrickleHours = Mathf.Clamp(Float(fac, "trickleHours", FacilityTrickleHours), 0.5f, 72f);
-                    FacilityTrickleRadius = Mathf.Clamp(Float(fac, "trickleRadius", FacilityTrickleRadius), 50f, 1000f);
-                    FacilityTrickleMin = Mathf.Clamp((int)Float(fac, "trickleMin", FacilityTrickleMin), 0, 20);
-                    FacilityTrickleMax = Mathf.Clamp((int)Float(fac, "trickleMax", FacilityTrickleMax), FacilityTrickleMin, 20);
-                    string fuels = (string)fac.Attribute("fuels");
-                    if (fuels != null)
-                    {
-                        var list = new List<KeyValuePair<string, float>>();
-                        foreach (string part in fuels.Split(','))
-                        {
-                            string[] kv = part.Split(':');
-                            if (kv.Length == 2 && float.TryParse(kv[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && v > 0f)
-                                list.Add(new KeyValuePair<string, float>(kv[0].Trim(), v));
-                        }
-                        if (list.Count > 0) FacilityFuels = list.OrderByDescending(kv => kv.Value).ToList();
-                    }
-                    foreach (XElement f in fac.Elements("Facility"))
-                    {
-                        FacilityKind k = ((string)f.Attribute("kind")) switch
-                        {
-                            "substation" => FacilityKind.Substation, "electricCompany" => FacilityKind.ElectricCo,
-                            "waterTower" => FacilityKind.WaterTower, "waterworks" => FacilityKind.Waterworks, _ => FacilityKind.None,
-                        };
-                        if (k == FacilityKind.None || !FacilitySpecs.TryGetValue(k, out FacilitySpec spec)) { Log.Warning("[Attrition] settings.xml: unknown Facility kind " + (string)f.Attribute("kind")); continue; }
-                        spec.Reach = Mathf.Clamp(Float(f, "reach", spec.Reach), 50f, 20000f);
-                        spec.Tank = Mathf.Clamp(Float(f, "tank", spec.Tank), 1f, 100000f);
-                        spec.BurnPerDay = Float(f, "burnPerDay", spec.BurnPerDay);
-                        spec.LoadPerDay = Float(f, "load", spec.LoadPerDay);
-                        string parts = (string)f.Attribute("parts");
-                        if (parts != null) spec.Parts = FacilitySpec.ParseParts(parts);
-                    }
                 }
                 XElement dl = root.Element("DoorLockpick");
                 if (dl != null)
