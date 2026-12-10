@@ -48,6 +48,7 @@ namespace Attrition
         private static void OnGameStartDone(ref ModEvents.SGameStartDoneData _data)
         {
             Zones.ClearCache();
+            Population.ClearCache();
             Zones.Init();
             SkillEngine.OnGameStart();
             Blueprints.Init();

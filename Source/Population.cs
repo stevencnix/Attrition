@@ -20,6 +20,36 @@ namespace Attrition
 
         private static readonly List<PrefabInstance> pis = new List<PrefabInstance>();
 
+        private static readonly Dictionary<string, bool> zombieGroup = new Dictionary<string, bool>();
+        private static readonly FastTags<TagGroup.Global> zombieTag = FastTags<TagGroup.Global>.Parse("zombie");
+        private static readonly FastTags<TagGroup.Global> animalTag = FastTags<TagGroup.Global>.Parse("animal");
+
+        /// <summary>
+        /// A spawn line Attrition manages: its group's first entry (vanilla's own rule in IsEnemyGroup) is
+        /// a zombie and not an animal. Vanilla's IsEnemyGroup only asks "enemy", which also takes in snakes,
+        /// boars, wolves, coyotes, lions, bears, zombie dogs and vultures, and that put them in street
+        /// groups, noise call-ins and migrations. Animal lines are left to the game's own spawner, as
+        /// spawning.xml intends.
+        /// </summary>
+        public static bool IsZombieGroup(string name)
+        {
+            if (name == null) return false;
+            if (zombieGroup.TryGetValue(name, out bool yes)) return yes;
+            yes = false;
+            if (EntityGroups.list.TryGetValue(name, out List<SEntityClassAndProb> list))
+                foreach (SEntityClassAndProb e in list)
+                {
+                    if (e.entityClassId == SEntityClassAndProb.cIdNone) continue;
+                    yes = EntityClass.list.TryGetValue(e.entityClassId, out EntityClass ec) &&
+                          ec.Tags.Test_AnySet(zombieTag) && !ec.Tags.Test_AnySet(animalTag);
+                    break;
+                }
+            zombieGroup[name] = yes;
+            return yes;
+        }
+
+        public static void ClearCache() => zombieGroup.Clear();
+
         public static BiomeSpawnEntityGroupList GroupsFor(World w, ChunkAreaBiomeSpawnData sd)
         {
             BiomeDefinition biome = w?.Biomes.GetBiome(sd.biomeId);
@@ -87,7 +117,7 @@ namespace Attrition
             for (int k = 0; k < groups.list.Count && k < 32; k++)
             {
                 BiomeSpawnEntityGroupData g = groups.list[k];
-                if ((sd.groupsEnabledFlags & (1 << k)) != 0 && EntityGroups.IsEnemyGroup(g.entityGroupName))
+                if ((sd.groupsEnabledFlags & (1 << k)) != 0 && IsZombieGroup(g.entityGroupName))
                     n += Density(EntitySpawner.ModifySpawnCountByGameDifficulty(g.maxCount));
             }
             return n;
@@ -102,7 +132,7 @@ namespace Attrition
             for (int k = 0; k < groups.list.Count && k < 32; k++)
             {
                 BiomeSpawnEntityGroupData g = groups.list[k];
-                if ((sd.groupsEnabledFlags & (1 << k)) == 0 || !EntityGroups.IsEnemyGroup(g.entityGroupName)) continue;
+                if ((sd.groupsEnabledFlags & (1 << k)) == 0 || !IsZombieGroup(g.entityGroupName)) continue;
                 if (sd.entitesSpawned.ContainsKey(g.idHash)) continue;
                 sd.ResetRespawn(g.idHash, w, EntitySpawner.ModifySpawnCountByGameDifficulty(g.maxCount)); // density applied in Patch_Density
             }
@@ -119,7 +149,7 @@ namespace Attrition
             foreach (var kv in sd.entitesSpawned)
             {
                 BiomeSpawnEntityGroupData g = groups.Find(kv.Key);
-                if (g != null && EntityGroups.IsEnemyGroup(g.entityGroupName)) yield return kv;
+                if (g != null && IsZombieGroup(g.entityGroupName)) yield return kv;
             }
         }
 
