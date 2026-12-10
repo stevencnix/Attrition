@@ -260,10 +260,13 @@
 		<recipe name="attritionWaterPipe" count="2" tags="learnable,attritionMagazineOnly">
 			<ingredient name="resourceMetalPipe" count="1"/>
 		</recipe>
+		<!-- Same ingredients as the dew collector's Water Filter (vanilla toolDewFilter). -->
 		<recipe name="attritionWaterFilter" count="1" craft_area="workbench" tags="learnable,workbenchCrafting,attritionMagazineOnly">
-			<ingredient name="resourceMetalPipe" count="1"/>
-			<ingredient name="resourceCloth" count="6"/>
-			<ingredient name="resourceDuctTape" count="1"/>
+			<ingredient name="resourceScrapPolymers" count="200"/>
+			<ingredient name="resourceCoal" count="100"/>
+			<ingredient name="resourceCrushedSand" count="100"/>
+			<ingredient name="resourceCropCottonPlant" count="10"/>
+			<ingredient name="resourceMetalPipe" count="2"/>
 		</recipe>
 		<recipe name="attritionWaterPump" count="1" craft_area="workbench" tags="learnable,workbenchCrafting,attritionMagazineOnly">
 			<ingredient name="resourceForgedIron" count="10"/>

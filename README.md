@@ -192,7 +192,7 @@ Run water from a river to your base. Plumbing is the **last Electrician blueprin
 |---|---|---|
 | **Water Pump** | Pumps without limit while it's in or beside a river, lake or pond *and* a powered Appliance Outlet touches it (20 W) | 10 forged iron, 6 mechanical parts, 4 electrical parts, 4 metal pipes |
 | **Water Pipe** | Carries the water. Pipes connect face to face; choose straight, corner or joint when placing | 1 metal pipe makes 2 (in your backpack) |
-| **Water Filter** | Placed in the line, it makes the water clean | 1 metal pipe, 6 cloth, 1 duct tape |
+| **Water Filter** | Placed in the line, it makes the water clean | 200 polymers, 100 coal, 100 crushed sand, 10 cotton, 2 metal pipes (the same as the dew collector's filter) |
 | **Plumbed Sink** | **Drink**, or **Fill jars** with every empty jar you carry | 6 forged iron, 2 metal pipes |
 
 Without a filter the sink gives river water, which can give you dysentery. With a Water Filter anywhere between the pump and the sink, it gives boiled water. Look at a sink to see what it's getting, or why it's dry: no pipe to a pump, no power, or the pump isn't in water. One pump can feed any number of sinks, and lines can branch.

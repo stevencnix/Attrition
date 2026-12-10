@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **The plumbing Water Filter costs the same as the dew collector's Water Filter:** 200 polymers, 100 coal, 100 crushed sand, 10 cotton and 2 metal pipes (it was 1 metal pipe, 6 cloth and 1 duct tape).
 - **Fix: eating or drinking from merged claim storage looked like it didn't use the item.** The item was used up in its crate, but the window kept showing it when it came from any crate other than the one you opened, and moving that stale stack afterwards put it back. The merged window now redraws from the crates whenever a slot changes.
 - **Map markers no longer bury the map in text.** Cleared-building markers, reclaimed markers and the population map's skulls and houses show only their icon; hover one to see its name. Facility markers and your own waypoints keep their labels. `<Census quietLabels="false">` brings the old labels back.
 - **Fix: animals hunted you down.** Noise (gunshots, and even footsteps) sent every wolf, coyote, boar, bear, mountain lion and snake in earshot to where you were, because the hearing system treated them like zombies; arriving, they found you and attacked. Now only zombies hear and come to look. Hostile animals near you also despawn normally again instead of being kept loaded like street zombies, so they no longer pile up around you.
