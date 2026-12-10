@@ -186,16 +186,16 @@ Once you have power, your base can stop burning wood. Each appliance is a workst
 
 ### Plumbing
 
-Run water from a river to your base. Plumbing is the **last Electrician blueprint**: Electrician magazines teach it after everything else, including electric appliances (whose Appliance Outlet the pump needs). It can't be learned by reverse engineering. Everything but the pipes is crafted at a workbench:
+Run water from a river to your base, wired like electricity. Plumbing is the **last Electrician blueprint**: Electrician magazines teach it after everything else, including electric appliances. It can't be learned by reverse engineering. Both blocks are crafted at a workbench:
 
 | Block | What it does | Recipe |
 |---|---|---|
-| **Water Pump** | Pumps without limit while it's in or beside a river, lake or pond *and* a powered Appliance Outlet touches it (20 W) | 10 forged iron, 6 mechanical parts, 4 electrical parts, 4 metal pipes |
-| **Water Pipe** | Carries the water. Pipes connect face to face; choose straight, corner or joint when placing | 1 metal pipe makes 2 (in your backpack) |
-| **Water Filter** | Placed in the line, it makes the water clean | 1 metal pipe, 6 cloth, 1 duct tape |
-| **Plumbed Sink** | **Drink**, or **Fill jars** with every empty jar you carry | 6 forged iron, 2 metal pipes |
+| **Water Pump** | Place it in or beside a river, lake or pond and wire it from a generator, battery bank or solar bank (20 W). It pumps without limit | 10 forged iron, 6 mechanical parts, 4 electrical parts, 4 metal pipes |
+| **Plumbed Sink** | Wire it from the pump with the wire tool, then **Drink**, or **Fill jars** with every empty jar you carry | 6 forged iron, 2 metal pipes |
 
-Without a filter the sink gives river water, which can give you dysentery. With a Water Filter anywhere between the pump and the sink, it gives boiled water. Look at a sink to see what it's getting, or why it's dry: no pipe to a pump, no power, or the pump isn't in water. One pump can feed any number of sinks, and lines can branch.
+Connect them with the **wire tool**, the same way you wire lights: generator → pump → sink. A sink can also be wired from another sink, so one pump feeds a whole chain (a block takes up to 9 wires, as in vanilla). A sink wired from anything other than a pump gives no water.
+
+A sink gives river water, which can give you dysentery. **Install a Water Filter** in it, the same filter the dew collector uses, and it gives boiled water. Hold the filter and choose **Install filter** on the sink; **Remove filter** gives it back, and picking up the sink drops it. Look at a sink to see what it's getting, or why it's dry: not wired to a pump, no power, or the pump isn't in water.
 
 ### Living off the land
 
