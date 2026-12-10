@@ -108,11 +108,11 @@
 			<unlock_entry item="attritionApplianceOutlet,attritionElectricStove,attritionElectricForge,attritionElectricChemistryStation" unlock_tier="1"/>
 		</display_entry>
 		<display_entry icon="attritionWaterPump" name_key="attritionElectricianPlumbing" has_quality="false" unlock_level="100" >
-			<unlock_entry item="attritionWaterPump,attritionWaterPipe,attritionWaterFilter,attritionPlumbedSink" unlock_tier="1"/>
+			<unlock_entry item="attritionWaterPump,attritionPlumbedSink" unlock_tier="1"/>
 		</display_entry>
 	</insertAfter>
 	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingElectrician']/effect_group">
 		<passive_effect name="RecipeTagUnlocked" operation="base_set" level="95,100" value="1" tags="attritionApplianceOutlet,attritionElectricStove,attritionElectricForge,attritionElectricChemistryStation"/>
-		<passive_effect name="RecipeTagUnlocked" operation="base_set" level="100,100" value="1" tags="attritionWaterPump,attritionWaterPipe,attritionWaterFilter,attritionPlumbedSink"/>
+		<passive_effect name="RecipeTagUnlocked" operation="base_set" level="100,100" value="1" tags="attritionWaterPump,attritionPlumbedSink"/>
 	</append>
 </configs>
