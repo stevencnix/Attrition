@@ -24,7 +24,7 @@ namespace Attrition
         }
     }
 
-    /// <summary>Difficulty preset: scale an area's starting population (enemy lines only).</summary>
+    /// <summary>Difficulty preset: scale an area's starting population (zombie lines only, not animals).</summary>
     [HarmonyPatch(typeof(ChunkAreaBiomeSpawnData), nameof(ChunkAreaBiomeSpawnData.ResetRespawn))]
     public static class Patch_Density
     {
@@ -32,7 +32,7 @@ namespace Attrition
         {
             if (Settings.DensityMultiplier == 1f || _maxCount <= 0) return;
             BiomeSpawnEntityGroupData g = Population.GroupsFor(_world, __instance)?.Find(_idHash);
-            if (g != null && EntityGroups.IsEnemyGroup(g.entityGroupName)) _maxCount = Population.Density(_maxCount);
+            if (g != null && Population.IsZombieGroup(g.entityGroupName)) _maxCount = Population.Density(_maxCount);
         }
     }
 
