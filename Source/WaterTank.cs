@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 
@@ -93,4 +94,66 @@ namespace Attrition
             return false;
         }
     }
+
+    /// <summary>
+    /// Piped collectors. A dew collector with a Water Tank in its land claim that has room doesn't need jars: what it makes
+    /// goes straight into the tank, at the collector's own pace, with its own mods (speed, count, and the Water Filter for
+    /// clean water). It's vanilla's production loop that runs: getMaxProductionCount says it can make water without jars,
+    /// and newItem puts the water in the tank instead of a jar in the output. When every tank is full it goes back to jars.
+    /// Server only.
+    /// </summary>
+    public static class PipedCollectors
+    {
+        private struct Cached { public float Until; public TEFeatureAttritionWaterTank Tank; }
+        private static readonly Dictionary<TileEntityCollector, Cached> tanks = new Dictionary<TileEntityCollector, Cached>();
+
+        public static void Clear() => tanks.Clear();
+
+        private static bool HasRoom(TEFeatureAttritionWaterTank t, int need) =>
+            t != null && t.Parent != null && !t.IsRemoving && t.Capacity - t.Clean - t.Murky >= need;
+
+        /// <summary>The tank this collector pipes into, or null (no tank in its claim with room for need, or not a server).</summary>
+        public static TEFeatureAttritionWaterTank TankFor(TileEntityCollector c, int need)
+        {
+            if (need <= 0 || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer || !Plumbing.IsDewCollector(c)) return null;
+            float now = Time.time;
+            if (tanks.TryGetValue(c, out Cached k) && now < k.Until && (k.Tank == null || HasRoom(k.Tank, need)))
+                return k.Tank;
+            TEFeatureAttritionWaterTank found = null;
+            Vector3i? claim = Plumbing.ClaimAt(c.ToWorldPos());
+            if (claim != null)
+                foreach (Plumbing.Store st in Plumbing.Stores(GameManager.Instance.World, claim.Value, collectors: false))
+                    if (HasRoom(st.Tank, need)) { found = st.Tank; break; }
+            if (tanks.Count > 4096) tanks.Clear(); // collectors from unloaded chunks
+            tanks[c] = new Cached { Until = now + 5f, Tank = found };
+            return found;
+        }
+    }
+
+    [HarmonyPatch(typeof(TileEntityCollector), nameof(TileEntityCollector.getMaxProductionCount))]
+    public static class Patch_PipedCollectorCount
+    {
+        public static void Postfix(TileEntityCollector __instance, BlockCollector.OutputType outputType, ref int __result)
+        {
+            if (__result > 0) return; // it has its jars
+            int n = __instance.getCurrentConvertCount(outputType);
+            if (PipedCollectors.TankFor(__instance, n) != null) __result = n;
+        }
+    }
+
+    [HarmonyPatch(typeof(TileEntityCollector), nameof(TileEntityCollector.newItem))]
+    public static class Patch_PipedCollectorOutput
+    {
+        public static bool Prefix(TileEntityCollector __instance, BlockCollector.OutputType outputType, ref ItemStack __result)
+        {
+            int n = __instance.getCurrentConvertCount(outputType);
+            TEFeatureAttritionWaterTank t = PipedCollectors.TankFor(__instance, n);
+            if (t == null) return true; // no tank with room: a jar, as in vanilla
+            if (__instance.HasModConvert) t.Clean += n; else t.Murky += n;
+            t.SetModified();
+            __result = ItemStack.Empty.Clone(); // the output slot stays free, and no jar is used
+            return false;
+        }
+    }
 }
+
