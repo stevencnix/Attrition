@@ -27,7 +27,7 @@ namespace Attrition
 
         private static readonly Dictionary<int, byte> kinds = new Dictionary<int, byte>();
 
-        public static void Clear() => kinds.Clear();
+        public static void Clear() { kinds.Clear(); PipedCollectors.Clear(); }
 
         public static byte Kind(Block b)
         {

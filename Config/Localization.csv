@@ -122,7 +122,7 @@ attritionWaterPumpDesc,blocks,Text,,,"No longer used: a Plumbed Sink draws from 
 attritionPlumbedSink,blocks,Text,,,"Plumbed Sink"
 attritionPlumbedSinkDesc,blocks,Text,,,"Plumbed to the water tanks and dew collectors in its land claim. Drink, or Fill jars with every empty jar you carry: it gives clean water first (from a collector with its Water Filter), from the tanks first, then the collectors. Empty jars go back into the collectors. More collectors, more water."
 attritionWaterTank,blocks,Text,,,"Water Tank"
-attritionWaterTankDesc,blocks,Text,,,"Holds 100 jars' worth of water, clean and murky kept apart. It pulls the water the dew collectors in its land claim make, and gives them their empty jars back so they keep going. A Plumbed Sink in the claim drinks the tank down before it touches the collectors. Breaking it spills the water."
+attritionWaterTankDesc,blocks,Text,,,"Holds 100 jars' worth of water, clean and murky kept apart. Dew collectors in its land claim pipe what they make straight into it, with no jars needed (a collector's Water Filter still makes it clean), and it takes any jars of water they already hold. A Plumbed Sink in the claim drinks the tank down before it touches the collectors. Breaking it spills the water."
 blockcommand_attritionTankCheck,blocks,Text,,,"Check"
 attritionTankLevel,ui,Text,,,"{0} clean, {1} murky of {2} jars"
 attritionTankNoClaim,ui,Text,,,"Not plumbed: build it inside a land claim, with dew collectors in the same claim."
