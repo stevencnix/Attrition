@@ -189,11 +189,12 @@ namespace Attrition
         public static bool IsOurs(string cmd) =>
             cmd == DrinkCmd || cmd == FillCmd || cmd == CheckCmd || cmd == FilterInCmd || cmd == FilterOutCmd;
 
-        public static BlockActivationCommand[] Append(BlockActivationCommand[] cmds, BlockActivationCommand[] add)
+        /// <summary>first, then rest, in a new array (blocks cache their own arrays, so never write into them).</summary>
+        public static BlockActivationCommand[] Append(BlockActivationCommand[] first, BlockActivationCommand[] rest)
         {
-            var all = new BlockActivationCommand[(cmds?.Length ?? 0) + add.Length]; // a copy: blocks cache their own arrays
-            cmds?.CopyTo(all, 0);
-            add.CopyTo(all, cmds?.Length ?? 0);
+            var all = new BlockActivationCommand[first.Length + (rest?.Length ?? 0)];
+            first.CopyTo(all, 0);
+            rest?.CopyTo(all, first.Length);
             return all;
         }
 
@@ -226,8 +227,9 @@ namespace Attrition
     {
         public static void Postfix(WorldBase _world, BlockValue _blockValue, Vector3i _blockPos, EntityAlive _entityFocusing, ref BlockActivationCommand[] __result)
         {
+            // Ours go first, so a tap on the sink drinks; vanilla's pick up ("take") stays in the hold-E menu.
             BlockActivationCommand[] add = Plumbing.Commands(_world, _blockPos, _blockValue, _entityFocusing);
-            if (add != null) __result = Plumbing.Append(__result, add);
+            if (add != null) __result = Plumbing.Append(add, __result);
         }
     }
 
