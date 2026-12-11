@@ -189,10 +189,4 @@
 	<set xpath="/lootcontainers/lootgroup[@name='groupAmmoPileLarge']/item[@group='groupWeaponsLowMedHigh']/@group">attritionGun_groupWeaponsLowMedHigh</set>
 	<set xpath="/lootcontainers/lootgroup[@name='groupAmmoMunitions']/item[@group='groupWeaponsMedMedLow']/@group">attritionGun_groupWeaponsMedMedLow</set>
 	<!-- END gun-only containers -->
-
-	<!-- Water Tank (Config/blocks.xml, Source/Plumbing.cs): 10 slots of 10 jars, 100 jars of water. -->
-	<append xpath="/lootcontainers">
-		<lootcontainer name="attritionWaterTank" count="0" size="5,2" sound_open="UseActions/open_garbage" sound_close="UseActions/close_garbage" loot_quality_template="qualBaseTemplate">
-		</lootcontainer>
-	</append>
 </configs>

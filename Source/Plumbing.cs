@@ -5,21 +5,20 @@ using UnityEngine;
 namespace Attrition
 {
     /// <summary>
-    /// Plumbing (Config/blocks.xml, AttritionPlumbing = sink). A Plumbed Sink is plumbed to the dew collectors in its
-    /// building zone: the land claim it stands in. It holds no water of its own: Drink and Fill jars take the jars of
-    /// water those collectors have made (boiled water first, from a collector with its Water Filter, then murky water).
-    /// So the sink's capacity is what the collectors can hold and its refill rate is how fast they make water: both
-    /// grow with every collector in the claim. The empty jar from a drink, and every empty jar swapped in by Fill jars,
-    /// goes back into the collectors' jar slots, so they keep making water and no jar is lost (Source/Jars.cs).
-    /// Collectors someone has open are left alone. The server does the taking: a host draws directly; a client
-    /// reads its synced copy, then asks the server (NetPackageAttritionSinkDraw).
+    /// Plumbing (Config/blocks.xml, AttritionPlumbing = sink). A Plumbed Sink is plumbed to the Water Tanks and dew
+    /// collectors in its building zone: the land claim it stands in. It holds no water of its own: Drink and Fill jars
+    /// drink the tanks down first (Source/WaterTank.cs: a level, so the water goes straight into your jar), then take
+    /// the jars of water the collectors have made, whose empties go back into their jar slots so they keep making water
+    /// and no jar is lost (Source/Jars.cs). Clean (boiled) water before murky. Tanks pull from the claim's collectors on
+    /// their own (Fill). Collectors someone has open are left alone. The server does the taking: a host draws directly;
+    /// a client reads its synced copy, then asks the server (NetPackageAttritionSinkDraw).
     /// The first plumbing (a wired Water Pump, a filter installed in the sink) is gone: a sink that still holds an
     /// installed filter offers Remove filter, and drops it when picked up or broken.
     /// </summary>
     public static class Plumbing
     {
         public const string Prop = "AttritionPlumbing";
-        public const byte None = 0, Sink = 2, Tank = 3;
+        public const byte None = 0, Sink = 2;
         public const string DrinkCmd = "attritionSinkDrink", FillCmd = "attritionSinkFill", FilterOutCmd = "attritionSinkFilterOut";
         public const string CleanWater = "drinkJarBoiledWater", DirtyWater = "drinkJarRiverWater", FilterItem = "toolDewFilter";
         public const byte FilterBit = 1; // the first plumbing's installed filter, kept in the sink's meta
@@ -28,7 +27,7 @@ namespace Attrition
 
         private static readonly Dictionary<int, byte> kinds = new Dictionary<int, byte>();
 
-        public static void Clear() { kinds.Clear(); Patch_CollectorOverflow.Clear(); }
+        public static void Clear() => kinds.Clear();
 
         public static byte Kind(Block b)
         {
@@ -36,7 +35,7 @@ namespace Attrition
             if (kinds.TryGetValue(b.blockID, out byte k)) return k;
             string v = null;
             b.Properties.ParseString(Prop, ref v);
-            k = v == "sink" ? Sink : v == "tank" ? Tank : None;
+            k = v == "sink" ? Sink : None;
             kinds[b.blockID] = k;
             return k;
         }
@@ -70,32 +69,36 @@ namespace Attrition
             return type == "DewCollector";
         }
 
-        /// <summary>A dew collector's output (and its jar slots), or a Water Tank's slots: somewhere water jars are kept.</summary>
+        /// <summary>Somewhere the sink can draw water: a dew collector (jars in its output slots) or a Water Tank (a level).</summary>
         public sealed class Store
         {
-            public TileEntity Te;
-            public ItemStack[] Items;
-            public ItemStack[] JarSlots; // a collector's fuel slots; null for a tank
-            public bool IsTank => JarSlots == null;
+            public TileEntityCollector Collector;
+            public TEFeatureAttritionWaterTank Tank;
+            public bool IsTank => Tank != null;
+
+            public int Count(ItemValue water)
+            {
+                if (Tank != null) return water.type == Clean().type ? Tank.Clean : water.type == Dirty().type ? Tank.Murky : 0;
+                int n = 0;
+                foreach (ItemStack s in Collector.Items)
+                    if (s != null && !s.IsEmpty() && s.itemValue.type == water.type) n += s.count;
+                return n;
+            }
 
             public void Modified()
             {
                 if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return; // a client's copy: the server sends the real one
-                if (Te is TileEntityCollector c) c.setModified(); else Te.SetModified();
+                if (Tank != null) Tank.SetModified(); else Collector.setModified();
             }
         }
 
-        private static Store TankStore(TileEntity te)
-        {
-            if (!(te is TileEntityComposite tec) || Kind(te.blockValue.Block) != Tank || tec.IsUserAccessing()) return null;
-            TEFeatureStorage st = tec.GetFeature<TEFeatureStorage>();
-            ItemStackGrid grid = ClaimStorage.OriginalOf(st);
-            return grid?.items == null ? null : new Store { Te = te, Items = grid.items };
-        }
+        /// <summary>The tank feature of a tile entity, if it's a Water Tank.</summary>
+        public static TEFeatureAttritionWaterTank TankOf(TileEntity te) =>
+            te is TileEntityComposite tec ? tec.GetFeature<TEFeatureAttritionWaterTank>() : null;
 
         /// <summary>
-        /// The dew collectors and Water Tanks in the claim around claim (a land claim block), collectors first; any that
-        /// someone has open are left out.
+        /// The Water Tanks and dew collectors in the claim around claim (a land claim block), tanks first: a sink drinks
+        /// a tank down before it touches the collectors. Collectors someone has open are left out.
         /// </summary>
         public static List<Store> Stores(WorldBase w, Vector3i claim, bool collectors = true, bool tanks = true)
         {
@@ -116,23 +119,20 @@ namespace Attrition
                         if (Mathf.Abs(p.x - claim.x) > half || Mathf.Abs(p.z - claim.z) > half) continue;
                         if (te is TileEntityCollector c)
                         {
-                            if (collectors && IsDewCollector(c) && !c.IsUserAccessing())
-                                list.Add(new Store { Te = c, Items = c.Items, JarSlots = c.FuelSlots });
+                            if (collectors && IsDewCollector(c) && !c.IsUserAccessing()) list.Add(new Store { Collector = c });
                         }
-                        else if (tanks && TankStore(te) is Store t) tankList.Add(t);
+                        else if (tanks && TankOf(te) is TEFeatureAttritionWaterTank t) tankList.Add(new Store { Tank = t });
                     }
                 }
             }
-            list.AddRange(tankList); // draw from collectors first, so they have room to keep making water
-            return list;
+            tankList.AddRange(list); // tanks first
+            return tankList;
         }
 
         public static int Count(List<Store> stores, ItemValue iv)
         {
             int n = 0;
-            foreach (Store st in stores)
-                foreach (ItemStack s in st.Items)
-                    if (s != null && !s.IsEmpty() && s.itemValue.type == iv.type) n += s.count;
+            foreach (Store st in stores) n += st.Count(iv);
             return n;
         }
 
@@ -149,7 +149,7 @@ namespace Attrition
             return clean + dirty > 0 ? Supply.Water : Supply.Empty;
         }
 
-        /// <summary>Put up to n jars of iv into slots (onto stacks of it, then empty slots). Returns how many didn't fit.</summary>
+        /// <summary>Put up to n of iv into slots (onto stacks of it, then empty slots). Returns how many didn't fit.</summary>
         private static int Put(ItemStack[] slots, ItemValue iv, int n, List<int> only = null)
         {
             int maxStack = iv.ItemClass?.Stacknumber.Value ?? 1;
@@ -176,88 +176,83 @@ namespace Attrition
         }
 
         /// <summary>
-        /// Take count jars of water of this kind out of the stores (collectors first, then tanks), and put as many empty
-        /// jars back in the collectors' jar slots so they keep making water; any that don't fit go in the slots just
-        /// emptied, so a jar is never lost. Returns how many were taken.
+        /// Take up to count jars of water of this kind out of one collector's output slots, and put as many empty jars back
+        /// in its jar slots so it keeps making water (any that don't fit go in the output slots just emptied, so a jar is
+        /// never lost). Returns how many were taken.
         /// </summary>
-        public static int Draw(List<Store> stores, ItemValue water, int count)
+        public static int TakeJars(TileEntityCollector c, ItemValue water, int count)
         {
             int taken = 0;
-            var touched = new HashSet<Store>();
-            var freed = new Dictionary<Store, List<int>>();
-            foreach (Store st in stores)
+            var freed = new List<int>();
+            ItemStack[] items = c.Items;
+            for (int i = 0; i < items.Length && taken < count; i++)
             {
-                ItemStack[] items = st.Items;
-                for (int i = 0; i < items.Length && taken < count; i++)
-                {
-                    ItemStack s = items[i];
-                    if (s == null || s.IsEmpty() || s.itemValue.type != water.type) continue;
-                    int n = Mathf.Min(s.count, count - taken);
-                    s.count -= n;
-                    taken += n;
-                    touched.Add(st);
-                    if (s.count <= 0)
-                    {
-                        items[i] = ItemStack.Empty.Clone();
-                        if (!freed.TryGetValue(st, out List<int> l)) freed[st] = l = new List<int>();
-                        l.Add(i);
-                    }
-                }
-                if (taken >= count) break;
+                ItemStack s = items[i];
+                if (s == null || s.IsEmpty() || s.itemValue.type != water.type) continue;
+                int n = Mathf.Min(s.count, count - taken);
+                s.count -= n;
+                taken += n;
+                if (s.count <= 0) { items[i] = ItemStack.Empty.Clone(); freed.Add(i); }
             }
-
+            if (taken <= 0) return 0;
             ItemValue empty = Jars.EmptyJar();
-            int back = taken;
-            foreach (Store st in stores)
-            {
-                if (back <= 0) break;
-                if (st.IsTank) continue;
-                int left = Put(st.JarSlots, empty, back);
-                if (left < back) touched.Add(st);
-                back = left;
-            }
-            foreach (var kv in freed)
-            {
-                if (back <= 0) break;
-                back = Put(kv.Key.Items, empty, back, kv.Value);
-            }
-            if (back > 0) Log.Warning($"[Attrition] Plumbing: {back} empty jar(s) had no room to go back");
-            foreach (Store st in touched) st.Modified();
+            int back = Put(c.FuelSlots, empty, taken);
+            if (back > 0) back = Put(items, empty, back, freed);
+            if (back > 0) Log.Warning($"[Attrition] Plumbing: {back} empty jar(s) had no room in the dew collector at {c.ToWorldPos()}");
             return taken;
         }
 
         /// <summary>
-        /// Server: a dew collector whose output slots are all full moves its water jars into the Water Tanks in its land
-        /// claim, so it can keep making water. Clean water goes into tanks first. Returns true if anything moved.
+        /// Take count jars of water of this kind from the stores: tanks first (their level goes down: the water goes into
+        /// your jar), then collectors (their empty jars go back in). Returns how many were taken.
         /// </summary>
-        public static bool Overflow(World w, TileEntityCollector c)
+        public static int Draw(List<Store> stores, ItemValue water, int count)
         {
-            ItemStack[] items = c.Items;
-            foreach (ItemStack s in items) if (s == null || s.IsEmpty()) return false; // room left: nothing to do
-            Vector3i? claim = ClaimAt(c.ToWorldPos());
-            if (claim == null) return false;
-            List<Store> tanks = Stores(w, claim.Value, collectors: false);
-            if (tanks.Count == 0) return false;
-            bool moved = false;
-            foreach (ItemValue water in new[] { Clean(), Dirty() })
+            int taken = 0;
+            bool clean = water.type == Clean().type;
+            foreach (Store st in stores)
             {
-                for (int i = 0; i < items.Length; i++)
+                if (taken >= count) break;
+                int n;
+                if (st.IsTank)
                 {
-                    ItemStack s = items[i];
-                    if (s == null || s.IsEmpty() || s.itemValue.type != water.type) continue;
-                    foreach (Store t in tanks)
-                    {
-                        int left = Put(t.Items, water, s.count);
-                        if (left == s.count) continue;
-                        s.count = left;
-                        t.Modified();
-                        moved = true;
-                        if (left == 0) break;
-                    }
-                    if (s.count <= 0) items[i] = ItemStack.Empty.Clone();
+                    n = Mathf.Min(count - taken, clean ? st.Tank.Clean : st.Tank.Murky);
+                    if (clean) st.Tank.Clean -= n; else st.Tank.Murky -= n;
                 }
+                else n = TakeJars(st.Collector, water, count - taken);
+                if (n <= 0) continue;
+                taken += n;
+                st.Modified();
             }
-            if (moved) c.setModified();
+            return taken;
+        }
+
+        /// <summary>
+        /// Server: a Water Tank pulls the water the dew collectors in its land claim have made, clean first, up to its
+        /// capacity. The collectors get their empty jars back, so they keep making water. Returns true if anything moved.
+        /// </summary>
+        public static bool Fill(World w, TEFeatureAttritionWaterTank tank)
+        {
+            int room = tank.Capacity - tank.Clean - tank.Murky;
+            if (room <= 0) return false;
+            Vector3i? claim = ClaimAt(tank.ToWorldPos());
+            if (claim == null) return false;
+            bool moved = false;
+            foreach (Store st in Stores(w, claim.Value, tanks: false))
+            {
+                foreach (ItemValue water in new[] { Clean(), Dirty() })
+                {
+                    if (room <= 0) break;
+                    int n = TakeJars(st.Collector, water, room);
+                    if (n <= 0) continue;
+                    if (water.type == Clean().type) tank.Clean += n; else tank.Murky += n;
+                    room -= n;
+                    st.Modified();
+                    moved = true;
+                }
+                if (room <= 0) break;
+            }
+            if (moved) tank.SetModified();
             return moved;
         }
 
@@ -453,29 +448,6 @@ namespace Attrition
             Plumbing.Use(_commandName, _world, _blockPos, _player);
             __result = true;
             return false;
-        }
-    }
-
-    /// <summary>
-    /// Server: a full dew collector empties its water jars into the Water Tanks in its land claim. Checked every few
-    /// seconds per collector, not every tick.
-    /// </summary>
-    [HarmonyPatch(typeof(TileEntityCollector), nameof(TileEntityCollector.UpdateTick))]
-    public static class Patch_CollectorOverflow
-    {
-        private static readonly Dictionary<TileEntityCollector, float> next = new Dictionary<TileEntityCollector, float>();
-
-        public static void Clear() => next.Clear();
-
-        public static void Postfix(TileEntityCollector __instance, World world)
-        {
-            if (world == null || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
-            float now = Time.time;
-            if (next.TryGetValue(__instance, out float t) && now < t) return;
-            if (next.Count > 4096) next.Clear(); // collectors from unloaded chunks: start the timers over
-            next[__instance] = now + 5f;
-            if (__instance.IsUserAccessing() || !Plumbing.IsDewCollector(__instance)) return;
-            Plumbing.Overflow(world, __instance);
         }
     }
 

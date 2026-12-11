@@ -154,18 +154,17 @@
 	</append>
 
 	<!-- Plumbing (Source/Plumbing.cs). A Plumbed Sink draws the water that the dew collectors in its land claim
-	     have made: Drink (a tap) and Fill jars. A Water Tank stores what full collectors in its claim make, and the
-	     sink draws from it too. AttritionPlumbing: sink | tank. -->
+	     have made: Drink (a tap) and Fill jars. A Water Tank (Source/WaterTank.cs) holds a water level, pulls the
+	     water the claim's collectors make, and the sink drinks it down first. AttritionPlumbing: sink. -->
 	<append xpath="/blocks">
 		<block name="attritionWaterTank">
 			<property name="CreativeMode" value="Player" />
 			<property name="Class" value="CompositeTileEntity" />
 			<property class="CompositeFeatures">
-				<property class="TEFeatureStorage">
-					<property name="LootList" value="attritionWaterTank" />
+				<property class="TEFeatureAttritionWaterTank">
+					<property name="Capacity" value="100" />
 				</property>
 			</property>
-			<property name="AttritionPlumbing" value="tank" />
 			<property name="DescriptionKey" value="attritionWaterTankDesc" />
 			<property name="Material" value="MFuelBarrelPolymer" />
 			<property name="Shape" value="ModelEntity" />
