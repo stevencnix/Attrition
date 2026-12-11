@@ -186,16 +186,17 @@ Once you have power, your base can stop burning wood. Each appliance is a workst
 
 ### Plumbing
 
-Run water from a river to your base, wired like electricity. Plumbing is the **last Electrician blueprint**: Electrician magazines teach it after everything else, including electric appliances. It can't be learned by reverse engineering. Both blocks are crafted at a workbench:
+A sink in your base, plumbed to your dew collectors. Plumbing is the **last Electrician blueprint**: Electrician magazines teach it after everything else, including electric appliances. It can't be learned by reverse engineering.
 
 | Block | What it does | Recipe |
 |---|---|---|
-| **Water Pump** | Place it in or beside a river, lake or pond and wire it from a generator, battery bank or solar bank (20 W). It pumps without limit | 10 forged iron, 6 mechanical parts, 4 electrical parts, 4 metal pipes |
-| **Plumbed Sink** | Wire it from the pump with the wire tool, then **Drink**, or **Fill jars** with every empty jar you carry | 6 forged iron, 2 metal pipes |
+| **Plumbed Sink** | Build it inside a land claim. It draws the water the claim's dew collectors have made: **Drink** (a tap), or **Fill jars** with every empty jar you carry | 6 forged iron, 2 metal pipes (workbench) |
 
-Connect them with the **wire tool**, the same way you wire lights: generator → pump → sink. A sink can also be wired from another sink, so one pump feeds a whole chain (a block takes up to 9 wires, as in vanilla). A sink wired from anything other than a pump gives no water.
-
-A sink gives river water, which can give you dysentery. **Install a Water Filter** in it, the same filter the dew collector uses, and it gives boiled water. Hold the filter and choose **Install filter** on the sink; **Remove filter** gives it back, and picking up the sink drops it. Look at a sink to see what it's getting, or why it's dry: not wired to a pump, no power, or the pump isn't in water.
+* **Water comes from the dew collectors in the same land claim.** The sink holds no water of its own: it uses what's in the collectors. Each collector you add raises both how much it holds and how fast it refills.
+* **Clean first.** It gives boiled water from collectors that have their Water Filter, then murky water, which can give you dysentery.
+* **No jar is lost.** The empty jar from a drink, and the empties you swap in with Fill jars, go back into the collectors' jar slots, so they keep making water.
+* **Look at the sink** to see how much clean and murky water its collectors hold, or why it's dry: it isn't in a land claim, the claim has no dew collectors, or they haven't made any water yet. Collectors someone has open are skipped.
+* **Pick up** is in the hold-E menu, so a tap always drinks.
 
 ### Living off the land
 

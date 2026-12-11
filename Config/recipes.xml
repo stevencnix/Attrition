@@ -256,14 +256,8 @@
 	</append>
 
 	<!-- Plumbing (Config/blocks.xml, Source/Plumbing.cs): the last Electrician blueprint (Config/progression.xml).
-	     The filter is vanilla's dew collector Water Filter (toolDewFilter), installed in a sink. -->
+	     The sink draws from the dew collectors in its land claim. -->
 	<append xpath="/recipes">
-		<recipe name="attritionWaterPump" count="1" craft_area="workbench" tags="learnable,workbenchCrafting,attritionMagazineOnly">
-			<ingredient name="resourceForgedIron" count="10"/>
-			<ingredient name="resourceMechanicalParts" count="6"/>
-			<ingredient name="resourceElectricParts" count="4"/>
-			<ingredient name="resourceMetalPipe" count="4"/>
-		</recipe>
 		<recipe name="attritionPlumbedSink" count="1" craft_area="workbench" tags="learnable,workbenchCrafting,attritionMagazineOnly">
 			<ingredient name="resourceForgedIron" count="6"/>
 			<ingredient name="resourceMetalPipe" count="2"/>
