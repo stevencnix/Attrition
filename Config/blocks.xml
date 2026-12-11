@@ -153,33 +153,27 @@
 		<drop event="Destroy" name="resourceScrapIron" count="5,15" />
 	</append>
 
-	<!-- Plumbing (Source/Plumbing.cs), wired like electricity. The Water Pump and Plumbed Sink are vanilla powered
-	     blocks: wire the pump from a generator, battery bank or solar bank, and the sinks from the pump (or from a
-	     sink wired from it). A pump in or beside water feeds them; a sink gives river water, or boiled water with a
-	     Water Filter (vanilla's dew collector filter) installed. AttritionPlumbing: pump | sink. -->
+	<!-- Plumbing (Source/Plumbing.cs). A Plumbed Sink draws the water that the dew collectors in its land claim
+	     have made: Drink (a tap) and Fill jars. AttritionPlumbing: sink. -->
 	<append xpath="/blocks">
-		<block name="attritionWaterPump">
-			<property name="Extends" value="electricwirerelay" param1="UnlockedBy,TraderStageTemplate" />
-			<property name="CreativeMode" value="Player" />
-			<property name="AttritionPlumbing" value="pump" />
-			<property name="RequiredPower" value="20" />
-			<property name="CustomIcon" value="electricwirerelay" />
-			<property name="CustomIconTint" value="3A9BD9" />
-			<property name="DescriptionKey" value="attritionWaterPumpDesc" />
-			<property name="EconomicValue" value="400" />
-			<property name="SortOrder2" value="0012" />
-		</block>
-
 		<block name="attritionPlumbedSink">
 			<property name="Extends" value="utilitySink" />
-			<property name="Class" value="Powered" />
 			<property name="CreativeMode" value="Player" />
 			<property name="AttritionPlumbing" value="sink" />
-			<property name="RequiredPower" value="1" />
-			<property name="WireOffset" value="0,0.5,0" />
+			<property name="CanPickup" value="true" />
 			<property name="CustomIcon" value="utilitySink" />
 			<property name="DescriptionKey" value="attritionPlumbedSinkDesc" />
 			<property name="SortOrder2" value="0013" />
+		</block>
+
+		<!-- The Water Pump from the wired plumbing: no longer craftable and no longer part of plumbing, kept only so
+		     worlds that have one placed still load. It's just a wire relay now; pick it up. -->
+		<block name="attritionWaterPump">
+			<property name="Extends" value="electricwirerelay" param1="UnlockedBy,TraderStageTemplate" />
+			<property name="CreativeMode" value="None" />
+			<property name="CustomIcon" value="electricwirerelay" />
+			<property name="CustomIconTint" value="3A9BD9" />
+			<property name="DescriptionKey" value="attritionWaterPumpDesc" />
 		</block>
 
 		<!-- Pipe and filter blocks from the first plumbing (0.11.6): no longer craftable and no longer part of

@@ -5,33 +5,28 @@ using UnityEngine;
 namespace Attrition
 {
     /// <summary>
-    /// Plumbing (Config/blocks.xml, AttritionPlumbing = pump | sink), wired like electricity. The Water Pump and the
-    /// Plumbed Sink are vanilla powered blocks (Class Powered), so the wire tool connects them: a generator, battery
-    /// bank or solar bank powers the pump, and sinks are wired from the pump (or from a sink wired from it). A sink
-    /// runs while it's powered through a pump that's in or beside water (a river, lake or pond), and then has Drink
-    /// and Fill jars. Its water is river water, unless a Water Filter (vanilla's dew collector filter,
-    /// toolDewFilter) is installed in it: then it's boiled water. The filter is kept in the sink's block meta
-    /// (FilterBit), so it's saved with the world and sent to every player; it drops when the sink is picked up or
-    /// broken. Works for every player: the wire parent and powered state of each tile entity are synced by vanilla.
+    /// Plumbing (Config/blocks.xml, AttritionPlumbing = sink). A Plumbed Sink is plumbed to the dew collectors in its
+    /// building zone: the land claim it stands in. It holds no water of its own: Drink and Fill jars take the jars of
+    /// water those collectors have made (boiled water first, from a collector with its Water Filter, then murky water).
+    /// So the sink's capacity is what the collectors can hold and its refill rate is how fast they make water: both
+    /// grow with every collector in the claim. The empty jar from a drink, and every empty jar swapped in by Fill jars,
+    /// goes back into the collectors' jar slots, so they keep making water and no jar is lost (Source/Jars.cs).
+    /// Collectors someone has open are left alone. The server does the taking: a host draws directly; a client
+    /// reads its synced copy, then asks the server (NetPackageAttritionSinkDraw).
+    /// The first plumbing (a wired Water Pump, a filter installed in the sink) is gone: a sink that still holds an
+    /// installed filter offers Remove filter, and drops it when picked up or broken.
     /// </summary>
     public static class Plumbing
     {
         public const string Prop = "AttritionPlumbing";
-        public const byte None = 0, Pump = 1, Sink = 2;
-        public const string DrinkCmd = "attritionSinkDrink", FillCmd = "attritionSinkFill", CheckCmd = "attritionPumpCheck",
-                            FilterInCmd = "attritionSinkFilterIn", FilterOutCmd = "attritionSinkFilterOut";
+        public const byte None = 0, Sink = 2;
+        public const string DrinkCmd = "attritionSinkDrink", FillCmd = "attritionSinkFill", FilterOutCmd = "attritionSinkFilterOut";
         public const string CleanWater = "drinkJarBoiledWater", DirtyWater = "drinkJarRiverWater", FilterItem = "toolDewFilter";
-        public const byte FilterBit = 1;
-        private const int MaxChain = 64; // sinks wired from sinks: a chain longer than this isn't followed
+        public const byte FilterBit = 1; // the first plumbing's installed filter, kept in the sink's meta
 
-        public enum Supply { NoLine, NoPower, NoWater, Dirty, Clean }
+        public enum Supply { NoClaim, NoCollectors, Empty, Water }
 
         private static readonly Dictionary<int, byte> kinds = new Dictionary<int, byte>();
-
-        private static readonly Vector3i[] Dirs =
-        {
-            Vector3i.up, Vector3i.down, Vector3i.forward, Vector3i.back, Vector3i.left, Vector3i.right,
-        };
 
         public static void Clear() => kinds.Clear();
 
@@ -41,115 +36,179 @@ namespace Attrition
             if (kinds.TryGetValue(b.blockID, out byte k)) return k;
             string v = null;
             b.Properties.ParseString(Prop, ref v);
-            k = v == "pump" ? Pump : v == "sink" ? Sink : None;
+            k = v == "sink" ? Sink : None;
             kinds[b.blockID] = k;
             return k;
         }
 
-        /// <summary>The block at pos, moved to its origin if it's part of a bigger block.</summary>
-        private static Vector3i Origin(WorldBase w, Vector3i pos, out BlockValue bv)
-        {
-            bv = w.GetBlock(pos);
-            if (bv.ischild) { pos += bv.parent; bv = w.GetBlock(pos); }
-            return pos;
-        }
-
         public static bool HasFilter(BlockValue bv) => (bv.meta & FilterBit) != 0;
 
-        private static bool InWater(WorldBase w, Vector3i pos)
+        private static ItemValue Clean() => ItemClass.GetItem(CleanWater);
+        private static ItemValue Dirty() => ItemClass.GetItem(DirtyWater);
+
+        /// <summary>The land claim block whose area holds pos, any player's.</summary>
+        public static Vector3i? ClaimAt(Vector3i pos)
         {
-            if (!(w is World world)) return false;
-            if (world.IsWater(pos)) return true;
-            foreach (Vector3i d in Dirs) if (world.IsWater(pos + d)) return true;
-            return false;
+            var ppl = GameManager.Instance.GetPersistentPlayerList();
+            if (ppl?.Players == null) return null;
+            int half = GameStats.GetInt(EnumGameStats.LandClaimSize) / 2;
+            foreach (PersistentPlayerData ppd in ppl.Players.Values)
+            {
+                if (ppd?.LPBlocks == null) continue;
+                foreach (Vector3i lcb in ppd.LPBlocks)
+                    if (Mathf.Abs(pos.x - lcb.x) <= half && Mathf.Abs(pos.z - lcb.z) <= half) return lcb;
+            }
+            return null;
         }
 
-        private static bool IsPowered(WorldBase w, Vector3i pos) => w.GetTileEntity(pos) is TileEntityPowered te && te.IsPowered;
-
-        /// <summary>A pump runs while it's powered (wired) and in or beside water.</summary>
-        public static Supply PumpState(WorldBase w, Vector3i pump)
+        private static bool IsDewCollector(TileEntityCollector te)
         {
-            if (!IsPowered(w, pump)) return Supply.NoPower;
-            return InWater(w, pump) ? Supply.Clean : Supply.NoWater;
+            Block b = te.blockValue.Block;
+            if (b == null) return false;
+            string type = null;
+            b.Properties.ParseString("CollectorType", ref type);
+            return type == "DewCollector";
+        }
+
+        /// <summary>The dew collectors in the claim around claim (one centred on a land claim block), none open.</summary>
+        public static List<TileEntityCollector> Collectors(WorldBase w, Vector3i claim)
+        {
+            var list = new List<TileEntityCollector>();
+            if (!(w is World world)) return list;
+            int half = GameStats.GetInt(EnumGameStats.LandClaimSize) / 2;
+            var seen = new HashSet<long>();
+            for (int x = claim.x - half; x <= claim.x + half + 15; x += 16)
+            {
+                for (int z = claim.z - half; z <= claim.z + half + 15; z += 16)
+                {
+                    if (!(world.GetChunkFromWorldPos(Mathf.Min(x, claim.x + half), 0, Mathf.Min(z, claim.z + half)) is Chunk chunk)) continue;
+                    if (!seen.Add(chunk.Key)) continue;
+                    foreach (TileEntity te in chunk.tileEntities.list)
+                    {
+                        if (!(te is TileEntityCollector c) || !IsDewCollector(c) || c.IsUserAccessing()) continue;
+                        Vector3i p = te.ToWorldPos();
+                        if (Mathf.Abs(p.x - claim.x) > half || Mathf.Abs(p.z - claim.z) > half) continue;
+                        list.Add(c);
+                    }
+                }
+            }
+            return list;
+        }
+
+        public static int Count(List<TileEntityCollector> cs, ItemValue iv)
+        {
+            int n = 0;
+            foreach (TileEntityCollector c in cs)
+                foreach (ItemStack s in c.Items)
+                    if (s != null && !s.IsEmpty() && s.itemValue.type == iv.type) n += s.count;
+            return n;
+        }
+
+        /// <summary>What the sink at pos has to give, and from how many collectors.</summary>
+        public static Supply At(WorldBase w, Vector3i pos, out List<TileEntityCollector> cs, out int clean, out int dirty)
+        {
+            cs = null; clean = dirty = 0;
+            Vector3i? claim = ClaimAt(pos);
+            if (claim == null) return Supply.NoClaim;
+            cs = Collectors(w, claim.Value);
+            if (cs.Count == 0) return Supply.NoCollectors;
+            clean = Count(cs, Clean());
+            dirty = Count(cs, Dirty());
+            return clean + dirty > 0 ? Supply.Water : Supply.Empty;
         }
 
         /// <summary>
-        /// What comes out of the sink at pos (its origin block). Follows its wire up, through any sinks it's chained
-        /// from, to a pump. Wired from anything else (straight from a generator, a relay), it has no water line.
+        /// Take count jars of water of this kind out of the collectors, and put as many empty jars back in their jar
+        /// slots (any that don't fit go in the output slots just emptied, so a jar is never lost). Returns how many
+        /// were taken. Marks the collectors modified when on the server, which sends them to every player.
         /// </summary>
-        public static Supply At(WorldBase w, Vector3i sink)
+        public static int Draw(List<TileEntityCollector> cs, ItemValue water, int count)
         {
-            Vector3i pos = sink;
-            Vector3i pump = default;
-            bool found = false;
-            for (int i = 0; i < MaxChain; i++)
+            int taken = 0;
+            ItemValue empty = Jars.EmptyJar();
+            int maxStack = empty.ItemClass?.Stacknumber.Value ?? 1;
+            bool server = SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer;
+            foreach (TileEntityCollector c in cs)
             {
-                if (!(w.GetTileEntity(pos) is TileEntityPowered te) || !te.HasParent()) break;
-                pos = te.GetParent();
-                byte k = Kind(w.GetBlock(pos).Block);
-                if (k == Pump) { pump = pos; found = true; break; }
-                if (k != Sink) break;
+                if (taken >= count) break;
+                ItemStack[] items = c.Items;
+                var freed = new List<int>();
+                for (int i = 0; i < items.Length && taken < count; i++)
+                {
+                    ItemStack s = items[i];
+                    if (s == null || s.IsEmpty() || s.itemValue.type != water.type) continue;
+                    int n = Mathf.Min(s.count, count - taken);
+                    s.count -= n;
+                    taken += n;
+                    if (s.count <= 0) { items[i] = ItemStack.Empty.Clone(); freed.Add(i); }
+                    int back = n;
+                    ItemStack[] fuel = c.FuelSlots;
+                    for (int f = 0; f < fuel.Length && back > 0; f++)
+                    {
+                        if (fuel[f] == null || fuel[f].IsEmpty())
+                        {
+                            int put = Mathf.Min(back, maxStack);
+                            fuel[f] = new ItemStack(empty, put);
+                            back -= put;
+                        }
+                        else if (fuel[f].itemValue.type == empty.type && fuel[f].count < maxStack)
+                        {
+                            int put = Mathf.Min(back, maxStack - fuel[f].count);
+                            fuel[f].count += put;
+                            back -= put;
+                        }
+                    }
+                    foreach (int slot in freed)
+                    {
+                        if (back <= 0) break;
+                        if (!items[slot].IsEmpty()) continue;
+                        int put = Mathf.Min(back, maxStack);
+                        items[slot] = new ItemStack(empty, put);
+                        back -= put;
+                    }
+                    if (back > 0) Log.Warning($"[Attrition] Plumbing: {back} empty jar(s) had no room in the dew collector at {c.ToWorldPos()}");
+                }
+                if (server) c.setModified();
             }
-            if (!found) return Supply.NoLine;
-            Supply p = PumpState(w, pump);
-            if (p != Supply.Clean) return p;
-            if (!IsPowered(w, sink)) return Supply.NoPower; // the pump runs but can't power this far down the line
-            return HasFilter(w.GetBlock(sink)) ? Supply.Clean : Supply.Dirty;
+            return taken;
         }
 
         public static string Why(Supply s) => s switch
         {
-            Supply.NoLine => Loc.Get("attritionSinkNoLine", "Not connected to a water pump. Wire it from a Water Pump with the wire tool."),
-            Supply.NoPower => Loc.Get("attritionSinkNoPower", "The pump has no power. Wire it from a generator, battery bank or solar bank."),
-            Supply.NoWater => Loc.Get("attritionSinkNoWater", "The pump isn't in water. Place it in or beside a river, lake or pond."),
+            Supply.NoClaim => Loc.Get("attritionSinkNoClaim", "Not plumbed: build the sink inside a land claim, with dew collectors in the same claim."),
+            Supply.NoCollectors => Loc.Get("attritionSinkNoCollectors", "No dew collectors in this land claim to draw from."),
+            Supply.Empty => Loc.Get("attritionSinkEmpty", "Dry: the dew collectors in this land claim have no water yet."),
             _ => null,
         };
 
-        private static ItemValue Filter() => ItemClass.GetItem(FilterItem);
-
         public static void Use(string cmd, WorldBase w, Vector3i pos, EntityPlayerLocal p)
         {
-            pos = Origin(w, pos, out BlockValue bv);
-            if (cmd == CheckCmd && Kind(bv.Block) == Pump) { GameManager.ShowTooltip(p, Status(w, pos, bv)); return; }
+            BlockValue bv = w.GetBlock(pos);
+            if (bv.ischild) { pos += bv.parent; bv = w.GetBlock(pos); }
             if (Kind(bv.Block) != Sink) return;
             var inv = p.PlayerUI.xui.PlayerInventory;
 
-            if (cmd == FilterInCmd || cmd == FilterOutCmd)
+            if (cmd == FilterOutCmd)
             {
-                bool install = cmd == FilterInCmd;
-                if (install == HasFilter(bv)) return;
-                if (install)
-                {
-                    if (inv.GetItemCount(Filter()) <= 0)
-                    {
-                        GameManager.ShowTooltip(p, Loc.Get("attritionNeedFilter", "You need a Water Filter (the dew collector's)."), string.Empty, "ui_denied");
-                        return;
-                    }
-                    inv.RemoveItem(new ItemStack(Filter(), 1));
-                    bv.meta = (byte)(bv.meta | FilterBit);
-                }
-                else
-                {
-                    var back = new ItemStack(Filter(), 1);
-                    if (!inv.AddItem(back) && back.count > 0) GameManager.Instance.ItemDropServer(back, p.GetPosition(), Vector3.zero, p.entityId);
-                    bv.meta = (byte)(bv.meta & ~FilterBit);
-                }
+                if (!HasFilter(bv)) return;
+                var back = new ItemStack(ItemClass.GetItem(FilterItem), 1);
+                if (!inv.AddItem(back) && back.count > 0) GameManager.Instance.ItemDropServer(back, p.GetPosition(), Vector3.zero, p.entityId);
+                bv.meta = (byte)(bv.meta & ~FilterBit);
                 w.SetBlockRPC(new BlockValueRef(pos.x, pos.y, pos.z), bv);
-                Audio.Manager.BroadcastPlayByLocalPlayer(pos.ToVector3() + Vector3.one * 0.5f, "craft_place_item");
                 return;
             }
 
-            Supply s = At(w, pos);
-            if (s != Supply.Clean && s != Supply.Dirty) { GameManager.ShowTooltip(p, Why(s), string.Empty, "ui_denied"); return; }
-            string water = s == Supply.Clean ? CleanWater : DirtyWater;
+            Supply s = At(w, pos, out List<TileEntityCollector> cs, out int clean, out int dirty);
+            if (s != Supply.Water) { GameManager.ShowTooltip(p, Why(s), string.Empty, "ui_denied"); return; }
 
             if (cmd == DrinkCmd)
             {
-                // A jar's own drink effects (thirst, and river water's dysentery chance), without the jar.
-                ItemValue iv = ItemClass.GetItem(water);
+                // A jar's own drink effects (thirst, and murky water's dysentery chance), without the jar: it goes back to the collector.
+                ItemValue iv = clean > 0 ? Clean() : Dirty();
                 p.MinEventContext.ItemValue = iv;
                 iv.FireEvent(MinEventTypes.onSelfPrimaryActionEnd, p.MinEventContext);
                 Audio.Manager.BroadcastPlayByLocalPlayer(p.GetPosition(), "player_drinking");
+                Commit(w, pos, cs, p, clean > 0 ? 1 : 0, clean > 0 ? 0 : 1);
                 return;
             }
             if (cmd != FillCmd) return;
@@ -157,37 +216,48 @@ namespace Attrition
             ItemValue empty = Jars.EmptyJar();
             int have = inv.GetItemCount(empty);
             if (have <= 0) { GameManager.ShowTooltip(p, Loc.Get("attritionNeedJar", "You need an empty jar."), string.Empty, "ui_denied"); return; }
-            inv.RemoveItem(new ItemStack(empty, have));
-            var full = new ItemStack(ItemClass.GetItem(water), have);
-            if (!inv.AddItem(full) && full.count > 0) GameManager.Instance.ItemDropServer(full, p.GetPosition(), Vector3.zero, p.entityId);
+            int nClean = Mathf.Min(have, clean);
+            int nDirty = Mathf.Min(have - nClean, dirty);
+            inv.RemoveItem(new ItemStack(empty, nClean + nDirty));
+            Give(p, Clean(), nClean);
+            Give(p, Dirty(), nDirty);
+            Commit(w, pos, cs, p, nClean, nDirty);
             Audio.Manager.BroadcastPlayByLocalPlayer(pos.ToVector3() + Vector3.one * 0.5f, "bucketfill_water");
         }
 
-        public static BlockActivationCommand[] Commands(WorldBase w, Vector3i pos, BlockValue bv, EntityAlive who)
+        private static void Give(EntityPlayerLocal p, ItemValue iv, int n)
         {
-            switch (Kind(bv.Block))
-            {
-                case Sink:
-                    if (bv.ischild) { pos += bv.parent; bv = w.GetBlock(pos); }
-                    bool has = HasFilter(bv);
-                    bool carrying = who is EntityPlayerLocal p && p.PlayerUI?.xui?.PlayerInventory != null &&
-                                    p.PlayerUI.xui.PlayerInventory.GetItemCount(Filter()) > 0;
-                    return new[]
-                    {
-                        new BlockActivationCommand(DrinkCmd, "water", true),
-                        new BlockActivationCommand(FillCmd, "water", true),
-                        new BlockActivationCommand(FilterInCmd, "hand", !has && carrying),
-                        new BlockActivationCommand(FilterOutCmd, "hand", has),
-                    };
-                case Pump:
-                    return new[] { new BlockActivationCommand(CheckCmd, "search", true) };
-                default:
-                    return null;
-            }
+            if (n <= 0) return;
+            var full = new ItemStack(iv, n);
+            if (!p.PlayerUI.xui.PlayerInventory.AddItem(full) && full.count > 0)
+                GameManager.Instance.ItemDropServer(full, p.GetPosition(), Vector3.zero, p.entityId);
         }
 
-        public static bool IsOurs(string cmd) =>
-            cmd == DrinkCmd || cmd == FillCmd || cmd == CheckCmd || cmd == FilterInCmd || cmd == FilterOutCmd;
+        /// <summary>Take the water out of the collectors: here on a host, and on the server for a client.</summary>
+        private static void Commit(WorldBase w, Vector3i sink, List<TileEntityCollector> cs, EntityPlayerLocal p, int clean, int dirty)
+        {
+            // A client also takes it from its own copy, so a second use before the server's update can't count it again.
+            if (clean > 0) Draw(cs, Clean(), clean);
+            if (dirty > 0) Draw(cs, Dirty(), dirty);
+            if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
+            SingletonMonoBehaviour<ConnectionManager>.Instance.SendToServer(
+                NetPackageManager.GetPackage<NetPackageAttritionSinkDraw>().Setup(p.entityId, sink, clean, dirty));
+        }
+
+        public static BlockActivationCommand[] Commands(WorldBase w, Vector3i pos, BlockValue bv)
+        {
+            if (Kind(bv.Block) != Sink) return null;
+            if (bv.ischild) { pos += bv.parent; bv = w.GetBlock(pos); }
+            // Drink first, so a tap drinks; vanilla's pick up comes after, in the hold-E menu.
+            return new[]
+            {
+                new BlockActivationCommand(DrinkCmd, "water", true),
+                new BlockActivationCommand(FillCmd, "water", true),
+                new BlockActivationCommand(FilterOutCmd, "hand", HasFilter(bv)),
+            };
+        }
+
+        public static bool IsOurs(string cmd) => cmd == DrinkCmd || cmd == FillCmd || cmd == FilterOutCmd;
 
         /// <summary>first, then rest, in a new array (blocks cache their own arrays, so never write into them).</summary>
         public static BlockActivationCommand[] Append(BlockActivationCommand[] first, BlockActivationCommand[] rest)
@@ -198,53 +268,93 @@ namespace Attrition
             return all;
         }
 
-        /// <summary>What looking at a plumbing block says.</summary>
+        /// <summary>What looking at a sink says: what its collectors hold, or why it's dry.</summary>
         public static string Status(WorldBase w, Vector3i pos, BlockValue bv)
         {
-            Block b = bv.Block;
-            byte k = Kind(b);
-            if (k == Sink)
+            Supply s = At(w, pos, out List<TileEntityCollector> cs, out int clean, out int dirty);
+            string state;
+            if (s == Supply.Water)
             {
-                Supply s = At(w, pos);
-                string state = s == Supply.Clean ? Loc.Get("attritionSinkClean", "clean water (filtered)")
-                    : s == Supply.Dirty ? Loc.Get("attritionSinkDirty", "dirty water: install a Water Filter")
-                    : Why(s);
-                return "{0} " + b.GetLocalizedBlockName() + "\n" + state;
+                string fmt = Loc.Get("attritionSinkWater", "{0} clean, {1} murky jars of water in {2} dew collector(s)");
+                state = string.Format(fmt, clean, dirty, cs.Count);
             }
-            if (k == Pump)
-            {
-                Supply s = PumpState(w, pos);
-                return b.GetLocalizedBlockName() + ": " + (s == Supply.Clean ? Loc.Get("attritionPumpRunning", "pumping") : Why(s));
-            }
-            return null;
+            else state = Why(s);
+            return "{0} " + bv.Block.GetLocalizedBlockName() + "\n" + state;
         }
     }
 
-    // The pump and the sink are BlockPowered, which overrides these, so the patches go on BlockPowered.
+    /// <summary>A client's sink use: take the water from the collectors in the sink's claim on the server.</summary>
+    public class NetPackageAttritionSinkDraw : NetPackage
+    {
+        private int entityId, clean, dirty;
+        private Vector3i sink;
 
-    [HarmonyPatch(typeof(BlockPowered), nameof(BlockPowered.GetBlockActivationCommands))]
+        public override NetPackageDirection PackageDirection => NetPackageDirection.ToServer;
+
+        public NetPackageAttritionSinkDraw Setup(int id, Vector3i pos, int c, int d) { entityId = id; sink = pos; clean = c; dirty = d; return this; }
+
+        public override void read(PooledBinaryReader br)
+        {
+            entityId = br.ReadInt32();
+            sink = new Vector3i(br.ReadInt32(), br.ReadInt32(), br.ReadInt32());
+            clean = br.ReadInt32(); dirty = br.ReadInt32();
+        }
+
+        public override void write(PooledBinaryWriter bw)
+        {
+            base.write(bw);
+            System.IO.BinaryWriter w = bw;
+            w.Write(entityId); w.Write(sink.x); w.Write(sink.y); w.Write(sink.z); w.Write(clean); w.Write(dirty);
+        }
+
+
+        public override void ProcessPackage(World _world, GameManager _callbacks)
+        {
+            if (_world == null || !ValidEntityIdForSender(entityId)) return;
+            if (clean < 0 || dirty < 0 || clean + dirty > 1000) return;
+            if (Plumbing.Kind(_world.GetBlock(sink).Block) != Plumbing.Sink) return;
+            Vector3i? claim = Plumbing.ClaimAt(sink);
+            if (claim == null) return;
+            List<TileEntityCollector> cs = Plumbing.Collectors(_world, claim.Value);
+            if (clean > 0) Plumbing.Draw(cs, ItemClass.GetItem(Plumbing.CleanWater), clean);
+            if (dirty > 0) Plumbing.Draw(cs, ItemClass.GetItem(Plumbing.DirtyWater), dirty);
+        }
+    }
+
+    // The sink is a plain block (vanilla Block), so the patches go on Block. Kind() is a cached lookup, so the
+    // check every block pays is cheap.
+
+    [HarmonyPatch(typeof(Block), nameof(Block.GetBlockActivationCommands))]
     public static class Patch_PlumbingCommands
     {
-        public static void Postfix(WorldBase _world, BlockValue _blockValue, Vector3i _blockPos, EntityAlive _entityFocusing, ref BlockActivationCommand[] __result)
+        public static void Postfix(WorldBase _world, BlockValue _blockValue, Vector3i _blockPos, ref BlockActivationCommand[] __result)
         {
-            // Ours go first, so a tap on the sink drinks; vanilla's pick up ("take") stays in the hold-E menu.
-            BlockActivationCommand[] add = Plumbing.Commands(_world, _blockPos, _blockValue, _entityFocusing);
+            BlockActivationCommand[] add = Plumbing.Commands(_world, _blockPos, _blockValue);
             if (add != null) __result = Plumbing.Append(add, __result);
         }
     }
 
-    [HarmonyPatch(typeof(BlockPowered), nameof(BlockPowered.GetActivationText))]
+    [HarmonyPatch(typeof(Block), nameof(Block.HasBlockActivationCommands))]
+    public static class Patch_PlumbingHasCommands
+    {
+        public static void Postfix(BlockValue _blockValue, ref bool __result)
+        {
+            if (Plumbing.Kind(_blockValue.Block) == Plumbing.Sink) __result = true;
+        }
+    }
+
+    [HarmonyPatch(typeof(Block), nameof(Block.GetActivationText))]
     public static class Patch_PlumbingText
     {
         public static void Postfix(WorldBase _world, BlockValue _blockValue, Vector3i _blockPos, ref string __result)
         {
-            if (_world == null || Plumbing.Kind(_blockValue.Block) == Plumbing.None) return;
+            if (_world == null || Plumbing.Kind(_blockValue.Block) != Plumbing.Sink) return;
             Vector3i pos = _blockValue.ischild ? _blockPos + _blockValue.parent : _blockPos;
             __result = Plumbing.Status(_world, pos, _world.GetBlock(pos));
         }
     }
 
-    [HarmonyPatch(typeof(BlockPowered), nameof(BlockPowered.OnBlockActivated), typeof(string), typeof(WorldBase), typeof(Vector3i), typeof(BlockValue), typeof(EntityPlayerLocal))]
+    [HarmonyPatch(typeof(Block), nameof(Block.OnBlockActivated), typeof(string), typeof(WorldBase), typeof(Vector3i), typeof(BlockValue), typeof(EntityPlayerLocal))]
     public static class Patch_PlumbingUse
     {
         public static bool Prefix(string _commandName, WorldBase _world, Vector3i _blockPos, EntityPlayerLocal _player, ref bool __result)
@@ -256,8 +366,8 @@ namespace Attrition
         }
     }
 
-    /// <summary>A sink that's picked up or broken gives its filter back (dropped where it stood).</summary>
-    [HarmonyPatch(typeof(BlockPowered), nameof(BlockPowered.OnBlockRemoved))]
+    /// <summary>A sink from the first plumbing that still holds a filter gives it back when picked up or broken.</summary>
+    [HarmonyPatch(typeof(Block), nameof(Block.OnBlockRemoved))]
     public static class Patch_PlumbingFilterDrop
     {
         public static void Postfix(Vector3i _blockPos, BlockValue _blockValue)
