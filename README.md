@@ -186,13 +186,15 @@ Once you have power, your base can stop burning wood. Each appliance is a workst
 
 ### Plumbing
 
-A sink in your base, plumbed to your dew collectors. The sink is always known: no blueprint, no power.
+A sink in your base, plumbed to your dew collectors and water tanks. Both are always known: no blueprint, no power.
 
 | Block | What it does | Recipe |
 |---|---|---|
-| **Plumbed Sink** | Build it inside a land claim. It draws the water the claim's dew collectors have made: **Drink** (a tap), or **Fill jars** with every empty jar you carry | 6 forged iron, 2 metal pipes (workbench) |
+| **Plumbed Sink** | Build it inside a land claim. It draws the water the claim's dew collectors and tanks hold: **Drink** (a tap), or **Fill jars** with every empty jar you carry | 6 forged iron, 2 metal pipes (workbench) |
+| **Water Tank** | Holds 100 jars of water. Full dew collectors in the same claim move their water into it and keep making more; the sink draws from it. Opens like a crate | 30 scrap polymers, 4 forged iron, 1 metal pipe (workbench) |
 
-* **Water comes from the dew collectors in the same land claim.** The sink holds no water of its own: it uses what's in the collectors. Each collector you add raises both how much it holds and how fast it refills.
+* **Water comes from the dew collectors and Water Tanks in the same land claim.** The sink holds no water of its own: it uses what's in them, collectors first. Each collector you add makes it refill faster, and each tank lets it store more.
+* **Tanks catch the overflow.** A dew collector stops when its jar slots are full. With a tank in the claim, it moves its water into the tank and keeps going.
 * **Clean first.** It gives boiled water from collectors that have their Water Filter, then murky water, which can give you dysentery.
 * **No jar is lost.** The empty jar from a drink, and the empties you swap in with Fill jars, go back into the collectors' jar slots, so they keep making water.
 * **Look at the sink** to see how much clean and murky water its collectors hold, or why it's dry: it isn't in a land claim, the claim has no dew collectors, or they haven't made any water yet. Collectors someone has open are skipped.

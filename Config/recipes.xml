@@ -258,6 +258,11 @@
 	<!-- Plumbing (Config/blocks.xml, Source/Plumbing.cs): always known, no blueprint. The sink draws from the dew
 	     collectors in its land claim. -->
 	<append xpath="/recipes">
+		<recipe name="attritionWaterTank" count="1" craft_area="workbench" tags="workbenchCrafting">
+			<ingredient name="resourceScrapPolymers" count="30"/>
+			<ingredient name="resourceForgedIron" count="4"/>
+			<ingredient name="resourceMetalPipe" count="1"/>
+		</recipe>
 		<recipe name="attritionPlumbedSink" count="1" craft_area="workbench" tags="workbenchCrafting">
 			<ingredient name="resourceForgedIron" count="6"/>
 			<ingredient name="resourceMetalPipe" count="2"/>
