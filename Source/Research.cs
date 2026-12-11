@@ -34,7 +34,7 @@ namespace Attrition
             if (!Settings.ReverseEngineering) return;
             string name = scrapped.ItemClass?.Name;
             Recipe r = name != null ? CraftingManager.GetRecipe(name) : null;
-            if (r == null || !r.IsLearnable || KnowsRecipe(p, r) || r.tags.Test_AnySet(MagazineOnly)) return; // appliances, plumbing: magazines only
+            if (r == null || !r.IsLearnable || KnowsRecipe(p, r) || r.tags.Test_AnySet(MagazineOnly)) return; // appliances: magazines only
 
             int intellect = p.Progression.GetProgressionValue("attIntellect")?.Level ?? 1;
             float chance = Mathf.Min(Settings.ReverseMax,

@@ -255,10 +255,10 @@
 		</recipe>
 	</append>
 
-	<!-- Plumbing (Config/blocks.xml, Source/Plumbing.cs): the last Electrician blueprint (Config/progression.xml).
-	     The sink draws from the dew collectors in its land claim. -->
+	<!-- Plumbing (Config/blocks.xml, Source/Plumbing.cs): always known, no blueprint. The sink draws from the dew
+	     collectors in its land claim. -->
 	<append xpath="/recipes">
-		<recipe name="attritionPlumbedSink" count="1" craft_area="workbench" tags="learnable,workbenchCrafting,attritionMagazineOnly">
+		<recipe name="attritionPlumbedSink" count="1" craft_area="workbench" tags="workbenchCrafting">
 			<ingredient name="resourceForgedIron" count="6"/>
 			<ingredient name="resourceMetalPipe" count="2"/>
 		</recipe>

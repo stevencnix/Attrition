@@ -100,19 +100,15 @@
 		</effect_group>
 	</append>
 
-	<!-- Electric appliances and plumbing: the last two Electrician blueprints, after the car battery (vanilla's
-	     last, level 55). Magazines teach blueprints in order, so these come last; they can't be reverse
-	     engineered (recipe tag attritionMagazineOnly). -->
+	<!-- Electric appliances: the last Electrician blueprint, after the car battery (vanilla's last, level 55).
+	     Magazines teach blueprints in order, so it comes last; it can't be reverse engineered (recipe tag
+	     attritionMagazineOnly). -->
 	<insertAfter xpath="/progression/crafting_skills/crafting_skill[@name='craftingElectrician']/display_entry[@name_key='electricianT4']">
 		<display_entry icon="attritionElectricForge" name_key="attritionElectricianAppliances" has_quality="false" unlock_level="95" >
 			<unlock_entry item="attritionApplianceOutlet,attritionElectricStove,attritionElectricForge,attritionElectricChemistryStation" unlock_tier="1"/>
 		</display_entry>
-		<display_entry icon="attritionPlumbedSink" name_key="attritionElectricianPlumbing" has_quality="false" unlock_level="100" >
-			<unlock_entry item="attritionPlumbedSink" unlock_tier="1"/>
-		</display_entry>
 	</insertAfter>
 	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingElectrician']/effect_group">
 		<passive_effect name="RecipeTagUnlocked" operation="base_set" level="95,100" value="1" tags="attritionApplianceOutlet,attritionElectricStove,attritionElectricForge,attritionElectricChemistryStation"/>
-		<passive_effect name="RecipeTagUnlocked" operation="base_set" level="100,100" value="1" tags="attritionPlumbedSink"/>
 	</append>
 </configs>
