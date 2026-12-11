@@ -24,7 +24,7 @@ namespace Attrition
             tResidential = FastTags<TagGroup.Poi>.Parse("residential");
             tRural = FastTags<TagGroup.Poi>.Parse("countrytown,countryresidential,rural");
             tWilderness = FastTags<TagGroup.Poi>.Parse("wilderness");
-            tCountryTown = FastTags<TagGroup.Poi>.Parse("countrytown");
+            tCountryTown = FastTags<TagGroup.Poi>.Parse("countrytown,countryresidential");
             MilitaryTag = FastTags<TagGroup.Poi>.Parse("military");
 
             militaryThemes = new FastTags<TagGroup.Poi>[Settings.MilitaryThemes.Length];
@@ -86,9 +86,9 @@ namespace Attrition
         }
 
         /// <summary>
-        /// Town streets: downtown, commercial, residential and military areas, and the main street of a
-        /// country town (a rural area with a "countrytown" POI). Streets fills these; farms and the
-        /// wilderness keep their stragglers.
+        /// Town streets: downtown, commercial, residential and military areas, and country towns (a rural
+        /// area with a "countrytown" or "countryresidential" POI: the main street and the houses around it).
+        /// Streets fills these; farms and the wilderness keep their stragglers.
         /// </summary>
         public static bool IsTown(Zone z, FastTags<TagGroup.Poi> tags)
         {

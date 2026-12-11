@@ -17,6 +17,18 @@ namespace Attrition
         /// <summary>Pseudo entries stored next to the spawn lines, so they are saved with the chunk.</summary>
         public static readonly int ReclaimedKey = "attrition.reclaimed".GetHashCode();
         public static readonly int StreetsClearKey = "attrition.streetsclear".GetHashCode();
+        public static readonly int PackedTownsKey = "attrition.packedtowns".GetHashCode();
+
+        /// <summary>
+        /// Lines whose maxcount was raised after worlds were already played (packed towns), with the old maxcount.
+        /// An area visited before the raise is topped up once, in proportion to what's left of it, so kills still
+        /// count: an untouched town gets the whole raise and a cleared one stays clear.
+        /// </summary>
+        private static readonly Dictionary<int, int> raisedFrom = new Dictionary<int, int>
+        {
+            { "lhCity".GetHashCode(), 40 }, { "lhTown".GetHashCode(), 15 }, { "lhSuburb".GetHashCode(), 8 },
+            { "lhCountry".GetHashCode(), 10 }, { "lhRural".GetHashCode(), 2 },
+        };
 
         private static readonly List<PrefabInstance> pis = new List<PrefabInstance>();
 
@@ -129,13 +141,33 @@ namespace Attrition
             EnsureTags(w, sd);
             BiomeSpawnEntityGroupList groups = GroupsFor(w, sd);
             if (groups == null) return;
+            bool topUp = !HasFlag(sd, PackedTownsKey) && !(Settings.ReclaimedSafe && HasFlag(sd, ReclaimedKey));
+            bool changed = false;
             for (int k = 0; k < groups.list.Count && k < 32; k++)
             {
                 BiomeSpawnEntityGroupData g = groups.list[k];
                 if ((sd.groupsEnabledFlags & (1 << k)) == 0 || !IsZombieGroup(g.entityGroupName)) continue;
-                if (sd.entitesSpawned.ContainsKey(g.idHash)) continue;
+                if (sd.entitesSpawned.TryGetValue(g.idHash, out ChunkAreaBiomeSpawnData.CountsAndTime v))
+                {
+                    if (topUp && raisedFrom.TryGetValue(g.idHash, out int old) && g.maxCount > old)
+                    {
+                        int was = Density(EntitySpawner.ModifySpawnCountByGameDifficulty(old));
+                        int now = Density(EntitySpawner.ModifySpawnCountByGameDifficulty(g.maxCount));
+                        int add = was <= 0 ? 0 : Mathf.RoundToInt((now - was) * Mathf.Clamp01((float)v.maxCount / was));
+                        if (add > 0)
+                        {
+                            v.maxCount = Math.Min(255, v.maxCount + add);
+                            sd.entitesSpawned[g.idHash] = v;
+                            changed = true;
+                            if (Settings.Debug) Log.Out($"[Attrition] Packed towns: area {sd.area.x},{sd.area.y} line {g.entityGroupName} +{add} (now {v.maxCount} left)");
+                        }
+                    }
+                    continue;
+                }
                 sd.ResetRespawn(g.idHash, w, EntitySpawner.ModifySpawnCountByGameDifficulty(g.maxCount)); // density applied in Patch_Density
             }
+            if (!HasFlag(sd, PackedTownsKey)) { SetFlag(sd, PackedTownsKey); changed = true; }
+            if (changed) sd.chunk.isModified = true;
         }
 
         /// <summary>Applies the difficulty preset's density multiplier to a starting count.</summary>

@@ -44,11 +44,11 @@ Zombies populate the map once, based on **where** you are, and never come back.
 
 | Place | Outside, per 80 × 80 m area | Inside buildings |
 |---|---|---|
-| **Downtown** | 40, a hard mix with ferals | ×2.0 |
-| **Commercial / industrial** | 15 | ×1.5 |
-| **Residential** | 8 | ×1.0 |
-| **Country towns** (main street of a small town) | 10, plus 2 rural | ×0.6 |
-| **Rural / farms / country homes** | 2 (about 1 in 3 slots empty) | ×0.6 |
+| **Downtown** | 60, a hard mix with ferals | ×2.0 |
+| **Commercial / industrial** | 30 | ×1.5 |
+| **Residential** | 20 | ×1.0 |
+| **Country towns** (a small town's main street and the houses around it) | 20, plus 3 rural | ×0.6 |
+| **Rural / farms / country homes** | 3 (about 1 in 3 slots empty) | ×0.6 |
 | **Military** (army camps, base, bunkers, checkpoints, Red Mesa) | 10 soldiers and hazmats | ×1.5, generic zombies swapped for soldiers |
 | **Wilderness** | 1 straggler in about 35% of areas | ×0.5 |
 
