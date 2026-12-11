@@ -191,10 +191,10 @@ A sink in your base, plumbed to your dew collectors and water tanks. Both are al
 | Block | What it does | Recipe |
 |---|---|---|
 | **Plumbed Sink** | Build it inside a land claim. It draws the water the claim's dew collectors and tanks hold: **Drink** (a tap), or **Fill jars** with every empty jar you carry | 6 forged iron, 2 metal pipes (workbench) |
-| **Water Tank** | Holds 100 jars of water. Full dew collectors in the same claim move their water into it and keep making more; the sink draws from it. Opens like a crate | 30 scrap polymers, 4 forged iron, 1 metal pipe (workbench) |
+| **Water Tank** | Holds 100 jars' worth of water. It pulls the water the claim's dew collectors make; the sink drinks it down first | 30 scrap polymers, 4 forged iron, 1 metal pipe (workbench) |
 
-* **Water comes from the dew collectors and Water Tanks in the same land claim.** The sink holds no water of its own: it uses what's in them, collectors first. Each collector you add makes it refill faster, and each tank lets it store more.
-* **Tanks catch the overflow.** A dew collector stops when its jar slots are full. With a tank in the claim, it moves its water into the tank and keeps going.
+* **Water comes from the Water Tanks and dew collectors in the same land claim.** The sink holds no water of its own. It drinks the tanks down first, then takes from the collectors. Each collector you add makes it refill faster, and each tank lets it store more.
+* **Tanks pull from the collectors.** Every few seconds a tank takes the water its claim's collectors have made, up to 100 jars' worth, and gives them back their empty jars, so they never fill up and stop. Clean and murky water are kept apart. A tank isn't a crate: it holds a water level, not items, and breaking it spills the water. Look at it, or use **Check**, to see the level.
 * **Clean first.** It gives boiled water from collectors that have their Water Filter, then murky water, which can give you dysentery.
 * **No jar is lost.** The empty jar from a drink, and the empties you swap in with Fill jars, go back into the collectors' jar slots, so they keep making water.
 * **Look at the sink** to see how much clean and murky water its collectors hold, or why it's dry: it isn't in a land claim, the claim has no dew collectors, or they haven't made any water yet. Collectors someone has open are skipped.
