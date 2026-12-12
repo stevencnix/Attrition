@@ -234,4 +234,20 @@
 			<property name="CustomIcon" value="pipeSmallValve" />
 		</block>
 	</append>
+
+	<!-- Quick barricades: boards you nail across a window or doorway in seconds, no workbench, so you can
+	     hole up in one building in the middle of a town. As tough as a wooden block (500), and you can take them
+	     down again (hold the interact key: Take) to carry them to the next building. -->
+	<append xpath="/blocks">
+		<block name="attritionBarricade">
+			<property name="Extends" value="woodBarricadeCTRPlate" param1="UpgradeBlock,ImposterExchange,SortOrder2" />
+			<property name="MaxDamage" value="500" />
+			<property name="CanPickup" value="true" />
+			<property name="CustomIcon" value="woodBarricadeCTRPlate" />
+			<property name="DescriptionKey" value="attritionBarricadeDesc" />
+			<property name="EconomicValue" value="30" />
+			<property name="Group" value="Building,Basics" />
+			<property name="SortOrder2" value="0010" />
+		</block>
+	</append>
 </configs>
