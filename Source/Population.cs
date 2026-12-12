@@ -36,7 +36,7 @@ namespace Attrition
             (PackedTowns2Key, new Dictionary<int, int>
             {
                 { "lhCity".GetHashCode(), 60 }, { "lhTown".GetHashCode(), 30 }, { "lhSuburb".GetHashCode(), 20 },
-                { "lhCountry".GetHashCode(), 20 },
+                { "lhCountry".GetHashCode(), 20 }, { "lhRural".GetHashCode(), 3 }, { "lhWild".GetHashCode(), 1 },
             }),
         };
 

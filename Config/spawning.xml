@@ -40,13 +40,13 @@
 		<!-- SUBURB: residential districts. -->
 		<spawn id="lhSuburb" maxcount="30" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="residential" notags="downtown,commercial,industrial" />
 		<!-- RURAL: farms and country homes (and a few more in country towns, on top of lhCountry). -->
-		<spawn id="lhRural"  maxcount="3"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
+		<spawn id="lhRural"  maxcount="8"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
 		<!-- COUNTRY TOWN: a small town, its main street and the houses around it. Streets fills these too. -->
 		<spawn id="lhCountry" maxcount="30" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="countrytown,countryresidential" notags="downtown,commercial,industrial,residential" />
 		<!-- MILITARY: army camps, the military base, bunkers, checkpoints. -->
 		<spawn id="lhMil"    maxcount="10" respawndelay="50000" time="Any" entitygroup="AT_Military" tags="military" />
 		<!-- WILDERNESS: open forest/desert/snow, or areas with only wilderness POIs. Stragglers only. -->
-		<spawn id="lhWild"   maxcount="1"  respawndelay="50000" time="Any" entitygroup="AT_StragglersForest" notags="downtown,commercial,industrial,residential,countrytown,countryresidential,rural,military" />
+		<spawn id="lhWild"   maxcount="2"  respawndelay="50000" time="Any" entitygroup="AT_StragglersForest" notags="downtown,commercial,industrial,residential,countrytown,countryresidential,rural,military" />
 	</append>
 
 	<append xpath="/spawning/biome[@name='burnt_forest']">
@@ -57,13 +57,13 @@
 		<!-- SUBURB: residential districts. -->
 		<spawn id="lhSuburb" maxcount="30" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="residential" notags="downtown,commercial,industrial" />
 		<!-- RURAL: farms and country homes (and a few more in country towns, on top of lhCountry). -->
-		<spawn id="lhRural"  maxcount="3"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
+		<spawn id="lhRural"  maxcount="8"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
 		<!-- COUNTRY TOWN: a small town, its main street and the houses around it. Streets fills these too. -->
 		<spawn id="lhCountry" maxcount="30" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="countrytown,countryresidential" notags="downtown,commercial,industrial,residential" />
 		<!-- MILITARY: army camps, the military base, bunkers, checkpoints. -->
 		<spawn id="lhMil"    maxcount="10" respawndelay="50000" time="Any" entitygroup="AT_Military" tags="military" />
 		<!-- WILDERNESS: open forest/desert/snow, or areas with only wilderness POIs. Stragglers only. -->
-		<spawn id="lhWild"   maxcount="1"  respawndelay="50000" time="Any" entitygroup="AT_StragglersBurnt" notags="downtown,commercial,industrial,residential,countrytown,countryresidential,rural,military" />
+		<spawn id="lhWild"   maxcount="2"  respawndelay="50000" time="Any" entitygroup="AT_StragglersBurnt" notags="downtown,commercial,industrial,residential,countrytown,countryresidential,rural,military" />
 	</append>
 
 	<append xpath="/spawning/biome[@name='desert']">
@@ -74,13 +74,13 @@
 		<!-- SUBURB: residential districts. -->
 		<spawn id="lhSuburb" maxcount="30" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="residential" notags="downtown,commercial,industrial" />
 		<!-- RURAL: farms and country homes (and a few more in country towns, on top of lhCountry). -->
-		<spawn id="lhRural"  maxcount="3"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
+		<spawn id="lhRural"  maxcount="8"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
 		<!-- COUNTRY TOWN: a small town, its main street and the houses around it. Streets fills these too. -->
 		<spawn id="lhCountry" maxcount="30" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="countrytown,countryresidential" notags="downtown,commercial,industrial,residential" />
 		<!-- MILITARY: army camps, the military base, bunkers, checkpoints. -->
 		<spawn id="lhMil"    maxcount="10" respawndelay="50000" time="Any" entitygroup="AT_Military" tags="military" />
 		<!-- WILDERNESS: open forest/desert/snow, or areas with only wilderness POIs. Stragglers only. -->
-		<spawn id="lhWild"   maxcount="1"  respawndelay="50000" time="Any" entitygroup="AT_StragglersDesert" notags="downtown,commercial,industrial,residential,countrytown,countryresidential,rural,military" />
+		<spawn id="lhWild"   maxcount="2"  respawndelay="50000" time="Any" entitygroup="AT_StragglersDesert" notags="downtown,commercial,industrial,residential,countrytown,countryresidential,rural,military" />
 	</append>
 
 	<append xpath="/spawning/biome[@name='snow']">
@@ -91,13 +91,13 @@
 		<!-- SUBURB: residential districts. -->
 		<spawn id="lhSuburb" maxcount="30" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="residential" notags="downtown,commercial,industrial" />
 		<!-- RURAL: farms and country homes (and a few more in country towns, on top of lhCountry). -->
-		<spawn id="lhRural"  maxcount="3"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
+		<spawn id="lhRural"  maxcount="8"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
 		<!-- COUNTRY TOWN: a small town, its main street and the houses around it. Streets fills these too. -->
 		<spawn id="lhCountry" maxcount="30" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="countrytown,countryresidential" notags="downtown,commercial,industrial,residential" />
 		<!-- MILITARY: army camps, the military base, bunkers, checkpoints. -->
 		<spawn id="lhMil"    maxcount="10" respawndelay="50000" time="Any" entitygroup="AT_Military" tags="military" />
 		<!-- WILDERNESS: open forest/desert/snow, or areas with only wilderness POIs. Stragglers only. -->
-		<spawn id="lhWild"   maxcount="1"  respawndelay="50000" time="Any" entitygroup="AT_StragglersSnow" notags="downtown,commercial,industrial,residential,countrytown,countryresidential,rural,military" />
+		<spawn id="lhWild"   maxcount="2"  respawndelay="50000" time="Any" entitygroup="AT_StragglersSnow" notags="downtown,commercial,industrial,residential,countrytown,countryresidential,rural,military" />
 	</append>
 
 	<append xpath="/spawning/biome[@name='wasteland']">
@@ -108,12 +108,12 @@
 		<!-- SUBURB: residential districts. -->
 		<spawn id="lhSuburb" maxcount="30" respawndelay="50000" time="Any" entitygroup="ZombiesAllWasteland" tags="residential" notags="downtown,commercial,industrial" />
 		<!-- RURAL: farms and country homes (and a few more in country towns, on top of lhCountry). -->
-		<spawn id="lhRural"  maxcount="3"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
+		<spawn id="lhRural"  maxcount="8"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
 		<!-- COUNTRY TOWN: a small town, its main street and the houses around it. Streets fills these too. -->
 		<spawn id="lhCountry" maxcount="30" respawndelay="50000" time="Any" entitygroup="ZombiesAllWasteland" tags="countrytown,countryresidential" notags="downtown,commercial,industrial,residential" />
 		<!-- MILITARY: army camps, the military base, bunkers, checkpoints. -->
 		<spawn id="lhMil"    maxcount="10" respawndelay="50000" time="Any" entitygroup="AT_Military" tags="military" />
 		<!-- WILDERNESS: open forest/desert/snow, or areas with only wilderness POIs. Stragglers only. -->
-		<spawn id="lhWild"   maxcount="1"  respawndelay="50000" time="Any" entitygroup="AT_StragglersWasteland" notags="downtown,commercial,industrial,residential,countrytown,countryresidential,rural,military" />
+		<spawn id="lhWild"   maxcount="2"  respawndelay="50000" time="Any" entitygroup="AT_StragglersWasteland" notags="downtown,commercial,industrial,residential,countrytown,countryresidential,rural,military" />
 	</append>
 </configs>

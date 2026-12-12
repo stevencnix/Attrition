@@ -88,7 +88,7 @@ namespace Attrition
         /// <summary>
         /// Town streets: downtown, commercial, residential and military areas, and country towns (a rural
         /// area with a "countrytown" or "countryresidential" POI: the main street and the houses around it).
-        /// Streets fills these; farms and the wilderness keep their stragglers.
+        /// Streets fills these and farms; the wilderness keeps its stragglers.
         /// </summary>
         public static bool IsTown(Zone z, FastTags<TagGroup.Poi> tags)
         {

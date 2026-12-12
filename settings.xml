@@ -77,7 +77,7 @@
 
 	<!-- ===== PACKED STREETS =====
 	     Towns are full when you get there, not filled in around you. Every downtown, commercial,
-	     residential, military and country-town area within radius (metres) of a player is filled with its own counted
+	     residential, military, country-town and farm area within radius (metres) of a player is filled with its own counted
 	     zombies (spawning.xml), nearest areas first, perSecond at a time, never within 40 m of you or in
 	     your view inside 60 m. They stand about in loose groups of 1 to groupMax and roam (Roaming
 	     below); when one of a group comes for you the rest follow. Noise (Hearing) pulls in every
