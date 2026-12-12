@@ -24,18 +24,20 @@ namespace Attrition
             World w = GameManager.Instance?.World;
             EntityPlayerLocal p = w?.GetPrimaryPlayer();
             if (p == null || !p.Spawned || !Settings.Census || !Settings.PopulationMap) return;
-            if (w != lastWorld) { marks.Clear(); hinted.Clear(); AreaCache.Clear(); lastWorld = w; lastArea = long.MinValue; }
+            if (w != lastWorld) { marks.Clear(); hinted.Clear(); AreaCache.Clear(); Scouting.Clear(); lastWorld = w; lastArea = long.MinValue; }
 
             EntryHint(p);
+            int glassed = Scouting.Glassed.Count;
+            Scouting.Tick(p);
 
             timer += Time.deltaTime;
-            if (timer < 2f || AreaCache.Updated == lastCache) return;
+            if (glassed == Scouting.Glassed.Count && (timer < 2f || AreaCache.Updated == lastCache)) return;
             timer = 0f;
             lastCache = AreaCache.Updated;
 
             foreach (AreaInfo a in AreaCache.Areas.Values)
             {
-                if (new Vector2(a.X - p.position.x, a.Z - p.position.z).magnitude > Settings.ScoutRadius) continue;
+                if (new Vector2(a.X - p.position.x, a.Z - p.position.z).magnitude > Settings.ScoutRadius && !Scouting.Glassed.Contains(a.Key)) continue;
                 string cls = a.Reclaimed ? "attrition_reclaimed"
                     : a.Remaining >= Settings.DenseThreshold ? "attrition_dense"
                     : a.Remaining >= Settings.ModerateThreshold ? "attrition_moderate" : null;
