@@ -28,9 +28,9 @@ Every 80 m area has a fixed population, saved with your world. A zombie you kill
 [*][b]Commercial / industrial:[/b] 45, buildings ×1.5
 [*][b]Residential:[/b] 30
 [*][b]Country towns:[/b] 30, plus a few rural, buildings ×0.6
-[*][b]Rural:[/b] 3, often fewer, buildings ×0.6
+[*][b]Rural:[/b] 8, often fewer, buildings ×0.6
 [*][b]Military sites:[/b] 10 soldiers and hazmats, and building zombies become soldiers
-[*][b]Wilderness:[/b] a single straggler in about a third of areas
+[*][b]Wilderness:[/b] up to two stragglers, in about two areas in three
 [/list]
 [b]Towns are full when you arrive.[/b] The streets around you are filled ahead of time with loose groups of one to eight that stand about and drift, never right next to you or in plain view. When one comes for you, its group follows.
 [b]They act like Project Zomboid's.[/b] Groups roam across town. An idle zombie that sees another heading somewhere falls in behind it, so a fight downtown snowballs into a herd. Lose them and they search where they last saw you; make a noise and find nothing, and they wander the spot a while, then drift off or go back where they came from. Walk away and every street zombie's spot is remembered, so the crowd you led to the gas station is still there tomorrow.

@@ -125,7 +125,8 @@ namespace Attrition
 
         public static bool IsStreet(World w, ChunkAreaBiomeSpawnData sd)
         {
-            if (!Zones.IsTown(Population.ZoneOf(w, sd), sd.poiTags)) return false;
+            Zone z = Population.ZoneOf(w, sd);
+            if (!Zones.IsTown(z, sd.poiTags) && z != Zone.Rural) return false; // farms get their few ahead of time too
             return !Population.HasFlag(sd, Population.ReclaimedKey);
         }
 
