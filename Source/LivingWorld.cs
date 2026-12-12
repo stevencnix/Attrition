@@ -185,7 +185,7 @@ namespace Attrition
 
         /// <summary>
         /// Barricades slow the siege: built blocks within fortRadius of the bedroll (walls, floors, spikes,
-        /// fences, doors...; not terrain or nature) cut the daily drift, up to fortMax at fortBlocks blocks.
+        /// fences, doors, barricade boards...; not terrain or nature) cut the daily drift, up to fortMax at fortBlocks blocks.
         /// </summary>
         public static float Fortification(World w, Vector3i bed)
         {
@@ -199,7 +199,8 @@ namespace Attrition
                         if (b.isair) continue;
                         Block blk = b.Block;
                         if (blk == null || blk.shape != null && blk.shape.IsTerrain()) continue;
-                        if (blk.IsDecoration || blk.IsTerrainDecoration || Regrowth.KindOf(blk) != Regrowth.Kind.None) continue;
+                        bool barricade = blk.GetBlockName() == "attritionBarricade"; // a plate, so a decoration, but it's what fortifying is
+                        if (!barricade && (blk.IsDecoration || blk.IsTerrainDecoration || Regrowth.KindOf(blk) != Regrowth.Kind.None)) continue;
                         n++;
                     }
             return Mathf.Min(Settings.FortMax, (float)n / Settings.FortBlocks * Settings.FortMax);

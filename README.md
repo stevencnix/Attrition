@@ -205,6 +205,7 @@ A sink in your base, plumbed to your dew collectors and water tanks. Both are al
 
 ### Living off the land
 
+* **Barricade boards.** Nail boards across a window or doorway (two for a door) to hole up in one building in the middle of town. They're made by hand in seconds (6 wood, 4 nails), placed in one go, as tough as a wooden block, and taken down again with the interact key so you can carry them to the next building. They count toward the fortifications that slow the siege.
 * **Nature grows back.** Loot and zombies are finite, but felled trees, harvested stumps, mined boulders and picked wild plants regrow after a few days (trees 5, rocks 10, plants 3), outside POIs and land claims and never in front of you. Build anywhere in the space a tree would grow into and it never comes back.
 * **Nothing essential is loot-only:** stumps yield beeswax (and honey) for building an apiary, beeswax can also be made from honey, sham sandwiches are craftable (antibiotics need them), and scrapping quality-6 gear can recover a Legendary Part.
 * **Food pressure:** with finite loot, the land has to feed you. Crops and wild plants yield 50% more.

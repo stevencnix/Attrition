@@ -277,5 +277,10 @@
 			<ingredient name="resourceSpring" count="1"/>
 			<ingredient name="resourceScrapIron" count="4"/>
 		</recipe>
+		<!-- Quick barricades: always known, made by hand. -->
+		<recipe name="attritionBarricade" count="1" craft_time="4">
+			<ingredient name="resourceWood" count="6"/>
+			<ingredient name="resourceNail" count="4"/>
+		</recipe>
 	</append>
 </configs>
