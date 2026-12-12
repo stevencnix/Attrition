@@ -86,7 +86,7 @@ namespace Attrition
         // Census
         public static bool Census = true, ClearedMarkers = true, PopulationMap = true, QuietMapLabels = true;
         public static float ScoutRadius = 200f;
-        public static int DenseThreshold = 30, ModerateThreshold = 12;
+        public static int DenseThreshold = 60, ModerateThreshold = 20;
         public static int ReclaimXP = 1500;
         public static float ReclaimedLootBonus = 10f;
 
