@@ -38,6 +38,7 @@ namespace Attrition
             Bodies.Tick(w, dt);
             Siege.Tick(w, dt);
             Streets.Tick(w, dt);
+            MovingHerds.Tick(w, dt);
             Herds.Tick(w, dt);
             Regrowth.Tick(w, dt);
             if (Registry.Loaded) Revenants.Tick(w, dt);
@@ -60,6 +61,7 @@ namespace Attrition
             Jars.Clear();
             Siege.Reset();
             Streets.Reset();
+            MovingHerds.Reset();
             Herds.Reset();
             BloodMoonDraws.Reset();
             XPFeed.Clear();

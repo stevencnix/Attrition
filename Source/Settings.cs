@@ -81,6 +81,9 @@ namespace Attrition
         public static bool Bodies = true;
         public static float BodiesRotHours = 6f, BodiesHalfLifeDays = 2f, BodiesSmell = 0.15f, BodiesSickPerBody = 0.0004f;
         public static int BodiesStenchAt = 15, BodiesBurnPerFire = 30;
+        public static bool MovingHerds = true;
+        public static float MovingHerdsEveryMinutes = 25f;
+        public static int MovingHerdsMax = 2, MovingHerdsMinSize = 20, MovingHerdsMaxSize = 30;
 
         // Quests
         public static bool QuestDrawFromPopulation = true;
@@ -365,6 +368,15 @@ namespace Attrition
                     BodiesStenchAt = Mathf.Max(1, (int)Float(bo, "stenchAt", BodiesStenchAt));
                     BodiesSickPerBody = Mathf.Max(0f, Float(bo, "sickPerBody", BodiesSickPerBody));
                     BodiesBurnPerFire = Mathf.Max(0, (int)Float(bo, "burnPerFire", BodiesBurnPerFire));
+                }
+                XElement mh = root.Element("MovingHerds");
+                if (mh != null)
+                {
+                    MovingHerds = AttrBool(mh, "enabled", MovingHerds);
+                    MovingHerdsEveryMinutes = Mathf.Max(1f, Float(mh, "everyMinutes", MovingHerdsEveryMinutes));
+                    MovingHerdsMax = Mathf.Max(0, (int)Float(mh, "max", MovingHerdsMax));
+                    MovingHerdsMinSize = Mathf.Max(2, (int)Float(mh, "minSize", MovingHerdsMinSize));
+                    MovingHerdsMaxSize = Mathf.Max(MovingHerdsMinSize / 2, (int)Float(mh, "maxSize", MovingHerdsMaxSize));
                 }
                 XElement st = root.Element("Streets");
                 if (st != null)
