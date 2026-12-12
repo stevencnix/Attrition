@@ -24,10 +24,11 @@ Every 80 m area has a fixed population, saved with your world. A zombie you kill
 
 [img]https://raw.githubusercontent.com/stevencnix/Attrition/main/assets/png/city.png[/img] [b]Population by place[/b]
 [list]
-[*][b]Downtown:[/b] 40 per area, ferals included, buildings ×2
-[*][b]Commercial / industrial:[/b] 15, buildings ×1.5
-[*][b]Residential:[/b] 8
-[*][b]Rural:[/b] 2, often fewer, buildings ×0.6
+[*][b]Downtown:[/b] 90 per area, ferals included, buildings ×2
+[*][b]Commercial / industrial:[/b] 45, buildings ×1.5
+[*][b]Residential:[/b] 30
+[*][b]Country towns:[/b] 30, plus a few rural, buildings ×0.6
+[*][b]Rural:[/b] 3, often fewer, buildings ×0.6
 [*][b]Military sites:[/b] 10 soldiers and hazmats, and building zombies become soldiers
 [*][b]Wilderness:[/b] a single straggler in about a third of areas
 [/list]
