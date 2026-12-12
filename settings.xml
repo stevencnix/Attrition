@@ -75,6 +75,11 @@
 	     out of nowhere next to you (Config/gameevents.xml). -->
 	<Hearing enabled="true" metresPerNoise="1.5" maxRange="150" runAt="40" wakeSleepers="0.5" callIn="12" />
 
+	<!-- Noisemakers: firecrackers and a wind-up alarm clock (Config/items.xml) make a noise where they
+	     land, heard as above, to pull a street's zombies somewhere you aren't. Their noise, delay and
+	     duration are set on the items. Needs Hearing. -->
+	<Noisemakers enabled="true" />
+
 	<!-- ===== PACKED STREETS =====
 	     Towns are full when you get there, not filled in around you. Every downtown, commercial,
 	     residential, military, country-town and farm area within radius (metres) of a player is filled with its own counted

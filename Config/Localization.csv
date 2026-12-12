@@ -134,3 +134,7 @@ attritionSinkNoClaim,ui,Text,,,"Not plumbed: build the sink inside a land claim,
 attritionSinkNoCollectors,ui,Text,,,"No dew collectors or water tanks in this land claim to draw from."
 attritionSinkEmpty,ui,Text,,,"Dry: the dew collectors and tanks in this land claim have no water yet."
 attritionSinkWater,ui,Text,,,"{0} clean, {1} murky jars of water in {2} dew collector(s) and {3} tank(s)"
+attritionFirecrackers,items,Item,,,"Firecrackers"
+attritionFirecrackersDesc,items,Text,,,"Throw them where you want the zombies to go. Two seconds after they land they pop for eight seconds, loud enough to be heard about 100 m away: zombies come running and herds follow. Used up."
+attritionAlarmClock,items,Item,,,"Wind-up Alarm Clock"
+attritionAlarmClockDesc,items,Text,,,"Throw it, or drop it to set it down. Fifteen seconds after it comes to rest it rings for 45 seconds, heard about 75 m away, drawing zombies to it while you go the other way. Pick it up again afterwards."

@@ -77,6 +77,7 @@ namespace Attrition
         public static bool Hearing = true;
         public static float HearingPerNoise = 1.5f, HearingMax = 150f, HearingRunAt = 40f, HearingWakeSleepers = 0.5f;
         public static int HearingCallIn = 12;
+        public static bool Noisemakers = true;
 
         // Quests
         public static bool QuestDrawFromPopulation = true;
@@ -348,6 +349,8 @@ namespace Attrition
                     HearingWakeSleepers = Mathf.Clamp01(Float(he, "wakeSleepers", HearingWakeSleepers));
                     HearingCallIn = Mathf.Max(0, (int)Float(he, "callIn", HearingCallIn));
                 }
+                XElement nm = root.Element("Noisemakers");
+                if (nm != null) Noisemakers = AttrBool(nm, "enabled", Noisemakers);
                 XElement st = root.Element("Streets");
                 if (st != null)
                 {

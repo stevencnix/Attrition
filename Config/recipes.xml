@@ -267,5 +267,15 @@
 			<ingredient name="resourceForgedIron" count="6"/>
 			<ingredient name="resourceMetalPipe" count="2"/>
 		</recipe>
+		<!-- Noisemakers: always known, made by hand. -->
+		<recipe name="attritionFirecrackers" count="2" craft_time="5">
+			<ingredient name="resourcePaper" count="2"/>
+			<ingredient name="resourceGunPowder" count="2"/>
+		</recipe>
+		<recipe name="attritionAlarmClock" count="1" craft_time="15">
+			<ingredient name="resourceMechanicalParts" count="1"/>
+			<ingredient name="resourceSpring" count="1"/>
+			<ingredient name="resourceScrapIron" count="4"/>
+		</recipe>
 	</append>
 </configs>

@@ -62,6 +62,7 @@ namespace Attrition
             BloodMoonDraws.Reset();
             XPFeed.Clear();
             Patch_Hearing.Clear();
+            Noisemakers.Clear();
             Arrivals.Reset();
             AreaCache.Clear();
             Registry.Init(GameManager.Instance.World);

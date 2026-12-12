@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: sounds for the noisemakers (Source/Noisemakers.cs). They carry no Noise of their own:
+     the DLL makes the noise zombies hear, so the game doesn't hear them twice. -->
+<configs>
+	<append xpath="/Sounds">
+		<SoundDataNode name="attritionFirecracker"> <AudioSource name="@:Sounds/Prefabs/AudioSource_WeaponFire.prefab"/>
+			<AudioClip ClipName="@:Sounds/Weapons/Ranged/Pipe_Pistol/pipe_pistol_fire1.wav"/>
+			<AudioClip ClipName="@:Sounds/Weapons/Ranged/Pipe_Pistol/pipe_pistol_fire2.wav"/>
+			<AudioClip ClipName="@:Sounds/Weapons/Ranged/Pipe_Pistol/pipe_pistol_fire3.wav"/>
+			<LocalCrouchVolumeScale value="1"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0.001"/> </SoundDataNode>
+		<SoundDataNode name="attritionAlarmClock"> <AudioSource name="@:Sounds/Prefabs/AudioSource_Interact.prefab"/>
+			<AudioClip ClipName="@:Sounds/TriggeredEvents/alarm_house_biz_lp1.wav"/>
+			<LocalCrouchVolumeScale value="1"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/> </SoundDataNode>
+	</append>
+</configs>
