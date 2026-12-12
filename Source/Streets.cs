@@ -425,6 +425,51 @@ namespace Attrition
             return came;
         }
 
+        /// <summary>
+        /// A herd on the move reached a player: up to want of the area's own zombies come out of sight as
+        /// one group and walk on toward target, where they stay (Herds: home = target). Booked on the
+        /// area's line like any street zombie. Returns how many came.
+        /// </summary>
+        public static int SendHerd(World w, ChunkAreaBiomeSpawnData sd, Vector3 target, int want)
+        {
+            if (want <= 0 || w == null || sd?.chunk == null) return 0;
+            if (w.aiDirector?.BloodMoonComponent != null && w.aiDirector.BloodMoonComponent.BloodMoonActive) return 0;
+            int cap = GamePrefs.GetInt(EnumGamePrefs.MaxSpawnedZombies);
+            want = Mathf.Min(want, Mathf.FloorToInt(cap * (1f - Settings.StreetsReserve)) - GameStats.GetInt(EnumGameStats.EnemyCount));
+            Population.EnsureInit(w, sd);
+            long key = Population.KeyOf(sd);
+            Group g = null;
+            int came = 0;
+            for (int tries = 0; came < want && tries < want + 4; tries++)
+            {
+                Vector3 pos;
+                bool placed = g != null && NextTo(w, g.Anchor, out pos) || OpenSpot(w, sd, out pos);
+                if (!placed) continue;
+                if (!Population.Reserve(w, sd, out int idHash, out string group)) break;
+                int classId = EntityGroups.GetRandomFromGroup(group, ref lastClassId);
+                if (classId == 0 || !EntityClass.list.ContainsKey(classId)) { sd.DecCount(idHash, false); break; }
+                Entity e = EntityFactory.CreateEntity(classId, pos, new Vector3(0f, Random.Range(0f, 360f), 0f));
+                if (e == null) { sd.DecCount(idHash, false); break; }
+                e.SetSpawnerSource(EnumSpawnerSource.Biome, sd.chunk.Key, idHash);
+                w.SpawnEntityInWorld(e);
+                if (g == null)
+                {
+                    g = new Group { Area = key, Bounds = sd.area, Anchor = pos, Left = 0, Created = Time.time, NextDrift = Time.time + 240f };
+                    groups.Add(g);
+                }
+                g.Members.Add(e.entityId);
+                memberOf[e.entityId] = g;
+                if (e is EntityAlive z)
+                {
+                    Vector3 spot = target + new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f));
+                    z.SetInvestigatePosition(spot, 3600, false);
+                    Herds.Heard(z, spot, spot);
+                }
+                came++;
+            }
+            return came;
+        }
+
         public static void Reset()
         {
             forming.Clear();

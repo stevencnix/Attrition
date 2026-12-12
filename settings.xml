@@ -101,6 +101,13 @@
 	     Day/night and weather (DayNight, Weather) still thin the streets. -->
 	<Streets enabled="true" radius="110" perSecond="4" groupMax="8" reserve="0.15" />
 
+	<!-- Herds on the move: every everyMinutes (real minutes, give or take 30%) part of the most crowded
+	     town area 160-420 m from a player (half of what's there, minSize to maxSize) sets off for a town
+	     on the far side of that player, at most max at once. Out of reach it travels as a count, one area
+	     every 100 s; within 140 m of a player it comes out as one group walking on toward its destination,
+	     and stays there. Players nearby hear it set off. Nothing is created. Needs Streets. -->
+	<MovingHerds enabled="true" everyMinutes="25" max="2" minSize="20" maxSize="30" />
+
 	<!-- ===== ROAMING (Project Zomboid style; needs Streets) =====
 	     herd: an idle zombie that sees another going somewhere (chasing you, heading for a noise,
 	       roaming) within herdRange metres, or hears it shuffle within 6 m, falls in behind it and
