@@ -18,16 +18,26 @@ namespace Attrition
         public static readonly int ReclaimedKey = "attrition.reclaimed".GetHashCode();
         public static readonly int StreetsClearKey = "attrition.streetsclear".GetHashCode();
         public static readonly int PackedTownsKey = "attrition.packedtowns".GetHashCode();
+        public static readonly int PackedTowns2Key = "attrition.packedtowns2".GetHashCode();
 
         /// <summary>
-        /// Lines whose maxcount was raised after worlds were already played (packed towns), with the old maxcount.
-        /// An area visited before the raise is topped up once, in proportion to what's left of it, so kills still
-        /// count: an untouched town gets the whole raise and a cleared one stays clear.
+        /// Raises of town maxcounts made after worlds were already played, oldest first: each step's flag and
+        /// the maxcount each line had before it. An area visited before a raise is topped up once, from the
+        /// oldest raise it missed to today's counts, in proportion to what's left of it, so kills still count:
+        /// an untouched town gets the whole raise and a cleared one stays clear.
         /// </summary>
-        private static readonly Dictionary<int, int> raisedFrom = new Dictionary<int, int>
+        private static readonly (int key, Dictionary<int, int> from)[] raises =
         {
-            { "lhCity".GetHashCode(), 40 }, { "lhTown".GetHashCode(), 15 }, { "lhSuburb".GetHashCode(), 8 },
-            { "lhCountry".GetHashCode(), 10 }, { "lhRural".GetHashCode(), 2 },
+            (PackedTownsKey, new Dictionary<int, int>
+            {
+                { "lhCity".GetHashCode(), 40 }, { "lhTown".GetHashCode(), 15 }, { "lhSuburb".GetHashCode(), 8 },
+                { "lhCountry".GetHashCode(), 10 }, { "lhRural".GetHashCode(), 2 },
+            }),
+            (PackedTowns2Key, new Dictionary<int, int>
+            {
+                { "lhCity".GetHashCode(), 60 }, { "lhTown".GetHashCode(), 30 }, { "lhSuburb".GetHashCode(), 20 },
+                { "lhCountry".GetHashCode(), 20 },
+            }),
         };
 
         private static readonly List<PrefabInstance> pis = new List<PrefabInstance>();
@@ -141,7 +151,10 @@ namespace Attrition
             EnsureTags(w, sd);
             BiomeSpawnEntityGroupList groups = GroupsFor(w, sd);
             if (groups == null) return;
-            bool topUp = !HasFlag(sd, PackedTownsKey) && !(Settings.ReclaimedSafe && HasFlag(sd, ReclaimedKey));
+            Dictionary<int, int> raisedFrom = null; // the oldest raise this area missed
+            foreach (var r in raises)
+                if (!HasFlag(sd, r.key)) { raisedFrom = r.from; break; }
+            bool topUp = raisedFrom != null && !(Settings.ReclaimedSafe && HasFlag(sd, ReclaimedKey));
             bool changed = false;
             for (int k = 0; k < groups.list.Count && k < 32; k++)
             {
@@ -166,7 +179,8 @@ namespace Attrition
                 }
                 sd.ResetRespawn(g.idHash, w, EntitySpawner.ModifySpawnCountByGameDifficulty(g.maxCount)); // density applied in Patch_Density
             }
-            if (!HasFlag(sd, PackedTownsKey)) { SetFlag(sd, PackedTownsKey); changed = true; }
+            foreach (var r in raises)
+                if (!HasFlag(sd, r.key)) { SetFlag(sd, r.key); changed = true; }
             if (changed) sd.chunk.isModified = true;
         }
 

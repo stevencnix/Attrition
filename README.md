@@ -44,10 +44,10 @@ Zombies populate the map once, based on **where** you are, and never come back.
 
 | Place | Outside, per 80 × 80 m area | Inside buildings |
 |---|---|---|
-| **Downtown** | 60, a hard mix with ferals | ×2.0 |
-| **Commercial / industrial** | 30 | ×1.5 |
-| **Residential** | 20 | ×1.0 |
-| **Country towns** (a small town's main street and the houses around it) | 20, plus 3 rural | ×0.6 |
+| **Downtown** | 90, a hard mix with ferals | ×2.0 |
+| **Commercial / industrial** | 45 | ×1.5 |
+| **Residential** | 30 | ×1.0 |
+| **Country towns** (a small town's main street and the houses around it) | 30, plus 3 rural | ×0.6 |
 | **Rural / farms / country homes** | 3 (about 1 in 3 slots empty) | ×0.6 |
 | **Military** (army camps, base, bunkers, checkpoints, Red Mesa) | 10 soldiers and hazmats | ×1.5, generic zombies swapped for soldiers |
 | **Wilderness** | 1 straggler in about 35% of areas | ×0.5 |
@@ -55,8 +55,8 @@ Zombies populate the map once, based on **where** you are, and never come back.
 * Each area's count is saved with the world. **Kills are permanent.** Zombies that only despawn because you walked away are still there when you return.
 * Cleared buildings never restock (trader quests still reset their target).
 * Each biome has its own stragglers and its own city mix, and wasteland cities are the worst.
-* **Towns are full when you arrive.** Every town and military area within 110 m of you is filled with its own zombies ahead of time, in loose groups of one to six that stand about and drift. They are never placed within 40 m of you or in your view inside 60 m, and they stay loaded while you're within 110 m. When one of a group comes for you, the rest follow. In vanilla, the game instead spawns a few at a time in the area right around you.
-* The alive cap is raised from 64 to 180 so cities can actually fill up.
+* **Towns are full when you arrive.** Every town and military area within 110 m of you is filled with its own zombies ahead of time, in loose groups of one to eight that stand about and drift. They are never placed within 40 m of you or in your view inside 60 m, and they stay loaded while you're within 110 m. When one of a group comes for you, the rest follow. In vanilla, the game instead spawns a few at a time in the area right around you.
+* The alive cap is raised from 64 to 240 so cities can actually fill up.
 
 ## <img src="assets/icons/bloodmoon.svg" width="32" align="center"> Finite hordes
 

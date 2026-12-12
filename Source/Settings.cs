@@ -13,7 +13,7 @@ namespace Attrition
     {
         public static bool NeverRespawnSleepers = true;
         public static bool DisableWanderingHordes = true;
-        public static int MaxAliveZombies = 180;
+        public static int MaxAliveZombies = 240;
         public static bool Debug;
 
         // Finite world
@@ -70,7 +70,7 @@ namespace Attrition
         public static int SiegeBase = 1, SiegePerWeek = 1, SiegeMax = 8;
         public static bool Streets = true;
         public static float StreetsRadius = 110f, StreetsPerSecond = 4f, StreetsReserve = 0.15f;
-        public static int StreetsGroupMax = 6;
+        public static int StreetsGroupMax = 8;
         public static bool Herding = true, Roam = true, Search = true, Remember = true;
         public static float HerdRange = 14f, HerdChance = 0.5f, RoamStep = 30f, SearchTime = 60f;
         public static int RememberMax = 40;
