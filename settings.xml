@@ -22,7 +22,7 @@
 
 	<!-- How many zombies can be loaded at once (vanilla MaxSpawnedZombies is 64).
 	     Packed cities need more. Higher values cost CPU/FPS. 0 = leave the game/server setting alone. -->
-	<MaxAliveZombies value="180" />
+	<MaxAliveZombies value="240" />
 
 	<!-- Multiplies the number of sleepers in each building by the building's district.
 	     The first match wins, in this order: military, downtown, commercial/industrial, residential,
@@ -85,7 +85,7 @@
 	     back into the count. They stay loaded while you are within radius (vanilla: 80 m).
 	     reserve: share of MaxAliveZombies kept free for sleepers in buildings.
 	     Day/night and weather (DayNight, Weather) still thin the streets. -->
-	<Streets enabled="true" radius="110" perSecond="4" groupMax="6" reserve="0.15" />
+	<Streets enabled="true" radius="110" perSecond="4" groupMax="8" reserve="0.15" />
 
 	<!-- ===== ROAMING (Project Zomboid style; needs Streets) =====
 	     herd: an idle zombie that sees another going somewhere (chasing you, heading for a noise,
