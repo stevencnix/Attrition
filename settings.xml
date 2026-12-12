@@ -79,6 +79,15 @@
 	     land, heard as above, to pull a street's zombies somewhere you aren't. Their noise, delay and
 	     duration are set on the items. Needs Hearing. -->
 	<Noisemakers enabled="true" />
+	<!-- Bodies pile up. Every zombie killed leaves a body in its 80 m area; after rotHours game hours it
+	     starts to rot, and rotting bodies rot away by half every halfLifeDays. While you're within 120 m,
+	     each rotting body adds "smell" heat every 30 s to its area, on the same scale as noise (FiniteWorld
+	     migration: every heatPerZombie pulls a zombie in from next door), so a street you mowed down draws
+	     the neighbourhood. Standing among stenchAt or more rotting bodies gives the Stench (25% slower
+	     stamina regen) and a sickPerBody chance per body every 30 s of catching dysentery (30 bodies: about
+	     1 in 80). A molotov or any fire burns up to burnPerFire bodies of its area; other explosions
+	     destroy 8. Reclaiming a district buries its dead. -->
+	<Bodies enabled="true" rotHours="6" halfLifeDays="2" smell="0.15" stenchAt="15" sickPerBody="0.0004" burnPerFire="30" />
 
 	<!-- ===== PACKED STREETS =====
 	     Towns are full when you get there, not filled in around you. Every downtown, commercial,
