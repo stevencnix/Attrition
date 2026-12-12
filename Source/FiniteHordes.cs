@@ -220,6 +220,15 @@ namespace Attrition
             heatPos[key] = Population.Center(sd);
         }
 
+        /// <summary>Heat from something other than a sound the AI director heard (rotting bodies).</summary>
+        public static void AddHeat(ChunkAreaBiomeSpawnData sd, float value)
+        {
+            if (!Settings.Migration || sd?.chunk == null || value <= 0f) return;
+            long key = sd.chunk.Key;
+            heat[key] = (heat.TryGetValue(key, out float h) ? h : 0f) + value;
+            heatPos[key] = Population.Center(sd);
+        }
+
         /// <summary>Called every frame on the server.</summary>
         public static void Tick(World w, float dt)
         {

@@ -17,6 +17,7 @@ namespace Attrition
             ModEvents.GameUpdate.RegisterHandler(MovementTracker.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(OnServerUpdate);
             ModEvents.GameUpdate.RegisterHandler(PopulationMap.OnUpdate);
+            ModEvents.EntityKilled.RegisterHandler(Bodies.OnKilled);
             ModEvents.GameUpdate.RegisterHandler(TimerWatchdog.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(PlaytestLog.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(RevenantRespawn.OnUpdate);
@@ -34,6 +35,7 @@ namespace Attrition
             if (w == null || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
             float dt = UnityEngine.Time.deltaTime;
             Patch_NoiseMigration.Tick(w, dt);
+            Bodies.Tick(w, dt);
             Siege.Tick(w, dt);
             Streets.Tick(w, dt);
             Herds.Tick(w, dt);
@@ -63,6 +65,7 @@ namespace Attrition
             XPFeed.Clear();
             Patch_Hearing.Clear();
             Noisemakers.Clear();
+            Bodies.Clear();
             Arrivals.Reset();
             AreaCache.Clear();
             Registry.Init(GameManager.Instance.World);

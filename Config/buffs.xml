@@ -26,4 +26,14 @@
 
 	<!-- Grandpa's Learnin' Elixir speeds practice instead of player XP (skills.xml <Learning>). -->
 	<remove xpath="/buffs/buff[@name='buffDrunkGrandpasLearningElixir']/effect_group/passive_effect[@name='PlayerExpGain']"/>
+	<!-- Bodies (Source/Bodies.cs): standing among rotting bodies. Refreshed every 30 s while you're there. -->
+	<append xpath="/buffs">
+		<buff name="buffAttritionStench" name_key="buffAttritionStench" description_key="buffAttritionStenchDesc" icon="ui_game_symbol_dysentery" icon_color="150,200,90">
+			<stack_type value="replace"/>
+			<duration value="40"/>
+			<effect_group>
+				<passive_effect name="StaminaChangeOT" operation="perc_add" value="-.25"/>
+			</effect_group>
+		</buff>
+	</append>
 </configs>
