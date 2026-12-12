@@ -163,4 +163,70 @@
 	<remove xpath="/items/item[@name='armorNerdHelmet']/effect_group/passive_effect[@name='PlayerExpGain']"/>
 	<set xpath="/items/item[@name='armorNerdHelmet']/effect_group/display_value[@name='dPlayerExpGain']/@value">.05,.1,.15,.2,.25,.35</set>
 	<remove xpath="/items/item[@name='armorScavengerHelmet']/effect_group/passive_effect[@name='PlayerExpGain']"/>
+
+	<!-- Noisemakers (Attrition.dll, Source/Noisemakers.cs): thrown or set down, they make a noise where they
+	     come to rest, heard by zombies like any other (settings.xml Hearing: noise x 1.5 m, 40 and up is loud).
+	     AttritionNoisemaker: Noise, Delay (s after landing), Every (s), For (s), Sound, UsedUp. -->
+	<append xpath="/items">
+		<item name="attritionFirecrackers">
+			<property name="Tags" value="attritionNoisemaker"/>
+			<property name="HoldType" value="66"/>
+			<property name="Meshfile" value="@:Other/Items/Weapons/Ranged/Dynamite/dynamitePrefab.prefab"/>
+			<property name="DropScale" value="1.5"/>
+			<property name="CustomIcon" value="thrownDynamite"/>
+			<property name="CustomIconTint" value="255,120,90"/>
+			<property name="Material" value="Mpaper"/>
+			<property name="Stacknumber" value="20"/>
+			<property name="Weight" value="1"/>
+			<property name="EconomicValue" value="40"/>
+			<property name="Group" value="Ammo/Weapons,Tools/Traps"/>
+			<property name="DescriptionKey" value="attritionFirecrackersDesc"/>
+			<property class="Action0">
+				<property name="Class" value="ThrowAway"/>
+				<property name="Delay" value="1.2"/>
+				<property name="Throw_strength_default" value="8"/>
+				<property name="Throw_strength_max" value="60"/>
+				<property name="Max_strain_time" value="1.25"/>
+				<property name="Sound_start" value="swoosh"/>
+			</property>
+			<property class="AttritionNoisemaker">
+				<property name="Noise" value="70"/>
+				<property name="Delay" value="2"/>
+				<property name="Every" value="0.6"/>
+				<property name="For" value="8"/>
+				<property name="Sound" value="attritionFirecracker"/>
+				<property name="UsedUp" value="true"/>
+			</property>
+		</item>
+		<item name="attritionAlarmClock">
+			<property name="Tags" value="attritionNoisemaker"/>
+			<property name="HoldType" value="62"/>
+			<property name="Meshfile" value="@:Other/Items/Weapons/Ranged/TimedCharge/timedChargePrefab.prefab"/>
+			<property name="DropScale" value="1.8"/>
+			<property name="CustomIcon" value="thrownTimedCharge"/>
+			<property name="CustomIconTint" value="200,230,255"/>
+			<property name="Material" value="Mmetal"/>
+			<property name="Stacknumber" value="5"/>
+			<property name="Weight" value="2"/>
+			<property name="EconomicValue" value="120"/>
+			<property name="Group" value="Ammo/Weapons,Tools/Traps"/>
+			<property name="DescriptionKey" value="attritionAlarmClockDesc"/>
+			<property class="Action0">
+				<property name="Class" value="ThrowAway"/>
+				<property name="Delay" value="1.2"/>
+				<property name="Throw_strength_default" value="6"/>
+				<property name="Throw_strength_max" value="40"/>
+				<property name="Max_strain_time" value="1.25"/>
+				<property name="Sound_start" value="swoosh"/>
+			</property>
+			<property class="AttritionNoisemaker">
+				<property name="Noise" value="50"/>
+				<property name="Delay" value="15"/>
+				<property name="Every" value="2"/>
+				<property name="For" value="45"/>
+				<property name="Sound" value="attritionAlarmClock"/>
+				<property name="UsedUp" value="false"/>
+			</property>
+		</item>
+	</append>
 </configs>

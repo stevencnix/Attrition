@@ -82,6 +82,7 @@ Every sound you make carries, and the zombies that hear it come to look. Nothing
 | Chainsaw | about 90 m | come running |
 | Guns | 50–150 m (pipe SMG about 90 m) | come running |
 | Explosions | 150 m | come running |
+| Firecrackers / alarm clock | about 105 m / 75 m | come running |
 
 * **Range** is the sound's noise value × 1.5 m, up to 150 m. Walls don't block it, and crouching muffles most sounds.
 * **Who hears:** awake zombies with nothing to chase. The farther away they heard it, the rougher their guess of where it came from. A footstep won't pull one away from a gunshot it's already following.
@@ -93,6 +94,8 @@ Every sound you make carries, and the zombies that hear it come to look. Nothing
 * **They stay where you left them.** Walk away and each street zombie's spot is remembered by its area (saved with the world). Come back and it's there again, so the crowd you led to the gas station is still at the gas station.
 * **Buildings spill.** Heat from loud noise within 30 m of a building adds up and fades, halving every 30 seconds of quiet: a gunshot is about 0.5–1, a felled tree about 0.6, an explosion about 5. At 4 (a handful of shots in a fight), one of its unopened rooms wakes and its sleepers come out toward the noise. The room chosen is always at least 20 m from every player and out of sight, never an open-air street tile, and each building wakes at most once a minute.
 * **Neighbourhoods drain toward the noise.** Noise and smells build heat in each 80 m area, on the same scale as above. Every 25 heat pulls one unspawned zombie in from areas within 160 m, up to three every 30 seconds. Cleared suburbs next to downtown slowly fill back up.
+
+* **Noisemakers send them somewhere else.** Throw one where you want the crowd to go, or drop it to set it down, then go the other way. **Firecrackers** (2 paper, 2 gunpowder, makes two) pop for 8 seconds, two seconds after they land, and carry about 100 m: zombies come running and herds follow. A **wind-up alarm clock** (a mechanical part, a spring, 4 scrap iron) waits 15 seconds after it comes to rest, then rings for 45 seconds and carries about 75 m. You can pick it up again afterwards. Both are known from the start and made by hand. A dropped stack of more than one does nothing, so they never all go off by mistake. Turn them off with `<Noisemakers enabled="false"/>`.
 
 Sneaking through a city works; a shotgun downtown calls the block. Tune it all with `<Hearing>`, `<Roaming>`, `<LivingWorld spill=…>` and `<FiniteWorld migration=…>` in `settings.xml`.
 
