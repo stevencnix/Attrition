@@ -264,10 +264,13 @@
 	     quietLabels: those markers and the population map's show only their icon; hover one on the map to
 	     see its name (false: always labelled, which crowds a scouted town). -->
 	<Census enabled="true" markers="true" quietLabels="true" reclaimXP="1500" reclaimedLootBonus="10"
-	        populationMap="true" scoutRadius="200" dense="60" moderate="20" syncRadius="300" />
+	        populationMap="true" scoutRadius="200" scouting="true" dense="60" moderate="20" syncRadius="300" />
 	<!-- populationMap: as you scout (within scoutRadius) districts get map markers: red skull =
 	     at least "dense" zombies left, orange = at least "moderate", green house = reclaimed. Entering a
-	     dense or reclaimed district shows a hint. Works in multiplayer: the server syncs areas within syncRadius to each player. -->
+	     dense or reclaimed district shows a hint.
+	     scouting: aim down the sights at a district to hear roughly how many are in its streets (a scope
+	     out to syncRadius gives a number; iron sights out to 150 m give a rough size), and it gets its
+	     map marker as if you'd been there. Works in multiplayer: the server syncs areas within syncRadius to each player. -->
 
 	<!-- ===== LOOT & PROGRESSION =====
 	     Loot is rolled when a container is FIRST opened, using the opener's loot stage.

@@ -219,6 +219,7 @@ A sink in your base, plumbed to your dew collectors and water tanks. Both are al
 
 * `atcensus [radius]` lists zombies left around you by district, with the nearest areas.
 * **Population map:** as you scout, districts get map markers. A red skull means dense, orange means moderate, and a green house means reclaimed. Walking into a dense or reclaimed district shows a hint.
+* **Count a town before you go in.** Aim down your sights at a district and the hint bar tells you roughly how many zombies are in its streets: *"Downtown, 140 m: a horde, about 85 in the streets."* A gun with a scope reads out to 300 m and gives a number; iron sights read out to 150 m and give only a rough size (a few, a dozen or so, a crowd, a horde). A district you've glassed goes on the population map as if you'd walked through it, so you can map a city from a rooftop. Off with `<Census scouting="false">`.
 * Clearing every zombie in a building puts a **Cleared** marker on your map.
 * These markers show only their icon, so they don't bury the map's names: hover one to see what it is. Facility markers and your own waypoints keep their labels (`<Census quietLabels>`).
 * Clearing a district's streets and all its buildings **reclaims** it: you get a one-time XP reward, a map marker, and a **permanent loot-stage bonus** there.

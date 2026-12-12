@@ -87,6 +87,7 @@ namespace Attrition
         // Census
         public static bool Census = true, ClearedMarkers = true, PopulationMap = true, QuietMapLabels = true;
         public static float ScoutRadius = 200f;
+        public static bool Scouting = true;
         public static int DenseThreshold = 60, ModerateThreshold = 20;
         public static int ReclaimXP = 1500;
         public static float ReclaimedLootBonus = 10f;
@@ -389,6 +390,7 @@ namespace Attrition
                     PopulationMap = AttrBool(cen, "populationMap", PopulationMap);
                     QuietMapLabels = AttrBool(cen, "quietLabels", QuietMapLabels);
                     ScoutRadius = Float(cen, "scoutRadius", ScoutRadius);
+                    Scouting = AttrBool(cen, "scouting", Scouting);
                     DenseThreshold = (int)Float(cen, "dense", DenseThreshold);
                     ModerateThreshold = (int)Float(cen, "moderate", ModerateThreshold);
                     SyncRadius = Math.Max(ScoutRadius, Float(cen, "syncRadius", SyncRadius));
