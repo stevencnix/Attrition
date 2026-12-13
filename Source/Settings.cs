@@ -79,6 +79,7 @@ namespace Attrition
         public static int HearingCallIn = 12;
         public static bool Noisemakers = true;
         public static bool Bodies = true, BodiesCorpses = true;
+        public static float BodiesCorpseDays = 2f, BodiesBonesDays = 1f;
         public static float BodiesRotHours = 6f, BodiesHalfLifeDays = 2f, BodiesSmell = 0.15f, BodiesSickPerBody = 0.0004f;
         public static int BodiesStenchAt = 15, BodiesBurnPerFire = 30;
         public static bool MovingHerds = true;
@@ -363,6 +364,8 @@ namespace Attrition
                 {
                     Bodies = AttrBool(bo, "enabled", Bodies);
                     BodiesCorpses = AttrBool(bo, "corpses", BodiesCorpses);
+                    BodiesCorpseDays = Mathf.Max(0.05f, Float(bo, "corpseDays", BodiesCorpseDays));
+                    BodiesBonesDays = Mathf.Max(0.05f, Float(bo, "bonesDays", BodiesBonesDays));
                     BodiesRotHours = Mathf.Max(0.1f, Float(bo, "rotHours", BodiesRotHours));
                     BodiesHalfLifeDays = Mathf.Max(0.1f, Float(bo, "halfLifeDays", BodiesHalfLifeDays));
                     BodiesSmell = Mathf.Max(0f, Float(bo, "smell", BodiesSmell));

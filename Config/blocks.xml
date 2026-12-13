@@ -167,6 +167,36 @@
 		<drop event="Destroy" name="resourceScrapIron" count="5,15" />
 	</append>
 
+	<!-- Corpses (Source/Corpses.cs, Source/Bodies.cs): the corpse block a killed zombie leaves. Rots to bones after
+	     about <Bodies corpseDays>, and the bones are gone after <Bodies bonesDays>. Weaker than the decor corpses in
+	     POIs (20 HP, not 80) so a few blade or club hits clear one; butcher them for flesh, nitrate and bone. -->
+	<append xpath="/blocks">
+		<block name="attritionCorpse1">
+			<property name="Extends" value="goreBlockHumanCorpse1" />
+			<property name="Class" value="Attrition.AttritionCorpse, Attrition" />
+			<property name="RotTo" value="attritionCorpseBones" />
+			<property name="RotStage" value="corpse" />
+			<property name="MaxDamage" value="20" />
+			<property name="CreativeMode" value="None" />
+		</block>
+		<block name="attritionCorpse2">
+			<property name="Extends" value="attritionCorpse1" />
+			<property name="Model" value="@:Entities/Zombies/Common/Prefabs/corpse2Prefab.prefab" />
+		</block>
+		<block name="attritionCorpse3">
+			<property name="Extends" value="attritionCorpse1" />
+			<property name="Model" value="@:Entities/Zombies/Common/Prefabs/corpse3Prefab.prefab" />
+		</block>
+		<block name="attritionCorpseBones">
+			<property name="Extends" value="goreBlockHumanBones" />
+			<property name="Class" value="Attrition.AttritionCorpse, Attrition" />
+			<property name="RotTo" value="air" />
+			<property name="RotStage" value="bones" />
+			<property name="MaxDamage" value="10" />
+			<property name="CreativeMode" value="None" />
+		</block>
+	</append>
+
 	<!-- Plumbing (Source/Plumbing.cs). A Plumbed Sink draws the water that the dew collectors in its land claim
 	     have made: Drink (a tap) and Fill jars. A Water Tank (Source/WaterTank.cs) holds a water level, pulls the
 	     water the claim's collectors make, and the sink drinks it down first. AttritionPlumbing: sink. -->
