@@ -36,6 +36,7 @@ namespace Attrition
             float dt = UnityEngine.Time.deltaTime;
             Patch_NoiseMigration.Tick(w, dt);
             Bodies.Tick(w, dt);
+            Appliances.Tick(w);
             Siege.Tick(w, dt);
             Streets.Tick(w, dt);
             MovingHerds.Tick(w, dt);

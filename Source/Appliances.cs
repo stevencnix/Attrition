@@ -11,6 +11,10 @@ namespace Attrition
     /// entity), so the outlet is an ordinary powered block wired like a light, and the appliance checks
     /// the outlets next to it.
     ///
+    /// Each appliance gets its own outlet, the Appliance Plug (AttritionPlug), put in a free cell next to
+    /// it by the server, and the wire tool aimed at an appliance acts on that plug, so to the player the
+    /// appliance itself takes the wire. The plug goes when the appliance goes, and comes back if it's broken.
+    ///
     /// Block properties:
     /// * AttritionWatts (appliance): what it draws through the outlet it touches. Any value above 0
     ///   makes the workstation electric.
@@ -26,13 +30,14 @@ namespace Attrition
     public static class Appliances
     {
         public const string WattsProp = "AttritionWatts", SpeedProp = "AttritionSpeed", OutletProp = "AttritionOutlet",
-            ToolsProp = "AttritionTools", ToolQualityProp = "AttritionToolQuality";
+            ToolsProp = "AttritionTools", ToolQualityProp = "AttritionToolQuality", PlugProp = "AttritionPlug",
+            PlugBlock = "attritionAppliancePlug";
 
         public struct Info
         {
             public int Watts;
             public float Speed;
-            public bool Outlet;
+            public bool Outlet, Plug;
             public ItemValue[] Tools;
         }
 
@@ -48,11 +53,122 @@ namespace Attrition
             Vector3i.up, Vector3i.down, Vector3i.forward, Vector3i.back, Vector3i.left, Vector3i.right,
         };
 
+        private static readonly HashSet<Vector3i> needPlug = new HashSet<Vector3i>();
+        private static readonly HashSet<Vector3i> removed = new HashSet<Vector3i>();
+        private static readonly Dictionary<Vector3i, float> plugChecked = new Dictionary<Vector3i, float>();
+
         public static void Clear()
         {
             infos.Clear();
             poweredCache.Clear();
             drawCache.Clear();
+            needPlug.Clear();
+            removed.Clear();
+            plugChecked.Clear();
+        }
+
+        /// <summary>The block at pos, or its multiblock parent, and that parent's position.</summary>
+        public static BlockValue Root(WorldBase w, ref Vector3i pos)
+        {
+            BlockValue bv = w.GetBlock(pos);
+            if (bv.ischild) { pos += bv.parent; bv = w.GetBlock(pos); }
+            return bv;
+        }
+
+        /// <summary>An outlet (an Appliance Plug first) touching the appliance at pos, or null.</summary>
+        public static Vector3i? OutletOf(WorldBase w, Vector3i pos)
+        {
+            Footprint(pos, w.GetBlock(pos));
+            Vector3i? any = null;
+            foreach (Vector3i f in footprint)
+                foreach (Vector3i d in Dirs)
+                {
+                    Vector3i q = f + d;
+                    Info i = Get(w.GetBlock(q).Block);
+                    if (i.Plug) return q;
+                    if (i.Outlet && any == null) any = q;
+                }
+            return any;
+        }
+
+        /// <summary>Server, from the station's tick: make sure it has an outlet (placed next frame, not mid-tick).</summary>
+        public static void CheckPlug(Vector3i pos)
+        {
+            float now = Time.time;
+            if (plugChecked.TryGetValue(pos, out float t) && now - t < 10f) return;
+            plugChecked[pos] = now;
+            needPlug.Add(pos);
+        }
+
+        /// <summary>Server: an appliance was removed; its plug goes too.</summary>
+        public static void OnRemoved(Vector3i pos, BlockValue bv)
+        {
+            Footprint(pos, bv);
+            foreach (Vector3i f in footprint)
+                foreach (Vector3i d in Dirs) removed.Add(f + d);
+            plugChecked.Remove(pos);
+        }
+
+        public static void Tick(World w)
+        {
+            if (removed.Count > 0)
+            {
+                foreach (Vector3i q in removed)
+                {
+                    if (!Get(w.GetBlock(q).Block).Plug || Touches(w, q)) continue;
+                    w.SetBlockRPC(new BlockValueRef(q.x, q.y, q.z), BlockValue.Air);
+                }
+                removed.Clear();
+            }
+            if (needPlug.Count > 0)
+            {
+                foreach (Vector3i pos in needPlug)
+                {
+                    BlockValue bv = w.GetBlock(pos);
+                    if (!IsAppliance(bv.Block) || OutletOf(w, pos) != null) continue;
+                    Vector3i? spot = PlugSpot(w, pos, bv);
+                    BlockValue plug = Block.GetBlockValue(PlugBlock);
+                    if (spot == null || plug.isair)
+                    {
+                        if (Settings.Debug) Log.Out($"[Attrition] No room for an appliance plug next to {bv.Block.GetBlockName()} at {pos}");
+                        continue;
+                    }
+                    Vector3i s = spot.Value;
+                    w.SetBlockRPC(new BlockValueRef(s.x, s.y, s.z), plug);
+                }
+                needPlug.Clear();
+            }
+        }
+
+        private static bool Touches(WorldBase w, Vector3i q)
+        {
+            foreach (Vector3i d in Dirs)
+            {
+                Vector3i a = q + d;
+                if (IsAppliance(Root(w, ref a).Block)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>A free cell next to the appliance: beside it on solid floor first, then on top of it.</summary>
+        private static Vector3i? PlugSpot(World w, Vector3i pos, BlockValue bv)
+        {
+            Footprint(pos, bv);
+            Vector3i[] sides = { Vector3i.back, Vector3i.forward, Vector3i.left, Vector3i.right };
+            foreach (Vector3i f in footprint)
+                foreach (Vector3i d in sides)
+                {
+                    Vector3i q = f + d;
+                    if (footprint.Contains(q) || !w.GetBlock(q).isair) continue;
+                    BlockValue below = w.GetBlock(q + Vector3i.down);
+                    if (!below.isair && below.Block?.shape != null && below.Block.shape.IsSolidCube) return q;
+                }
+            foreach (Vector3i f in footprint)
+            {
+                Vector3i q = f + Vector3i.up;
+                if (!footprint.Contains(q) && w.GetBlock(q).isair) return q;
+            }
+            return null;
         }
 
         public static Info Get(Block b)
@@ -63,6 +179,7 @@ namespace Attrition
             b.Properties.ParseInt(WattsProp, ref i.Watts);
             b.Properties.ParseFloat(SpeedProp, ref i.Speed);
             b.Properties.ParseBool(OutletProp, ref i.Outlet);
+            b.Properties.ParseBool(PlugProp, ref i.Plug);
             i.Speed = Mathf.Clamp(i.Speed, 0.1f, 10f);
             string tools = null;
             b.Properties.ParseString(ToolsProp, ref tools);
@@ -163,6 +280,7 @@ namespace Attrition
             Appliances.Info info = Appliances.Get(world.GetBlock(pos).Block);
             if (info.Watts <= 0) return;
 
+            if (!world.IsRemote()) Appliances.CheckPlug(pos);
             bool on = Appliances.Powered(world, pos);
             bool working = on && Appliances.HasWork(__instance);
             if (working != __instance.isBurning) __instance.IsBurning = working; // the setter marks it for sync
@@ -257,6 +375,52 @@ namespace Attrition
             t *= XUiM_Recipes.CraftingTimeModifier;
             __result = t < 0f ? 0f : t;
             return false;
+        }
+    }
+
+    /// <summary>The appliance's plug goes with it.</summary>
+    [HarmonyPatch(typeof(BlockWorkstation), nameof(BlockWorkstation.OnBlockRemoved))]
+    public static class Patch_AppliancePlugRemoved
+    {
+        public static void Postfix(WorldBase world, Vector3i _blockPos, BlockValue _blockValue)
+        {
+            if (world == null || world.IsRemote() || _blockValue.ischild || !Appliances.IsAppliance(_blockValue.Block)) return;
+            Appliances.OnRemoved(_blockPos, _blockValue);
+        }
+    }
+
+    /// <summary>
+    /// The wire tool only takes powered blocks, so while it's held, aiming at an appliance aims at its
+    /// outlet (its plug) instead: every vanilla step (the power readout, starting a wire, ending one,
+    /// cutting one) then works on the plug, and to the player the appliance takes the wire.
+    /// </summary>
+    [HarmonyPatch]
+    public static class Patch_ApplianceWireTool
+    {
+        private static IEnumerable<MethodBase> TargetMethods()
+        {
+            yield return AccessTools.Method(typeof(ItemActionConnectPower), nameof(ItemActionConnectPower.OnHoldingUpdate));
+            yield return AccessTools.Method(typeof(ItemActionConnectPower), nameof(ItemActionConnectPower.ExecuteAction));
+            yield return AccessTools.Method(typeof(ItemActionConnectPower), nameof(ItemActionConnectPower.GetCrosshairType));
+        }
+
+        public static void Prefix(ItemActionData _actionData, out Vector3i? __state)
+        {
+            __state = null;
+            if (!(_actionData?.invData?.holdingEntity is EntityPlayerLocal p) || p.HitInfo == null || !p.HitInfo.bHitValid) return;
+            WorldBase w = _actionData.invData.world;
+            Vector3i pos = p.HitInfo.hit.blockPos;
+            if (w == null || !Appliances.IsAppliance(Appliances.Root(w, ref pos).Block)) return;
+            Vector3i? outlet = Appliances.OutletOf(w, pos);
+            if (outlet == null) return;
+            __state = p.HitInfo.hit.blockPos;
+            p.HitInfo.hit.blockPos = outlet.Value;
+        }
+
+        public static void Postfix(ItemActionData _actionData, Vector3i? __state)
+        {
+            if (__state == null || !(_actionData?.invData?.holdingEntity is EntityPlayerLocal p) || p.HitInfo == null) return;
+            p.HitInfo.hit.blockPos = __state.Value;
         }
     }
 
