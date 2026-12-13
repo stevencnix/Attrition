@@ -229,4 +229,15 @@
 			</property>
 		</item>
 	</append>
+
+	<!-- Motor tools run without fuel: the chainsaw and auger never use up gas, and their
+	     (auto) reload fills them for free, so they never need a gas can. -->
+	<append xpath="/items/item[@name='meleeToolAxeT3Chainsaw' or @name='meleeToolPickT3Auger']/property[@class='Action0']">
+		<property name="Infinite_ammo" value="true"/>
+	</append>
+	<append xpath="/items/item[@name='meleeToolAxeT3Chainsaw' or @name='meleeToolPickT3Auger']">
+		<effect_group name="attritionNoFuel" tiered="false">
+			<passive_effect name="InfiniteAmmo" operation="base_set" value="1"/>
+		</effect_group>
+	</append>
 </configs>
