@@ -117,14 +117,14 @@ namespace Attrition
     /// <summary>
     /// Vanilla removes a zombie's ragdoll 30 s after it dies and leaves nothing behind (its CorpseBlock
     /// property is no longer read). Leave a corpse block where it lay instead: saved with the chunk, so a
-    /// street you cleared stays littered. Butcher them for rotting flesh, nitrate and bone; fire and
-    /// explosions break them. Not inside land claims or trader areas, and not when the corpse was hacked
+    /// street you cleared stays littered until they rot away (BlockAttritionCorpse). Butcher them for
+    /// rotting flesh, nitrate and bone; blades, fire and explosions break them. Not inside land claims or trader areas, and not when the corpse was hacked
     /// apart (DeadBodyHitPoints used up).
     /// </summary>
     [HarmonyPatch(typeof(World), nameof(World.unloadEntity))]
     public static class Patch_BodiesCorpseBlock
     {
-        private static readonly string[] Blocks = { "goreBlockHumanCorpse1", "goreBlockHumanCorpse2", "goreBlockHumanCorpse3" };
+        private static readonly string[] Blocks = { "attritionCorpse1", "attritionCorpse2", "attritionCorpse3" };
         private static readonly Vector3i[] Around =
         {
             Vector3i.zero, new Vector3i(1, 0, 0), new Vector3i(-1, 0, 0), new Vector3i(0, 0, 1), new Vector3i(0, 0, -1),

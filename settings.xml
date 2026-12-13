@@ -89,8 +89,10 @@
 	     destroy 8. Reclaiming a district buries its dead.
 	     corpses: vanilla removes a dead zombie after 30 s and leaves nothing. With this on, a corpse block
 	     is left where it lay (not in land claims or trader areas), saved with the world: butcher it for
-	     rotting flesh, nitrate and bone, or burn or blow it up. -->
-	<Bodies enabled="true" corpses="true" rotHours="6" halfLifeDays="2" smell="0.15" stenchAt="15" sickPerBody="0.0004" burnPerFire="30" />
+	     rotting flesh, nitrate and bone, or break it with a blade, fire or explosives. Corpses rot to bones
+	     after about corpseDays game days, and the bones are gone after about bonesDays more (each give or
+	     take a quarter). -->
+	<Bodies enabled="true" corpses="true" corpseDays="2" bonesDays="1" rotHours="6" halfLifeDays="2" smell="0.15" stenchAt="15" sickPerBody="0.0004" burnPerFire="30" />
 
 	<!-- ===== PACKED STREETS =====
 	     Towns are full when you get there, not filled in around you. Every downtown, commercial,
