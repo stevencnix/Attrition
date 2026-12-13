@@ -212,6 +212,7 @@ A sink in your base, plumbed to your dew collectors and water tanks. Both are al
 * **Nothing essential is loot-only:** stumps yield beeswax (and honey) for building an apiary, beeswax can also be made from honey, sham sandwiches are craftable (antibiotics need them), and scrapping quality-6 gear can recover a Legendary Part.
 * **Food pressure:** with finite loot, the land has to feed you. Crops and wild plants yield 50% more.
 * **A cure is always within reach:** herbal antibiotics are known from the start (campfire and cooking pot), and every trader always has antibiotics for sale.
+* **Motor tools run without fuel:** the chainsaw and auger never use up gas, so they don't need gas cans.
 * **Repairs matter:** salvaging yields 25% more parts, and a repair-kit recipe makes two.
 * **Bigger stacks:** stackable items without quality stack ×4 (resources 24,000, blocks 2,000, food and medicine 40). This uses the game's own Stack Size Multiplier, and your sandbox choice wins if you set one.
 * **Craft from storage:** inside your own land claim, the storage boxes in that claim count toward crafting. The recipe list, ingredient counts, max-craft and the craft itself all see them, and ingredients come from your inventory first, then the boxes. Locked boxes you can't open are skipped. It works in multiplayer too: the server takes the items for clients.
