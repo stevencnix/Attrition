@@ -7,7 +7,8 @@
 	</append>
 
 	<!-- Electric appliances (Source/Appliances.cs). A workstation with no fuel slot that runs only while
-	     a powered Appliance Outlet touches it. AttritionWatts: what it draws through that outlet.
+	     a powered Appliance Outlet touches it. Every appliance gets its own outlet, the Appliance Plug, placed
+	     next to it automatically, and the wire tool aimed at the appliance wires that plug. AttritionWatts: what it draws through that outlet.
 	     AttritionSpeed: crafting and smelting speed while powered (1 = vanilla). AttritionTools: tools built in,
 	     whose crafting-time effects apply at AttritionToolQuality. No fire, no heat, no smoke. -->
 	<append xpath="/blocks">
@@ -20,6 +21,19 @@
 			<property name="CustomIconTint" value="7FB2FF" />
 			<property name="EconomicValue" value="40" />
 			<property name="SortOrder2" value="0007" />
+		</block>
+
+		<!-- An appliance's own outlet: placed next to it by the mod, removed with it. Not craftable, can't be picked
+		     up, drops nothing. Wire the appliance and the wire goes here. -->
+		<block name="attritionAppliancePlug">
+			<property name="Extends" value="attritionApplianceOutlet" param1="CreativeMode" />
+			<property name="CreativeMode" value="None" />
+			<property name="AttritionPlug" value="true" />
+			<property name="DescriptionKey" value="attritionAppliancePlugDesc" />
+			<property name="CanPickup" value="false" />
+			<property name="TakeDelay" value="0" />
+			<dropextendsoff />
+			<drop event="Destroy" count="0" />
 		</block>
 
 		<block name="attritionElectricForge">

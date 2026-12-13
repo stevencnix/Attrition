@@ -176,7 +176,7 @@ Vanilla's +1 health and stamina per player level is removed; these replace it.
 
 ### Electric appliances
 
-Once you have power, your base can stop burning wood. Each appliance is a workstation with no fuel slot that runs only while it touches a powered **Appliance Outlet**. Wire the outlet to a generator, battery bank or solar bank, the same way you'd wire a light.
+Once you have power, your base can stop burning wood. Each appliance is a workstation with no fuel slot that runs only while it has power. **Wire the appliance itself** to a generator, battery bank or solar bank, the same way you'd wire a light. Each one comes with a small plug, put next to it when you place it, and that's where the wire goes. (The game lets a block be a workstation or a powered block, not both, so the plug carries the power.) The plug goes when you pick the appliance up, and comes back if it gets broken. An **Appliance Outlet** still works too: it powers every appliance placed against it.
 
 | Appliance | Does what | Draw | Speed |
 |---|---|---|---|
@@ -185,7 +185,7 @@ Once you have power, your base can stop burning wood. Each appliance is a workst
 | **Electric Chemistry Station** | everything the chemistry station brews | 40 W | 1.5× |
 
 * **No fire, smoke or heat.** Cooking and smelting add nothing to the heat that calls screamers, and the stove won't burn you.
-* **Power is real.** An outlet draws what the appliances touching it need (1 W with none), so a generator's fuel and a battery's charge go down. When the power drops, crafting and smelting stop, even with the window open, and the station says why when you look at it. A generator engine gives 100 W, a solar cell 30 W, a car battery 50 W.
+* **Power is real.** A plug or outlet draws what the appliances touching it need (1 W with none), so a generator's fuel and a battery's charge go down. When the power drops, crafting and smelting stop, even with the window open, and the station says why when you look at it. A generator engine gives 100 W, a solar cell 30 W, a car battery 50 W.
 * **Getting them:** the outlet and the three appliances are one Electrician blueprint, the last one Electrician magazines teach. They can't be learned by reverse engineering or salvaged from POI stoves.
 * Draw and speed are the `AttritionWatts` and `AttritionSpeed` properties of each block in `Config/blocks.xml`.
 
