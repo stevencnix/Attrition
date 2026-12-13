@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
 using UnityEngine;
 
@@ -111,6 +112,69 @@ namespace Attrition
         }
 
         public static void Clear() { warned.Clear(); near.Clear(); timer = 0f; }
+    }
+
+    /// <summary>
+    /// Vanilla removes a zombie's ragdoll 30 s after it dies and leaves nothing behind (its CorpseBlock
+    /// property is no longer read). Leave a corpse block where it lay instead: saved with the chunk, so a
+    /// street you cleared stays littered. Butcher them for rotting flesh, nitrate and bone; fire and
+    /// explosions break them. Not inside land claims or trader areas, and not when the corpse was hacked
+    /// apart (DeadBodyHitPoints used up).
+    /// </summary>
+    [HarmonyPatch(typeof(World), nameof(World.unloadEntity))]
+    public static class Patch_BodiesCorpseBlock
+    {
+        private static readonly string[] Blocks = { "goreBlockHumanCorpse1", "goreBlockHumanCorpse2", "goreBlockHumanCorpse3" };
+        private static readonly Vector3i[] Around =
+        {
+            Vector3i.zero, new Vector3i(1, 0, 0), new Vector3i(-1, 0, 0), new Vector3i(0, 0, 1), new Vector3i(0, 0, -1),
+            new Vector3i(1, 0, 1), new Vector3i(-1, 0, 1), new Vector3i(1, 0, -1), new Vector3i(-1, 0, -1),
+        };
+
+        public static void Prefix(World __instance, Entity _e, EnumRemoveEntityReason _reason)
+        {
+            if (!Settings.Bodies || !Settings.BodiesCorpses || _reason != EnumRemoveEntityReason.Killed) return;
+            if (!(_e is EntityEnemy z) || z.isEntityRemote || !z.IsDead() || !Zones.IsZombie(z)) return;
+            if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
+            int hp = EntityClass.list.TryGetValue(z.entityClass, out EntityClass ec) ? ec.DeadBodyHitPoints : 0;
+            if (hp > 0 && z.DeathHealth <= -hp) return; // hacked apart
+            try { Place(__instance, Where(z)); }
+            catch (System.Exception ex) { if (Settings.Debug) Log.Warning($"[Attrition] Corpse block: {ex.Message}"); }
+        }
+
+        private static Vector3 Where(EntityAlive z)
+        {
+            Transform pelvis = z.emodel != null ? z.emodel.GetPelvisTransform() : null;
+            return pelvis != null ? pelvis.position + Origin.position : z.position;
+        }
+
+        private static void Place(World w, Vector3 at)
+        {
+            Vector3i c = World.worldToBlockPos(at);
+            if (!(w.GetChunkFromWorldPos(c) is Chunk) || w.IsWithinTraderArea(c) || Claimed(c)) return;
+            foreach (Vector3i d in Around)
+                for (int y = 1; y >= -2; y--)
+                {
+                    Vector3i pos = c + d + new Vector3i(0, y, 0);
+                    if (pos.y < 1 || pos.y > 253 || !w.GetBlock(pos).isair || w.IsWater(pos)) continue;
+                    BlockValue below = w.GetBlock(pos + Vector3i.down);
+                    if (below.isair || below.Block?.shape == null || !below.Block.shape.IsSolidCube) continue;
+                    BlockValue bv = Block.GetBlockValue(Blocks[Random.Range(0, Blocks.Length)]);
+                    if (bv.isair) return;
+                    bv.rotation = (byte)Random.Range(0, 4);
+                    w.SetBlockRPC(new BlockValueRef(pos.x, pos.y, pos.z), bv);
+                    return;
+                }
+        }
+
+        private static bool Claimed(Vector3i pos)
+        {
+            var players = GameManager.Instance.GetPersistentPlayerList()?.Players?.Values;
+            if (players == null) return false;
+            int half = GameStats.GetInt(EnumGameStats.LandClaimSize) / 2;
+            return players.Where(p => p.LPBlocks != null).SelectMany(p => p.LPBlocks)
+                .Any(lp => Mathf.Abs(lp.x - pos.x) <= half && Mathf.Abs(lp.z - pos.z) <= half);
+        }
     }
 
     /// <summary>Fire burns bodies; other explosions destroy a few.</summary>
