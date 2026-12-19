@@ -94,6 +94,16 @@
 	     Console: athive shows what towns know; athive set 0-4 [guns|melee|stealth] changes the one you're in. -->
 	<Hive enabled="true" firstStage="150" topStage="1000" spread="0.25" forgetPerDay="0.03" speed="1" />
 
+	<!-- Towns that have learned stealth hunt for you (needs Hive, Roaming search). A zombie that sees a body you
+	     left unseen in the last 5 minutes searches around it with a few others. From skill 2, searchers that
+	     cross your path follow it for 60-100 s' worth of steps; water, a vehicle or distance loses them. -->
+	<Hunt enabled="true" />
+
+	<!-- A learned town (stage 2 and up) under heavy attack calls zombies from the nearest other town. pressure:
+	     kills there, halving every 3 minutes. They take at least 2 minutes to arrive, you're warned, and they
+	     come out of the sending town's own count. At most maxSize, once per everyMinutes (real) per town. -->
+	<Reinforcements enabled="true" pressure="40" everyMinutes="20" maxSize="50" />
+
 	<!-- How a learned town fights (needs Hive). Guns learned: zombies you aim at zigzag, then run for cover on
 	     the way to you. Melee learned: they sidestep your blade, then hang back until three can rush you
 	     together. Either one well learned: some swing round to your sides. Only the maxZombies nearest ones

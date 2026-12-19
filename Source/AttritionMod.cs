@@ -19,6 +19,7 @@ namespace Attrition
             ModEvents.GameUpdate.RegisterHandler(PopulationMap.OnUpdate);
             ModEvents.EntityKilled.RegisterHandler(Bodies.OnKilled);
             ModEvents.EntityKilled.RegisterHandler(Hive.OnKilled);
+            ModEvents.EntityKilled.RegisterHandler(Hunt.OnKilled);
             ModEvents.GameUpdate.RegisterHandler(TimerWatchdog.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(PlaytestLog.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(RevenantRespawn.OnUpdate);
@@ -43,7 +44,9 @@ namespace Attrition
             MovingHerds.Tick(w, dt);
             Herds.Tick(w, dt);
             Stealth.Tick(w, dt);
+            Hunt.Tick(w, dt);
             Hive.Tick(w, dt);
+            Reinforcements.Tick(w, dt);
             Tactics.Tick(w, dt);
             Regrowth.Tick(w, dt);
             if (Registry.Loaded) Revenants.Tick(w, dt);
@@ -72,6 +75,7 @@ namespace Attrition
             XPFeed.Clear();
             Patch_Hearing.Clear();
             Stealth.Clear();
+            Hunt.Clear();
             Tactics.Clear();
             Noisemakers.Clear();
             Bodies.Clear();

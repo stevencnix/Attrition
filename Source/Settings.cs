@@ -82,6 +82,9 @@ namespace Attrition
         public static float StealthReact = 4f;
         public static bool Hive = true;
         public static float HiveFirst = 150f, HiveTop = 1000f, HiveSpread = 0.25f, HiveForget = 0.03f, HiveSpeed = 1f;
+        public static bool Hunt = true, Reinforce = true;
+        public static float ReinforcePressure = 40f, ReinforceEveryMinutes = 20f;
+        public static int ReinforceMax = 50;
         public static bool Tactics = true;
         public static int TacticsMax = 30;
         public static bool Noisemakers = true;
@@ -380,6 +383,16 @@ namespace Attrition
                     HiveSpread = Mathf.Clamp01(Float(hv, "spread", HiveSpread));
                     HiveForget = Mathf.Clamp01(Float(hv, "forgetPerDay", HiveForget));
                     HiveSpeed = Mathf.Clamp01(Float(hv, "speed", HiveSpeed));
+                }
+                XElement hu = root.Element("Hunt");
+                if (hu != null) Hunt = AttrBool(hu, "enabled", Hunt);
+                XElement rf = root.Element("Reinforcements");
+                if (rf != null)
+                {
+                    Reinforce = AttrBool(rf, "enabled", Reinforce);
+                    ReinforcePressure = Mathf.Max(1f, Float(rf, "pressure", ReinforcePressure));
+                    ReinforceEveryMinutes = Mathf.Max(1f, Float(rf, "everyMinutes", ReinforceEveryMinutes));
+                    ReinforceMax = Mathf.Clamp((int)Float(rf, "maxSize", ReinforceMax), 5, 100);
                 }
                 XElement tc = root.Element("Tactics");
                 if (tc != null)
