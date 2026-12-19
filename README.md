@@ -95,7 +95,20 @@ Every sound you make carries, and the zombies that hear it come to look. Nothing
 * **They fight back.** A town that knows guns sends zombies that zigzag when you aim at them and run for cover. One that knows melee sidesteps your blade and waits to rush you three at a time. Well-taught zombies swing round to your sides. Tune it with `<Tactics>`.
 * **They hunt.** A town that knows stealth searches around the bodies you leave, and well-taught zombies follow your trail. Cross water, drive off or keep your lead to lose them. Tune it with `<Hunt>`.
 * **They call for help.** Press a learned town hard and the next town sends zombies. You're told how many, from where and how long you have, and they leave that town's own count. Tune it with `<Reinforcements>`.
-* **Bosses.** Every town and city has one holding a district, and three more roam with an escort. The **Warden** is armoured in front, the **Caller** screams for help, and the **Stalker** follows your trail and runs when hurt. You'll know them on sight: a giant soldier burst out of his own armour and burning inside, a tall hooded skull lit violet from inside, and a clawed beast glowing red under its skin. Their district can't be reclaimed while they live. Killed is dead for good, and their town loses two stages. Tune it with `<Bosses>`; `atboss` lists them.
+* **Bosses.** Every town and city has one holding a district, and three more roam with an escort. There are ten kinds, each with its own shape and light, so you know which one it is before it reaches you. Their district can't be reclaimed while they live. Killed is dead for good, and their town loses two stages. Tune it with `<Bosses>`; `atboss` lists them, and `atboss spawn <kind>` puts one near you to try.
+
+  | Boss | What it does | How to beat it |
+  |---|---|---|
+  | **Warden** | Armoured in front | Get behind it, or blow the armour off |
+  | **Caller** | Keeps away and screams for help | Thin the streets first, or lure them off |
+  | **Stalker** | Follows your trail, runs when hurt | Leave it nowhere to run |
+  | **Butcher** | Charges in a straight line | Let it hit a wall: it's stunned and soft |
+  | **Matron** | Mends zombies and raises the dead | Kill her first, away from bodies |
+  | **Furnace** | Burns anyone close | Water, rain, or wait for its fire to sink |
+  | **Shade** | Hardly hurt in the dark | Keep a light on it, or come by day |
+  | **Brood** | Crawlers burst out as it's hurt | Set it on fire first |
+  | **Conductor** | Shocks everyone near | Back off or get behind a wall, then hit it while it's spent. A stun baton overloads it |
+  | **Quarryman** | Throws boulders, bullets hardly mark it | Get close with a pickaxe |
 * **They roam.** Street groups wander across town a long shuffle at a time, keeping roughly to one direction and staying in the streets. A street you cleared fills back up from next door, and crowds turn up where you didn't leave them.
 * **They lose interest.** A zombie that loses you walks to where it last had you, looks around for up to a minute, then goes back to wandering. One that came to look at a noise and found nothing wanders around the spot for a while, then drifts off: a street group roams on, and anyone else walks back to where it came from. Sleepers a fight woke may follow a herd to the noise, but never join it, so they always head back into their building.
 * **They stay where you left them.** Walk away and each street zombie's spot is remembered by its area (saved with the world). Come back and it's there again, so the crowd you led to the gas station is still at the gas station.

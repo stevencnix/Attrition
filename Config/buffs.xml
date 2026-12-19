@@ -10,7 +10,7 @@
 			<passive_effect name="HarvestCount" operation="perc_add" value=".25" tags="salvageHarvest"/>
 		</effect_group>
 	</append>
-	<!-- Bosses (Source/Bosses.cs): health by where they live, and the mark of a Warden whose armour is gone. -->
+	<!-- Bosses (Source/Bosses.cs): health by where they live, the mark of a Warden whose armour is gone, and what they do in a fight. -->
 	<append xpath="/buffs">
 		<buff name="buffAttritionBoss" hidden="true" remove_on_death="false">
 			<stack_type value="ignore"/>
@@ -20,6 +20,35 @@
 		<buff name="buffAttritionArmorBroken" hidden="true" remove_on_death="false">
 			<stack_type value="ignore"/>
 			<duration value="0"/>
+		</buff>
+		<!-- Soft for a moment: the Butcher stunned, the Furnace burnt low, the Conductor spent (Source/BossMoves.cs). -->
+		<buff name="buffAttritionBossOpen" hidden="true">
+			<stack_type value="replace"/>
+			<duration value="7"/>
+		</buff>
+		<!-- The Conductor is about to let go. -->
+		<buff name="buffAttritionBossCharged" hidden="true">
+			<stack_type value="replace"/>
+			<duration value="5"/>
+		</buff>
+		<!-- What they do to you. -->
+		<buff name="buffAttritionTrampled" hidden="true">
+			<damage_type value="bashing"/>
+			<stack_type value="replace"/>
+			<duration value="1"/>
+			<effect_group><triggered_effect trigger="onSelfBuffStart" action="ModifyStats" stat="Health" operation="subtract" value="45"/></effect_group>
+		</buff>
+		<buff name="buffAttritionArc" hidden="true">
+			<damage_type value="electrical"/>
+			<stack_type value="replace"/>
+			<duration value="1"/>
+			<effect_group><triggered_effect trigger="onSelfBuffStart" action="ModifyStats" stat="Health" operation="subtract" value="30"/></effect_group>
+		</buff>
+		<buff name="buffAttritionScorched" name_key="buffAttritionScorched" description_key="buffAttritionScorchedDesc" icon="ui_game_symbol_fire" icon_color="255,90,0">
+			<damage_type value="heat"/>
+			<stack_type value="replace"/>
+			<duration value="3"/>
+			<effect_group><passive_effect name="HealthChangeOT" operation="base_subtract" value="5"/></effect_group>
 		</buff>
 	</append>
 	<!-- Revenant death: the zombie carrying your gear is tougher the further you'd come (Source/Revenant.cs sets the cvars). -->
