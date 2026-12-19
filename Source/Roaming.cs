@@ -114,6 +114,7 @@ namespace Attrition
             {
                 if (Settings.Roam) Rebook(w, z);
                 if (bloodMoon) continue; // the night's own AI runs the show
+                if (Hunt.Drives(w, z, now)) { searching.Remove(z.entityId); curious.Remove(z.entityId); continue; }
                 if (Settings.Search && UpdateSearch(w, z, now)) { curious.Remove(z.entityId); continue; }
                 if (UpdateCurious(z, now)) continue;
                 if (z.GetAttackTarget() == null ? Stealth.Alone(z) : !Stealth.Rallies(z)) continue; // nobody falls in behind it (yet)
@@ -172,6 +173,7 @@ namespace Attrition
             if (!searching.TryGetValue(id, out SearchState s)) return false;
             if (z.GetAttackTarget() != null || now > s.Until) { searching.Remove(id); return false; }
             if (z.HasInvestigatePosition || now < s.Next) return true;
+            if (Hunt.Crosses(z, z.position)) return true; // your trail: Hunt takes it from here
             if (s.Left <= 0) { searching.Remove(id); return false; }
             Vector3 look = s.Spot + Jitter(8f);
             look.y = s.Spot.y;

@@ -126,7 +126,7 @@ namespace Attrition
 
         private static int Round(int n) => n < 10 ? n : Mathf.RoundToInt(n / 5f) * 5;
 
-        private static string Direction(Vector3 v)
+        public static string Direction(Vector3 v)
         {
             float a = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; // 0 = north (+z), 90 = east (+x)
             string[] names = { "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest" };

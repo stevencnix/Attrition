@@ -35,6 +35,7 @@ namespace Attrition
             Regrowth.Load(null);
             Contracts.Load(null);
             Revenants.Load(null);
+            Reinforcements.Load(null);
             ZombiesKilled = BloodMoonDrawn = 0;
             hive = null;
             Hive.Clear();
@@ -128,6 +129,7 @@ namespace Attrition
                     Contracts.Save(),
                     Revenants.Save(),
                     Loaded ? Hive.Save() : hive,
+                    Reinforcements.Save(),
                     new XElement("Districts", Districts.Select(d =>
                         new XElement("D", new XAttribute("k", d.Key), new XAttribute("z", (int)d.Value),
                             Reclaimed.Contains(d.Key) ? new XAttribute("r", 1) : null))));
@@ -152,6 +154,7 @@ namespace Attrition
                 Contracts.Load(root.Element("Contracts"));
                 Revenants.Load(root.Element("Revenants"));
                 hive = root.Element("Hive");
+                Reinforcements.Load(root.Element("Reinforcements"));
                 foreach (string m in ((string)root.Element("Milestones") ?? "").Split(','))
                     if (m.Length > 0) Milestones.Add(m);
                 foreach (XElement d in root.Element("Districts")?.Elements("D") ?? Enumerable.Empty<XElement>())
