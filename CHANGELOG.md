@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- **Seven more bosses, ten in all.** Each has its own body, light and way to be beaten, and the warning tells you how.
+  - The **Butcher**, under a bull's skull, charges in a straight line. Get it to hit a wall and it's stunned and takes far more damage.
+  - The **Matron**, with a halo of ribs and six arms, keeps behind the others, mends them and raises the bodies lying nearby. Those drop when she does.
+  - The **Furnace** burns anyone close. Water, rain, or its fire sinking (15 s in every 70) leaves it brittle; you can see the glow go down.
+  - The **Shade** is hardly hurt in the dark. Daylight, a lamp or your flashlight on it fixes that.
+  - The **Brood** lets out crawlers at 75, 50 and 25% health and when it dies, unless it's on fire at that moment.
+  - The **Conductor** lights up, then shocks everyone within 9 m who isn't behind a wall, and is spent for a few seconds. A shock (stun baton) overloads it.
+  - The **Quarryman** throws boulders. Bullets hardly mark it; mining tools break it up.
+  - Every kind turns up once before any comes twice. A save that already has bosses deals them again, except any you've hurt or killed. `atboss spawn <kind>` puts one near you to try.
 - **Bosses.** Every town and city has one holding a district, which can't be reclaimed until it's dead, and three more roam the county with an escort. The **Warden** is armoured in front: get behind it or blow the armour off. The **Caller** keeps its distance and screams for the neighbourhood. The **Stalker** follows your trail and runs to heal when hurt. You're warned when one is near. None of them can be mistaken for an ordinary zombie. The Warden is a giant soldier burst out of his own armour: a torn, fanged skull under his helmet, ribs open, one arm swollen and split by bone, burning from inside. The torn plates cover only his front and fall off when they break; on his back is a glowing growth to aim for. The Caller is a tall hooded skull lit from inside in violet. The Stalker is a horned, clawed beast with a mane and red light under its skin. They have a health bar and drop a boss loot bag. Killed is dead for good, and their town forgets two stages of what it learned. `atboss` in the console lists them; `<Bosses>` in settings.xml.
 - **Towns that know stealth hunt for you.** A zombie that sees a body you left unseen searches around it with a few others, spread out. Better-taught ones that cross your path follow it. Water, a vehicle or enough of a lead shakes them off, and they still have to find you. `<Hunt>` in settings.xml.
 - **Reinforcements.** Kill enough in a learned town in a short time and it calls zombies from the nearest other town. You're told how many, from where and how long you have. They come out of that town's own numbers, so it's emptier when you get there. `<Reinforcements>` in settings.xml.

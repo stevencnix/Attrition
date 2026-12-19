@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Threading.Tasks;
 using HarmonyLib;
 using UnityEngine;
 
@@ -9,9 +12,10 @@ namespace Attrition
 {
     /// <summary>
     /// What a boss looks like, so it can't be taken for an ordinary zombie. The Caller and the Stalker wear
-    /// creatures the game ships but never uses (Config/entityclasses.xml); this gives them their glow. The
-    /// Warden is the game's soldier, burst out of his armour: growths, bone and torn plates of our own (Models/, made
-    /// by scripts/gen_warden.py). The plates cover his front only, and fall off when the armour breaks. Runs on every game that draws the boss, not on a
+    /// creatures the game ships but never uses (Config/entityclasses.xml); this gives them their glow. The others
+    /// are the game's zombies with what they have become on top: pieces of our own (Models/, made by
+    /// scripts/gen_warden.py and gen_bosses.py), each on the bone it moves with. The Warden's plates cover his
+    /// front only, and fall off when the armour breaks. Runs on every game that draws the boss, not on a
     /// dedicated server. If anything here fails, the boss is only plainer.
     /// </summary>
     public class BossLook : MonoBehaviour
@@ -19,29 +23,61 @@ namespace Attrition
         private const string Broken = "buffAttritionArmorBroken";
         private static readonly int EmissiveOn = Shader.PropertyToID("_Emissive"), Emissive = Shader.PropertyToID("_EmissiveColor"), Emission = Shader.PropertyToID("_EmissionColor");
 
+        private class Style
+        {
+            public Color Glow;        // what is lit, and how brightly
+            public float Skin = 1f;   // how much of that its own skin gets
+            public string Kit;        // its files in Models/
+            public Color Tint = Color.white; // its skin and clothes are this much of what they were
+            public float Grey;        // after this much of the colour is gone
+            public bool HideHair;
+            public float LampRange;   // 0: casts no light
+        }
+
+        private static readonly Dictionary<BossKind, Style> styles = new Dictionary<BossKind, Style>
+        {
+            [BossKind.Warden] = new Style { Glow = new Color(3.2f, 0.35f, 0.03f, 0.6f), Kit = "warden", LampRange = 6f },
+            [BossKind.Caller] = new Style { Glow = new Color(1.3f, 0.12f, 3f, 0.6f), LampRange = 5f },
+            [BossKind.Stalker] = new Style { Glow = new Color(2.2f, 0.01f, 0.06f, 0.4f) }, // you have to spot it by its eyes
+            [BossKind.Butcher] = new Style { Glow = new Color(3.2f, 1.66f, 0.1f, 0.6f), Skin = 0.45f, Kit = "butcher", Tint = new Color(0.75f, 0.42f, 0.38f), Grey = 0.35f, HideHair = true, LampRange = 5f },
+            [BossKind.Matron] = new Style { Glow = new Color(3f, 1.86f, 0.9f, 0.6f), Skin = 0.18f, Kit = "matron", Tint = new Color(0.62f, 0.56f, 0.52f), Grey = 0.8f, HideHair = true, LampRange = 5f },
+            [BossKind.Furnace] = new Style { Glow = new Color(3.5f, 0.7f, 0.06f, 0.6f), Skin = 0.85f, Kit = "furnace", Tint = new Color(0.42f, 0.36f, 0.34f), Grey = 0.4f, LampRange = 8f },
+            [BossKind.Shade] = new Style { Glow = new Color(2.3f, 2.75f, 3.2f, 0.6f), Skin = 0f, Kit = "shade", Tint = new Color(0.035f, 0.036f, 0.045f), Grey = 1f },
+            [BossKind.Brood] = new Style { Glow = new Color(2.2f, 2.7f, 0.32f, 0.6f), Skin = 0f, Kit = "brood", Tint = new Color(1.05f, 0.98f, 0.9f), Grey = 0.8f, LampRange = 5f },
+            [BossKind.Conductor] = new Style { Glow = new Color(0.35f, 1.45f, 3.5f, 0.6f), Skin = 0.85f, Kit = "conductor", Tint = new Color(0.55f, 0.52f, 0.52f), Grey = 0.45f, LampRange = 7f },
+            [BossKind.Quarryman] = new Style { Glow = new Color(0.1f, 3.2f, 2.3f, 0.6f), Skin = 0f, Kit = "quarryman", Tint = new Color(0.5f, 0.48f, 0.45f), Grey = 0.75f, LampRange = 5f },
+        };
+
+        private class Lit { public Renderer R; public int Slot; public float Much = 1f; public bool Skin; }
+
         private EntityAlive entity;
-        private Color glow;
+        private BossKind kind;
+        private Style style;
+        private Recolour recolour;
         private float next, level = 1f;
         private Light lamp;
-        private readonly List<KeyValuePair<Renderer, int>> lit = new List<KeyValuePair<Renderer, int>>();
+        private readonly List<Lit> lit = new List<Lit>();
         private readonly List<GameObject> plates = new List<GameObject>();
 
         public static void Dress(EModelBase model, EntityAlive e, BossKind kind)
         {
             BossLook look = model.gameObject.AddComponent<BossLook>();
             look.entity = e;
-            look.glow = kind switch
-            {
-                BossKind.Warden => new Color(3.2f, 0.35f, 0.03f, 0.6f),
-                BossKind.Caller => new Color(1.3f, 0.12f, 3f, 0.6f),
-                _ => new Color(2.2f, 0.01f, 0.06f, 0.4f),
-            };
+            look.kind = kind;
+            Style style = look.style = styles[kind];
+            Kit kit = style.Kit != null ? Kit.Get(style.Kit) : null;
             Material skin = null;
             SkinnedMeshRenderer body = null;
             foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
             {
-                Material[] mats = r.sharedMaterials;
                 bool eyes = r.name.StartsWith("FeralEye");
+                // Behind a face of our own, its old eyes and hair would only show through.
+                if (kit != null && kind != BossKind.Warden && (eyes || r.name.IndexOf("Eye", StringComparison.Ordinal) >= 0 || style.HideHair && r.name.IndexOf("Hair", StringComparison.Ordinal) >= 0))
+                {
+                    r.gameObject.SetActive(false);
+                    continue;
+                }
+                Material[] mats = r.sharedMaterials;
                 bool changed = false;
                 for (int i = 0; i < mats.Length; i++)
                 {
@@ -53,16 +89,20 @@ namespace Attrition
                     mats[i] = new Material(mats[i]);
                     if (eyes) mats[i].EnableKeyword("_EMISSION");
                     changed = true;
-                    look.lit.Add(new KeyValuePair<Renderer, int>(r, i));
+                    look.lit.Add(new Lit { R = r, Slot = i, Skin = isSkin, Much = isSkin ? style.Skin : 1f });
                 }
                 if (changed) r.sharedMaterials = mats;
             }
-            if (kind == BossKind.Warden && body != null) look.Become(body, skin);
-            if (kind != BossKind.Stalker) look.Lamp(model, kind); // the Stalker you have to spot by its eyes
+            if (kit != null && body != null)
+            {
+                look.Become(kit, body, skin);
+                if (style.Grey > 0f) look.recolour = Recolour.Of(kind, skin.GetTexture("_Albedo"), style.Tint, style.Grey);
+            }
+            if (style.LampRange > 0f) look.Lamp(model);
             look.Shine(1f);
         }
 
-        private void Lamp(EModelBase model, BossKind kind)
+        private void Lamp(EModelBase model)
         {
             Transform chest = GameUtils.FindDeepChild(model.transform, "Spine3");
             if (chest == null) return;
@@ -72,16 +112,15 @@ namespace Attrition
             lamp = go.AddComponent<Light>();
             lamp.type = LightType.Point;
             lamp.shadows = LightShadows.None;
-            lamp.range = kind == BossKind.Warden ? 6f : 5f;
-            lamp.color = kind == BossKind.Warden ? new Color(1f, 0.33f, 0.08f) : new Color(0.55f, 0.15f, 1f);
+            lamp.range = style.LampRange;
+            float top = Mathf.Max(style.Glow.r, style.Glow.g, style.Glow.b); // the same colour, softer
+            lamp.color = Color.Lerp(new Color(style.Glow.r / top, style.Glow.g / top, style.Glow.b / top), Color.white, 0.15f);
         }
 
-        // ---- The Warden ----
+        // ---- What it has become ----
 
-        private void Become(SkinnedMeshRenderer body, Material skin)
+        private void Become(Kit kit, SkinnedMeshRenderer body, Material skin)
         {
-            Kit kit = Kit.Get();
-            if (kit == null) return;
             Transform[] bones = body.bones;
             Matrix4x4[] binds = body.sharedMesh.bindposes;
             var mat = new Material(skin); // the game's own skin shader, with our textures
@@ -99,7 +138,7 @@ namespace Attrition
                 MeshRenderer r = go.AddComponent<MeshRenderer>();
                 r.sharedMaterial = mat;
                 if (p.IsPlate) plates.Add(go);
-                else lit.Add(new KeyValuePair<Renderer, int>(r, 0));
+                else lit.Add(new Lit { R = r });
             }
         }
 
@@ -133,22 +172,48 @@ namespace Attrition
             if (plates.Count > 0 && entity.Buffs != null && entity.Buffs.HasBuff(Broken)) Shed();
             bool dead = entity.IsDead();
             if (dead && level <= 0f) return;
-            level = dead ? Mathf.Max(0f, level - 0.05f) : 0.85f + 0.15f * Mathf.Sin(Time.time * 2.2f); // it breathes; dead, it goes out
+            level = dead ? Mathf.Max(0f, level - 0.05f) : Pulse();
             Shine(level);
+            if (recolour != null && recolour.Ready)
+            {
+                foreach (Lit l in lit)
+                {
+                    if (!l.Skin || l.R == null) continue;
+                    Material[] mats = l.R.sharedMaterials;
+                    if (l.Slot < mats.Length && mats[l.Slot] != null) mats[l.Slot].SetTexture("_Albedo", recolour.Done);
+                }
+                recolour = null;
+            }
+        }
+
+        /// <summary>It breathes. What it's doing shows too: a fire sinks, a charge builds and is spent.</summary>
+        private float Pulse()
+        {
+            float breath = 0.85f + 0.15f * Mathf.Sin(Time.time * 2.2f);
+            bool open = entity.Buffs != null && entity.Buffs.HasBuff(BossMoves.Open);
+            switch (kind)
+            {
+                case BossKind.Shade: return 1f;
+                case BossKind.Furnace: return open ? 0.18f * breath : breath * UnityEngine.Random.Range(0.88f, 1.08f);
+                case BossKind.Conductor:
+                    if (open) return 0.12f;
+                    return entity.Buffs != null && entity.Buffs.HasBuff(BossMoves.Charged) ? UnityEngine.Random.Range(1.4f, 3.2f) : UnityEngine.Random.Range(0.55f, 1.05f);
+                default: return breath;
+            }
         }
 
         private void Shine(float k)
         {
-            Color c = glow * k;
-            c.a = glow.a;
-            foreach (KeyValuePair<Renderer, int> l in lit)
+            foreach (Lit l in lit)
             {
-                if (l.Key == null) continue;
+                if (l.R == null) continue;
                 // Asked for each time: fading a zombie in gives its renderers new copies.
-                Material[] mats = l.Key.sharedMaterials;
-                if (l.Value >= mats.Length || mats[l.Value] == null) continue;
-                Material m = mats[l.Value];
-                if (m.HasProperty(Emissive)) { m.SetFloat(EmissiveOn, 1f); m.SetColor(Emissive, c); }
+                Material[] mats = l.R.sharedMaterials;
+                if (l.Slot >= mats.Length || mats[l.Slot] == null) continue;
+                Material m = mats[l.Slot];
+                Color c = style.Glow * (k * l.Much);
+                c.a = style.Glow.a;
+                if (m.HasProperty(Emissive)) { m.SetFloat(EmissiveOn, l.Much > 0f ? 1f : 0f); m.SetColor(Emissive, c); }
                 else if (m.HasProperty(Emission)) m.SetColor(Emission, c);
             }
             if (lamp != null) lamp.intensity = 1.6f * k;
@@ -156,18 +221,86 @@ namespace Attrition
 
         private void OnDestroy()
         {
-            foreach (KeyValuePair<Renderer, int> l in lit)
+            foreach (Lit l in lit)
             {
-                if (l.Key == null) continue;
-                Material[] mats = l.Key.sharedMaterials;
-                if (l.Value < mats.Length && mats[l.Value] != null) Destroy(mats[l.Value]);
+                if (l.R == null) continue;
+                Material[] mats = l.R.sharedMaterials;
+                if (l.Slot < mats.Length && mats[l.Slot] != null) Destroy(mats[l.Slot]);
             }
         }
 
-        // ---- The Warden's files, read once ----
+        /// <summary>The zombie's own skin and clothes in other colours. Worked out off the main thread, once for each kind.</summary>
+        private class Recolour
+        {
+            private static readonly Dictionary<BossKind, Recolour> made = new Dictionary<BossKind, Recolour>();
+            private Task<Color32[]> work;
+            private int size;
+            private Texture2D done;
 
-        /// <summary>Read them while the world loads, not as the Warden comes round a corner.</summary>
-        public static void Warm() { if (!GameManager.IsDedicatedServer && Settings.Bosses) Kit.Get(); }
+            public bool Ready => done != null || work != null && work.IsCompleted;
+
+            public Texture2D Done
+            {
+                get
+                {
+                    if (done != null) return done;
+                    if (work.IsFaulted) { Log.Warning($"[Attrition] Couldn't recolour a boss: {work.Exception?.InnerException?.Message}"); return done = Texture2D.grayTexture; }
+                    done = new Texture2D(size, size, TextureFormat.RGBA32, true, false) { anisoLevel = 4 };
+                    done.SetPixels32(work.Result);
+                    work = null;
+                    done.Apply(true);
+                    done.Compress(false);
+                    done.Apply(false, true);
+                    return done;
+                }
+            }
+
+            public static Recolour Of(BossKind kind, Texture from, Color tint, float grey)
+            {
+                if (made.TryGetValue(kind, out Recolour r)) return r;
+                if (from == null) return null;
+                r = new Recolour { size = Mathf.Min(2048, from.width) };
+                RenderTexture rt = RenderTexture.GetTemporary(r.size, r.size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB), was = RenderTexture.active;
+                Graphics.Blit(from, rt); // the game's textures can't be read directly
+                RenderTexture.active = rt;
+                var copy = new Texture2D(r.size, r.size, TextureFormat.RGBA32, false, false);
+                copy.ReadPixels(new Rect(0, 0, r.size, r.size), 0, 0);
+                RenderTexture.active = was;
+                RenderTexture.ReleaseTemporary(rt);
+                Color32[] px = copy.GetPixels32();
+                Destroy(copy);
+                r.work = Task.Run(() => Change(px, tint, 1f - grey));
+                return made[kind] = r;
+            }
+
+            private static Color32[] Change(Color32[] px, Color tint, float keep)
+            {
+                var linear = new float[256];
+                for (int i = 0; i < 256; i++) linear[i] = (float)Math.Pow(i / 255.0, 2.2);
+                var back = new byte[2049];
+                for (int i = 0; i <= 2048; i++) back[i] = (byte)(Math.Pow(i / 2048.0, 1 / 2.2) * 255.0 + 0.5);
+                for (int i = 0; i < px.Length; i++)
+                {
+                    float r = linear[px[i].r], g = linear[px[i].g], b = linear[px[i].b], top = Math.Max(r, Math.Max(g, b));
+                    r = (top - (top - r) * keep) * tint.r; g = (top - (top - g) * keep) * tint.g; b = (top - (top - b) * keep) * tint.b;
+                    px[i] = new Color32(back[(int)(Math.Min(1f, r) * 2048f)], back[(int)(Math.Min(1f, g) * 2048f)], back[(int)(Math.Min(1f, b) * 2048f)], px[i].a);
+                }
+                return px;
+            }
+        }
+
+        // ---- Their files, each read once ----
+
+        /// <summary>Read them while the world loads, not as one comes round a corner.</summary>
+        public static void Warm()
+        {
+            if (GameManager.IsDedicatedServer || !Settings.Bosses) return;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            string[] names = styles.Values.Select(v => v.Kit).Where(k => k != null).ToArray();
+            Kit.Read(names);
+            foreach (string name in names) Kit.Get(name);
+            Log.Out($"[Attrition] Boss models read in {watch.ElapsedMilliseconds} ms");
+        }
 
         private class Kit
         {
@@ -199,29 +332,40 @@ namespace Attrition
 
             public readonly List<Piece> Pieces = new List<Piece>();
             public Texture2D Colour, Normal, Rmoe;
-            private static Kit kit;
-            private static bool tried;
+            private static readonly Dictionary<string, Kit> kits = new Dictionary<string, Kit>();
+            private static readonly Dictionary<string, Task<Kit>> reading = new Dictionary<string, Task<Kit>>();
 
-            public static Kit Get()
+            private static string Dir => Path.Combine(AttritionMod.ModPath, "Models");
+
+            /// <summary>Start reading these models, all at once: text is slow.</summary>
+            public static void Read(IEnumerable<string> names)
             {
-                if (tried) return kit;
-                tried = true;
+                string dir = Dir;
+                foreach (string name in names)
+                {
+                    if (kits.ContainsKey(name) || reading.ContainsKey(name)) continue;
+                    reading[name] = Task.Run(() => { var k = new Kit(); k.Read(Path.Combine(dir, name + ".obj")); return k; });
+                }
+            }
+
+            public static Kit Get(string name)
+            {
+                if (kits.TryGetValue(name, out Kit k)) return k;
                 try
                 {
-                    string dir = Path.Combine(AttritionMod.ModPath, "Models");
-                    var k = new Kit();
-                    k.Read(Path.Combine(dir, "warden.obj"));
-                    Texture2D col = Load(Path.Combine(dir, "warden_col.jpg")), n = Load(Path.Combine(dir, "warden_n.png")),
-                              rmo = Load(Path.Combine(dir, "warden_rmo.jpg")), glow = Load(Path.Combine(dir, "warden_glow.jpg"));
+                    Read(new[] { name });
+                    k = reading[name].Result;
+                    string at = Path.Combine(Dir, name), bumps = File.Exists(at + "_n.png") ? at + "_n.png" : at + "_n.jpg";
+                    Texture2D col = Load(at + "_col.jpg"), n = Load(bumps), rmo = Load(at + "_rmo.jpg"), glow = Load(at + "_glow.jpg");
                     k.Colour = Pack(col, false, (c, i) => c);
                     k.Normal = Pack(n, true, (c, i) => new Color32(255, c.g, c.g, c.r)); // packed the way the game's own are
                     Color32[] g = glow.GetPixels32();
                     k.Rmoe = Pack(rmo, true, (c, i) => new Color32(c.r, c.g, c.b, g[i].r)); // alpha: what glows
                     Destroy(glow);
-                    kit = k;
                 }
-                catch (Exception e) { Log.Warning($"[Attrition] The Warden will look like any soldier: {e.Message}"); }
-                return kit;
+                catch (Exception e) { k = null; Log.Warning($"[Attrition] The {name} will look like an ordinary zombie: {(e.InnerException ?? e).Message}"); }
+                reading.Remove(name);
+                return kits[name] = k;
             }
 
             private static Texture2D Load(string file)
@@ -244,18 +388,27 @@ namespace Attrition
                 return t;
             }
 
+            /// <summary>The .obj, or the .obj.gz when that's what there is.</summary>
+            private static IEnumerable<string> Lines(string file)
+            {
+                bool packed = !File.Exists(file);
+                using (Stream raw = File.OpenRead(packed ? file + ".gz" : file))
+                using (var text = new StreamReader(packed ? new GZipStream(raw, CompressionMode.Decompress) : raw))
+                    for (string line; (line = text.ReadLine()) != null;) yield return line;
+            }
+
             private void Read(string file)
             {
                 Piece p = null;
                 int count = 1;
-                foreach (string line in File.ReadLines(file))
+                foreach (string line in Lines(file))
                 {
                     string[] s = line.Split(' ');
                     switch (s[0])
                     {
                         case "o":
                             string[] at = s[1].Split('@');
-                            Pieces.Add(p = new Piece { Name = at[0], Bone = at[1], First = count, IsPlate = Array.Exists(PlateNames, n => at[0].StartsWith(n)) });
+                            Pieces.Add(p = new Piece { Name = at[0], Bone = at[1], First = count, IsPlate = file.EndsWith("warden.obj") && Array.Exists(PlateNames, n => at[0].StartsWith(n)) });
                             break;
                         case "v": p.V.Add(new Vector3(F(s[1]), F(s[2]), F(s[3]))); count++; break;
                         case "vn": p.N.Add(new Vector3(F(s[1]), F(s[2]), F(s[3]))); break;

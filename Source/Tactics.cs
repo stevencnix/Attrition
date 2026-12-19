@@ -196,10 +196,11 @@ namespace Attrition
     [HarmonyPatch(typeof(EAIApproachAndAttackTarget), nameof(EAIApproachAndAttackTarget.Update))]
     public static class Patch_Tactics
     {
-        public static void Prefix(EAIApproachAndAttackTarget __instance)
+        public static bool Prefix(EAIApproachAndAttackTarget __instance)
         {
-            if (Bosses.Think(__instance)) return;
+            if (Bosses.Think(__instance, out bool skip)) return !skip;
             if (Settings.Tactics && Settings.Hive) Tactics.Think(__instance);
+            return true;
         }
     }
 }
