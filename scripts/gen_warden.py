@@ -12,7 +12,7 @@ from sculpt import *  # noqa: E402,F403
 
 body_path, out = sys.argv[sys.argv.index("--") + 1:][:2]
 os.makedirs(out, exist_ok=True)
-tree = begin(body_path, 7, lies=True)
+tree = begin(body_path, 7, lies=True, skin_colour=(.088, .056, .038))
 
 
 # ---- What it has become ----

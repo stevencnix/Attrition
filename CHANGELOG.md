@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **The bosses look like they belong in the game.** What has grown on them now matches the game's own zombies: the same dead skin, torn wounds and dried blood, in each zombie's own skin tone, with dirt and wear and as much fine detail. Their clothes keep more of their colour. They are lit only at the eyes and where they're torn or burning, not all over, and the Conductor's sparks flicker instead of hanging in the air.
 - **Seven more bosses, ten in all.** Each has its own body, light and way to be beaten, and the warning tells you how.
   - The **Butcher**, under a bull's skull, charges in a straight line. Get it to hit a wall and it's stunned and takes far more damage.
   - The **Matron**, with a halo of ribs and six arms, keeps behind the others, mends them and raises the bodies lying nearby. Those drop when she does.
