@@ -116,6 +116,7 @@ namespace Attrition
                 if (bloodMoon) continue; // the night's own AI runs the show
                 if (Settings.Search && UpdateSearch(w, z, now)) { curious.Remove(z.entityId); continue; }
                 if (UpdateCurious(z, now)) continue;
+                if (z.GetAttackTarget() == null ? Stealth.Alone(z) : !Stealth.Rallies(z)) continue; // nobody falls in behind it (yet)
                 if (z.GetAttackTarget() != null || (z.HasInvestigatePosition && (z.InvestigatePosition - z.position).sqrMagnitude > 16f)) movers.Add(z);
                 else if (!z.HasInvestigatePosition) idle.Add(z);
             }

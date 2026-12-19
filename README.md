@@ -86,6 +86,8 @@ Every sound you make carries, and the zombies that hear it come to look. Nothing
 
 * **Range** is the sound's noise value × 1.5 m, up to 150 m. Walls don't block it, and crouching muffles most sounds.
 * **Who hears:** awake zombies with nothing to chase. The farther away they heard it, the rougher their guess of where it came from. A footstep won't pull one away from a gunshot it's already following.
+* **Quiet kills stay quiet.** While you're crouched and nothing is after you, a bow, a blade or a silenced gun draws only the nearest two zombies that hear it, with a rough guess of where you are, and no herd forms behind them. Keep shooting and more come. A zombie you wound without it seeing you searches for you instead of knowing where you are, and if one finds you, you have about four seconds to finish it before the others follow. Tune it with `<Stealth>`.
+* **Quiet perks and gear count.** Anything that cuts your noise (From the Shadows, Agility, quiet armor) shortens how far every sound carries.
 * **Gunfire wakes sleepers.** Loud sounds (guns, chainsaws, explosions, the loudest doors) wake sleeping zombies within half their range, so a gunshot wakes everything asleep within 25–75 m, and they come to look. Quieter sounds leave sleepers to the game's own stealth.
 * **Groups move together.** When one zombie of a street group comes for you, the rest of that group follows.
 * **Herds snowball, Project Zomboid style.** An idle zombie that sees another going somewhere (chasing you, heading for a noise, wandering) within 14 m falls in behind it and joins its group. A zombie chasing you pulls in the ones it passes, so a fight downtown turns into a herd.

@@ -77,6 +77,9 @@ namespace Attrition
         public static bool Hearing = true;
         public static float HearingPerNoise = 1.5f, HearingMax = 150f, HearingRunAt = 40f, HearingWakeSleepers = 0.5f;
         public static int HearingCallIn = 12;
+        public static bool Stealth = true;
+        public static int StealthInvestigators = 2;
+        public static float StealthReact = 4f;
         public static bool Noisemakers = true;
         public static bool Bodies = true, BodiesCorpses = true;
         public static float BodiesCorpseDays = 2f, BodiesBonesDays = 1f;
@@ -356,6 +359,13 @@ namespace Attrition
                     HearingRunAt = Float(he, "runAt", HearingRunAt);
                     HearingWakeSleepers = Mathf.Clamp01(Float(he, "wakeSleepers", HearingWakeSleepers));
                     HearingCallIn = Mathf.Max(0, (int)Float(he, "callIn", HearingCallIn));
+                }
+                XElement sh = root.Element("Stealth");
+                if (sh != null)
+                {
+                    Stealth = AttrBool(sh, "enabled", Stealth);
+                    StealthInvestigators = Mathf.Max(0, (int)Float(sh, "investigators", StealthInvestigators));
+                    StealthReact = Mathf.Max(0f, Float(sh, "reactSeconds", StealthReact));
                 }
                 XElement nm = root.Element("Noisemakers");
                 if (nm != null) Noisemakers = AttrBool(nm, "enabled", Noisemakers);

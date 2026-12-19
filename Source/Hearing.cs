@@ -31,7 +31,10 @@ namespace Attrition
 
             float volume = noise.volume * volumeScale;
             if (player != null && player.IsCrouching) volume *= noise.muffledWhenCrouched;
-            float radius = Mathf.Min(Settings.HearingMax, volume * Settings.HearingPerNoise);
+            // Perks and gear that quiet you shorten the range, as they do vanilla's own meter. How loud it is
+            // (running, waking sleepers) goes by the sound itself: a gun is still a gun.
+            float carry = player != null ? Mathf.Max(0f, EffectManager.GetValue(PassiveEffects.NoiseMultiplier, null, 1f, player)) : 1f;
+            float radius = Mathf.Min(Settings.HearingMax, volume * carry * Settings.HearingPerNoise);
             if (radius < 3f) return;
             if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
 
@@ -40,7 +43,7 @@ namespace Attrition
             if (last.TryGetValue(src, out Last l) && Time.time - l.Time < 1f && radius <= l.Radius) return;
             last[src] = new Last { Time = Time.time, Radius = radius };
 
-            Hearing.Alert(__instance.World, position, volume, clipName);
+            Hearing.Alert(__instance.World, position, volume, clipName, player, carry);
         }
 
         public static void Clear() { last.Clear(); Hearing.Clear(); }
@@ -49,6 +52,7 @@ namespace Attrition
     public static class Hearing
     {
         private static readonly List<Entity> near = new List<Entity>();
+        private static readonly List<EntityEnemy> hearers = new List<EntityEnemy>();
         private static float budgetStart;
         private static int called;
 
@@ -56,18 +60,20 @@ namespace Attrition
         /// A sound of this noise value at this spot: awake zombies in range come to look (running if
         /// loud), loud ones wake nearby sleepers and call in unspawned zombies from the areas around
         /// (Streets.CallIn, at most HearingCallIn every 30 s). Server side. Returns how many heard it.
+        /// carry scales the range only. A quiet sound by a hidden player (Stealth) draws just the nearest few.
         /// </summary>
-        public static int Alert(World w, Vector3 position, float volume, string label)
+        public static int Alert(World w, Vector3 position, float volume, string label, EntityPlayer player = null, float carry = 1f)
         {
             if (w == null) return 0;
-            float radius = Mathf.Min(Settings.HearingMax, volume * Settings.HearingPerNoise);
+            float radius = Mathf.Min(Settings.HearingMax, volume * carry * Settings.HearingPerNoise);
             if (radius < 3f) return 0;
             bool loud = volume >= Settings.HearingRunAt;
             int ticks = Mathf.Clamp(Mathf.RoundToInt(volume * 12f), 200, 1500); // how long they keep looking (20 ticks = 1 s)
             near.Clear();
             w.GetEntitiesInBounds(typeof(EntityEnemy), new Bounds(position, Vector3.one * (radius * 2f)), near);
-            int heard = 0;
             float r2 = radius * radius;
+            if (!loud && Stealth.Hidden(player)) return Quiet(position, r2, ticks, Stealth.Investigators(player, volume), label);
+            int heard = 0;
             float wake = loud ? radius * Settings.HearingWakeSleepers : 0f, wake2 = wake * wake;
             int woke = 0;
             foreach (Entity e in near)
@@ -88,6 +94,7 @@ namespace Attrition
                 Vector3 guess = position + new Vector3(Random.Range(-err, err), 0f, Random.Range(-err, err));
                 Vector3 home = z.position;
                 z.SetInvestigatePosition(guess, ticks, loud);
+                if (loud) Stealth.StopAlone(z);
                 Herds.Heard(z, guess, home);
                 heard++;
             }
@@ -105,7 +112,37 @@ namespace Attrition
             return heard;
         }
 
-        public static void Clear() { budgetStart = 0f; called = 0; }
+        /// <summary>The nearest few of near look into a quiet sound, each alone. Those already looking count.</summary>
+        private static int Quiet(Vector3 position, float r2, int ticks, int want, string label)
+        {
+            int came = 0;
+            hearers.Clear();
+            foreach (Entity e in near)
+            {
+                if (!(e is EntityEnemy z) || !Zones.IsZombie(z) || z.IsDead() || z.IsSleeping || z.GetAttackTarget() != null) continue;
+                if ((z.position - position).sqrMagnitude > r2) continue;
+                if (Stealth.Alone(z)) want--;
+                else if (!z.HasInvestigatePosition) hearers.Add(z);
+            }
+            near.Clear();
+            hearers.Sort((a, b) => (a.position - position).sqrMagnitude.CompareTo((b.position - position).sqrMagnitude));
+            for (int i = 0; i < hearers.Count && came < want; i++)
+            {
+                EntityEnemy z = hearers[i];
+                float err = Mathf.Max(2f, (z.position - position).magnitude * 0.4f);
+                Vector3 guess = position + new Vector3(Random.Range(-err, err), 0f, Random.Range(-err, err));
+                Vector3 home = z.position;
+                z.SetInvestigatePosition(guess, ticks, false);
+                Herds.Heard(z, guess, home);
+                Stealth.GoAlone(z, ticks + 400); // and while it looks around
+                came++;
+            }
+            if (Settings.Debug && came > 0) Log.Out($"[Attrition] Stealth: {label} made {came} of {hearers.Count} in earshot look");
+            hearers.Clear();
+            return came;
+        }
+
+        public static void Clear() { budgetStart = 0f; called = 0; hearers.Clear(); }
     }
 
     /// <summary>
