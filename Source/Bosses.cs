@@ -47,6 +47,14 @@ namespace Attrition
 
         public static bool Is(Entity e) => e != null && live.ContainsKey(e.entityId);
 
+        /// <summary>What kind of boss this is, by its class: works on clients too.</summary>
+        public static bool KindOf(EntityAlive e, out BossKind kind)
+        {
+            int i = EntityClass.list.TryGetValue(e.entityClass, out EntityClass ec) ? System.Array.IndexOf(ClassNames, ec.entityClassName) : -1;
+            kind = (BossKind)Mathf.Max(0, i);
+            return i >= 0;
+        }
+
         /// <summary>A living boss holds this district: it can't be reclaimed yet.</summary>
         public static bool Holds(long key)
         {
@@ -281,7 +289,7 @@ namespace Attrition
         /// <summary>What a hit does to a Warden. Works by its class and buffs, so a client's own hits count too.</summary>
         public static int Armour(EntityAlive e, DamageSource s, int strength)
         {
-            if (strength <= 0 || s == null || !Settings.Bosses || !(EntityClass.list.TryGetValue(e.entityClass, out EntityClass ec) && ec.entityClassName == ClassNames[0])) return strength;
+            if (strength <= 0 || s == null || !Settings.Bosses || !KindOf(e, out BossKind kind) || kind != BossKind.Warden) return strength;
             if (e.Buffs.HasBuff(Broken)) return strength;
             if (s.GetDamageType() == EnumDamageTypes.Heat)
             {

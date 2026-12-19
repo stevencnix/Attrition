@@ -11,7 +11,13 @@
 		<entity_class name="attritionBossWarden" extends="zombieSoldierFeral">
 			<property name="UserSpawnType" value="Menu"/>
 			<property name="Tags" value="entity,zombie,walker,allbiome,feral,boss"/>
-			<property name="SizeScale" value="1.35"/>
+			<!-- A demolisher's body without the bomb, under armour of its own (Source/BossLook.cs). -->
+			<property name="Mesh" value="@:Entities/Zombies/Demolition/ZDemolition.prefab"/>
+			<property name="CrouchType" value="0"/>
+			<property name="SoundRandom" value="demolitionzroam"/><property name="SoundAlert" value="demolitionzalert"/><property name="SoundAttack" value="demolitionzattack"/>
+			<property name="SoundHurt" value="demolitionzpain"/><property name="SoundDeath" value="demolitionzdeath"/><property name="SoundSense" value="demolitionzsense"/>
+			<property name="SoundStepType" value="heavystep"/>
+			<property name="SizeScale" value="1.5"/>
 			<property name="Mass" value="300"/>
 			<property name="DismemberMultiplierHead" value="0"/><property name="DismemberMultiplierArms" value="0"/><property name="DismemberMultiplierLegs" value="0"/>
 			<property name="PainResistPerHit" value=".95"/>
@@ -25,7 +31,11 @@
 		<entity_class name="attritionBossCaller" extends="zombieScreamerFeral">
 			<property name="UserSpawnType" value="Menu"/>
 			<property name="Tags" value="entity,zombie,walker,allbiome,feral,boss"/>
-			<property name="SizeScale" value="1.25"/>
+			<!-- The plague spitter: in the game's files, worn by nothing. It walks as the game meant it to. -->
+			<property name="Mesh" value="@:Entities/Zombies/PlagueSpitter/ZPlagueSpitterFeral.prefab"/>
+			<property name="WalkType" value="7"/>
+			<property name="SoundRandom" value="plagueroam"/><property name="SoundSense" value="plaguesense"/>
+			<property name="SizeScale" value="1.4"/>
 			<property name="DismemberMultiplierHead" value="0"/><property name="DismemberMultiplierArms" value="0"/><property name="DismemberMultiplierLegs" value="0"/>
 			<property name="PainResistPerHit" value=".9"/>
 			<property name="ExperienceGain" value="5000"/>
@@ -36,7 +46,11 @@
 		<entity_class name="attritionBossStalker" extends="zombieSpiderFeral">
 			<property name="UserSpawnType" value="Menu"/>
 			<property name="Tags" value="entity,zombie,spider,allbiome,feral,boss"/>
-			<property name="SizeScale" value="1.25"/>
+			<!-- The frostclaw: in the game's files, worn by nothing. It stands up, but still leaps and climbs like a spider. -->
+			<property name="Prefab" value="Z"/>
+			<property name="Mesh" value="@:Entities/Zombies/Frostclaw/ZFrostClawFeral.prefab"/>
+			<property name="WalkType" value="2"/>
+			<property name="SizeScale" value="1.35"/>
 			<property name="DismemberMultiplierHead" value="0"/><property name="DismemberMultiplierArms" value="0"/><property name="DismemberMultiplierLegs" value="0"/>
 			<property name="PainResistPerHit" value=".9"/>
 			<property name="ExperienceGain" value="5000"/>
