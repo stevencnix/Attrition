@@ -95,7 +95,7 @@ Every sound you make carries, and the zombies that hear it come to look. Nothing
 * **They fight back.** A town that knows guns sends zombies that zigzag when you aim at them and run for cover. One that knows melee sidesteps your blade and waits to rush you three at a time. Well-taught zombies swing round to your sides. Tune it with `<Tactics>`.
 * **They hunt.** A town that knows stealth searches around the bodies you leave, and well-taught zombies follow your trail. Cross water, drive off or keep your lead to lose them. Tune it with `<Hunt>`.
 * **They call for help.** Press a learned town hard and the next town sends zombies. You're told how many, from where and how long you have, and they leave that town's own count. Tune it with `<Reinforcements>`.
-* **Bosses.** Every town and city has one holding a district, and three more roam with an escort. There are ten kinds, each with its own shape and light, so you know which one it is before it reaches you. Their district can't be reclaimed while they live. Killed is dead for good, and their town loses two stages. Tune it with `<Bosses>`; `atboss` lists them, and `atboss spawn <kind>` puts one near you to try.
+* **Bosses.** Every town and city has one holding a district, and three more roam with an escort. There are ten kinds, each in places that suit it (a Warden on a military base, a Matron among houses) and with its own shape and light, so you know which one it is before it reaches you. Their district can't be reclaimed while they live. Killed is dead for good, and their town loses two stages. Tune it with `<Bosses>`; `atboss` lists them, and `atboss spawn <kind>` puts one near you to try.
 
   | Boss | What it does | How to beat it |
   |---|---|---|

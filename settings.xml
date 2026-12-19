@@ -108,7 +108,7 @@
 	     be reclaimed until it's dead; roaming more wander between districts with an escort from the area they
 	     are in. They're placed once, when a world first has them. Killed is dead for good, and the town it
 	     dies in forgets two stages. health multiplies theirs (1800 to 3500 by kind; cities x1.6, roamers x1.3). armour: explosive damage that breaks a Warden's front. There are ten
-	     kinds, dealt out so each turns up before any comes twice. Console: atboss; atboss spawn butcher (or any
+	     kinds, each in districts that suit it, and every one turns up before any comes twice. Console: atboss; atboss spawn butcher (or any
 	     other kind) puts one near you to try, not saved. -->
 	<Bosses enabled="true" roaming="3" health="1" armour="600" />
 

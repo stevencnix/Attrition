@@ -49,7 +49,7 @@ namespace Attrition
             Hive.Load(hive);
             Bosses.Load(bosses);
             Loaded = true;
-            if (bosses == null && Bosses.All.Count > 0) Save(); // where they are is settled once
+            if ((bosses == null || Bosses.Dealt) && Bosses.All.Count > 0) Save(); // where they are is settled once
             Log.Out($"[Attrition] Registry: {Districts.Count} reclaimable districts, {Reclaimed.Count} reclaimed ({Percent:0.0}%)");
         }
 

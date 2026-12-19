@@ -19,7 +19,7 @@ namespace Attrition
     ///   Caller: keeps away from you and screams for the district every 20 s while it sees you.
     ///   Stalker: follows your trail, and twice in a fight it runs to heal. If it has nowhere to run, it stays.
     ///   The other seven are in BossMoves.
-    /// Kinds are dealt out like cards, so every one turns up before any comes twice.
+    /// BossPlaces deals the kinds out: each where it suits, every one before any comes twice.
     /// Server side, except what a hit does, which counts wherever the hit is worked out.
     /// </summary>
     public static class Bosses
@@ -97,17 +97,29 @@ namespace Attrition
             Log.Out($"[Attrition] Bosses: {All.Count(r => !r.Roams)} hold towns, {All.Count(r => r.Roams)} roam");
         }
 
-        /// <summary>Who is who, for those nobody has hurt yet. Each kind comes once before any comes again.</summary>
+        /// <summary>Who is who and where, for those nobody has hurt yet. BossPlaces decides; a town's boss may move within it.</summary>
         private static void Deal()
         {
-            var pack = new List<BossKind>();
-            foreach (Record r in All.OrderBy(_ => Random.value))
+            var open = new Dictionary<BossPlaces.Spot, KeyValuePair<Record, long[]>>();
+            foreach (Record r in All)
             {
                 if (r.Dead || r.Health < 1f) continue;
-                if (pack.Count == 0) pack.AddRange((BossKind[])System.Enum.GetValues(typeof(BossKind)));
-                int i = Random.Range(0, pack.Count);
-                r.Kind = pack[i];
-                pack.RemoveAt(i);
+                Hive.Town town = r.Roams ? null : Hive.Towns.FirstOrDefault(t => t.Districts.Contains(r.Home));
+                long[] free = town == null ? new[] { r.Home } : town.Districts.Where(k => Registry.Districts.ContainsKey(k) && !Registry.Reclaimed.Contains(k)).ToArray();
+                var spot = new BossPlaces.Spot { Roams = r.Roams, Now = Registry.Districts.TryGetValue(r.Home, out Zone z) ? z : Zone.Default };
+                foreach (long k in free) if (Registry.Districts.TryGetValue(k, out Zone has)) spot.Can.Add(has);
+                open[spot] = new KeyValuePair<Record, long[]>(r, free);
+            }
+            BossPlaces.Deal(open.Keys.ToList(), All.Where(r => r.Dead || r.Health < 1f).Select(r => r.Kind), new System.Random());
+            foreach (var o in open)
+            {
+                Record r = o.Value.Key;
+                r.Kind = o.Key.Kind;
+                if (r.Roams || BossPlaces.Suits(r.Kind, o.Key.Now)) continue;
+                long[] better = o.Value.Value.Where(k => Registry.Districts.TryGetValue(k, out Zone z) && BossPlaces.Suits(r.Kind, z)).ToArray();
+                if (better.Length == 0) continue;
+                r.Home = better[Random.Range(0, better.Length)];
+                r.Pos = Contracts.CenterOf(r.Home);
             }
         }
 
@@ -354,10 +366,13 @@ namespace Attrition
 
         // ---- Save ----
 
-        public static XElement Save() => new XElement("Bosses", new XAttribute("kinds", ClassNames.Length), All.Where(r => !r.Test).Select(r => new XElement("B",
+        public static XElement Save() => new XElement("Bosses", new XAttribute("kinds", ClassNames.Length), new XAttribute("places", 1), All.Where(r => !r.Test).Select(r => new XElement("B",
             new XAttribute("id", r.Id), new XAttribute("kind", (int)r.Kind), new XAttribute("home", r.Home),
             new XAttribute("x", r.Pos.x.ToString("0", CultureInfo.InvariantCulture)), new XAttribute("z", r.Pos.z.ToString("0", CultureInfo.InvariantCulture)),
             new XAttribute("health", r.Health), r.Roams ? new XAttribute("roams", 1) : null, r.City ? new XAttribute("city", 1) : null, r.Dead ? new XAttribute("dead", 1) : null)));
+
+        /// <summary>They were dealt again on loading: to be saved, so it happens once.</summary>
+        public static bool Dealt { get; private set; }
 
         /// <summary>After the towns are known. el null: a world that hasn't got its bosses yet.</summary>
         public static void Load(XElement el)
@@ -371,7 +386,10 @@ namespace Attrition
                     Pos = new Vector3((float)b.Attribute("x"), 0f, (float)b.Attribute("z")), Health = (float?)b.Attribute("health") ?? 1f,
                     Roams = b.Attribute("roams") != null, City = b.Attribute("city") != null, Dead = b.Attribute("dead") != null,
                 });
-            if (((int?)el.Attribute("kinds") ?? 3) < ClassNames.Length) { Deal(); Log.Out($"[Attrition] Bosses: {ClassNames.Length} kinds now; those nobody has hurt were dealt again"); }
+            if (((int?)el.Attribute("kinds") ?? 3) >= ClassNames.Length && el.Attribute("places") != null) return;
+            Deal(); // from before there were as many kinds, or before they had places of their own
+            Dealt = true;
+            Log.Out($"[Attrition] Bosses: {ClassNames.Length} kinds, each where it suits; those nobody has hurt were dealt again");
         }
 
         /// <summary>One to try, near this player: for the console. It isn't saved and changes no town.</summary>
@@ -386,7 +404,7 @@ namespace Attrition
             return true;
         }
 
-        public static void Clear() { All.Clear(); live.Clear(); warned.Clear(); timer = 0f; }
+        public static void Clear() { Dealt = false; All.Clear(); live.Clear(); warned.Clear(); timer = 0f; }
 
         public static IEnumerable<string> Report(EntityPlayer p)
         {
