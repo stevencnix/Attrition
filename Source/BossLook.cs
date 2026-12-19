@@ -10,7 +10,7 @@ namespace Attrition
     /// <summary>
     /// What a boss looks like, so it can't be taken for an ordinary zombie. The Caller and the Stalker wear
     /// creatures the game ships but never uses (Config/entityclasses.xml); this gives them their glow. The
-    /// Warden also gets a suit of horned armour (Models/, made by scripts/gen_warden_armour.py), on its front
+    /// Warden also gets a soldier's heavy assault kit (Models/, made by scripts/gen_warden_armour.py), on its front
     /// only, which falls off when the armour breaks. Runs on every game that draws the boss, not on a
     /// dedicated server. If anything here fails, the boss is only plainer.
     /// </summary>
@@ -93,6 +93,10 @@ namespace Attrition
             steel.SetTexture("_Albedo", kit.Steel);
             steel.SetTexture("_Normal", kit.Normal);
             steel.SetTexture("_RMOE", kit.Rmoe);
+            var dark = new Material(skin); // rubber and webbing
+            dark.SetTexture("_Albedo", kit.Black);
+            dark.SetTexture("_Normal", kit.Flat);
+            dark.SetTexture("_RMOE", kit.Dull);
             var hot = new Material(skin);
             hot.SetTexture("_Albedo", kit.Dark);
             hot.SetTexture("_Normal", kit.Flat);
@@ -106,8 +110,8 @@ namespace Attrition
                 go.transform.SetParent(bones[b], false);
                 go.AddComponent<MeshFilter>().sharedMesh = p.Mesh;
                 MeshRenderer r = go.AddComponent<MeshRenderer>();
-                r.sharedMaterials = p.Glows ? new[] { steel, hot } : new[] { steel };
-                if (p.Glows) lit.Add(new KeyValuePair<Renderer, int>(r, 1));
+                r.sharedMaterials = p.Glows ? new[] { steel, dark, hot } : new[] { steel, dark };
+                if (p.Glows) lit.Add(new KeyValuePair<Renderer, int>(r, 2));
                 plates.Add(go);
             }
         }
@@ -182,7 +186,7 @@ namespace Attrition
                 public string Name, Bone;
                 public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>();
                 public readonly List<Vector2> T = new List<Vector2>();
-                public readonly List<int> Steel = new List<int>(), Glow = new List<int>();
+                public readonly List<int> Steel = new List<int>(), Dark = new List<int>(), Glow = new List<int>();
                 public int First;
                 public Mesh Mesh;
                 public bool Glows => Glow.Count > 0;
@@ -194,16 +198,17 @@ namespace Attrition
                     Mesh.SetVertices(V.ConvertAll(v => bind.MultiplyPoint3x4(v)));
                     Mesh.SetNormals(N.ConvertAll(n => bind.MultiplyVector(n).normalized));
                     Mesh.SetUVs(0, T);
-                    Mesh.subMeshCount = Glows ? 2 : 1;
+                    Mesh.subMeshCount = Glows ? 3 : 2;
                     Mesh.SetTriangles(Steel, 0);
-                    if (Glows) Mesh.SetTriangles(Glow, 1);
+                    Mesh.SetTriangles(Dark, 1);
+                    if (Glows) Mesh.SetTriangles(Glow, 2);
                     Mesh.RecalculateTangents();
                     Mesh.RecalculateBounds();
                 }
             }
 
             public readonly List<Plate> Plates = new List<Plate>();
-            public Texture2D Steel, Normal, Rmoe, Dark, Flat, Hot;
+            public Texture2D Steel, Normal, Rmoe, Dark, Black, Flat, Dull, Hot;
             private static Kit kit;
             private static bool tried;
 
@@ -220,6 +225,8 @@ namespace Attrition
                     k.Normal = Image(Path.Combine(dir, "warden_steel_n.png"), true, c => new Color32(255, c.g, c.g, c.r)); // packed the way the game's own are
                     k.Rmoe = Image(Path.Combine(dir, "warden_steel_rmo.png"), true, c => new Color32(c.r, c.g, c.b, 0));   // alpha: what glows
                     k.Dark = One(new Color32(30, 12, 8, 255), false);
+                    k.Black = One(new Color32(38, 38, 35, 255), false);
+                    k.Dull = One(new Color32(190, 0, 255, 0), true);
                     k.Flat = One(new Color32(255, 128, 128, 128), true);
                     k.Hot = One(new Color32(200, 0, 255, 255), true);
                     kit = k;
@@ -265,7 +272,7 @@ namespace Attrition
                         case "v": p.V.Add(new Vector3(F(s[1]), F(s[2]), F(s[3]))); count++; break;
                         case "vn": p.N.Add(new Vector3(F(s[1]), F(s[2]), F(s[3]))); break;
                         case "vt": p.T.Add(new Vector2(F(s[1]), F(s[2]))); break;
-                        case "usemtl": tri = s[1] == "glow" ? p.Glow : p.Steel; break;
+                        case "usemtl": tri = s[1] == "glow" ? p.Glow : s[1] == "dark" ? p.Dark : p.Steel; break;
                         case "f":
                             for (int i = 1; i < 4; i++) tri.Add(int.Parse(s[i].Substring(0, s[i].IndexOf('/')), CultureInfo.InvariantCulture) - p.First);
                             break;
