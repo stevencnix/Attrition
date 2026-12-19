@@ -255,9 +255,6 @@ for i in range(4):  # ribs, opened from inside
              ((1.6 if left else 1.1), (.35 if left else .1), -.3), seg=7, rings=10, flat=.7, seed=i + s, blunt=.25)
 horn("elbow", "LeftForeArm", (.35, .12, 1.31), (-.25, .8, 1), .40, .034, (.1, .5, .4), flat=.55, seed=4)
 horn("elbow", "LeftForeArm", (.40, .14, 1.28), (.2, 1, .7), .20, .022, (0, .2, .5), seed=6)
-horn("blade", "LeftForeArmRoll", (.50, .03, 1.15), (.72, -.28, -.75), .46, .034, (-.35, -.25, -.4), flat=.38, rings=14, seed=8)
-horn("blade", "LeftForeArmRoll", (.515, .09, 1.14), (.8, .12, -.6), .34, .026, (-.45, .0, -.5), flat=.45, rings=12, seed=3)
-horn("blade", "LeftForeArmRoll", (.48, .12, 1.19), (.7, .6, -.2), .18, .02, (0, 0, -.5), seed=2)
 horn("growthArm", "LeftArm", (.30, .09, 1.47), (.6, .2, 1), .24, .028, (-.3, 0, .6), seed=1)
 
 # What's left of the plates: its right side and its front. Its left side tore out of them, its back was never covered.
