@@ -245,7 +245,8 @@
 		<!-- What the Ashen falls into: they only stand there. One of them still glows. -->
 		<entity_class name="attritionAshHeap" extends="zombieBusinessManFeral">
 			<property name="UserSpawnType" value="Menu"/>
-			<property name="Tags" value="entity,zombie,allbiome"/>
+			<!-- no zombie tag: breaking one is no kill, leaves no corpse and teaches nobody -->
+			<property name="Tags" value="entity,allbiome"/>
 			<property name="AITask" value=""/><property name="AITarget" value=""/>
 			<property name="MoveSpeed" value="0"/><property name="MoveSpeedAggro" value="0, 0"/>
 			<property name="SoundRandomTime" value="9999"/><property name="SoundHurt" value="zombieburntpain"/><property name="SoundDeath" value="zombieburntdeath"/>
