@@ -75,6 +75,15 @@
 	     out of nowhere next to you (Config/gameevents.xml). -->
 	<Hearing enabled="true" metresPerNoise="1.5" maxRange="150" runAt="40" wakeSleepers="0.5" callIn="12" />
 
+	<!-- Stealth: quiet kills stay quiet. You're hidden while crouched with no zombie after you. Then a quiet
+	     sound (below runAt: bows, blades, silenced guns, footsteps) draws only the nearest investigators
+	     zombies in earshot, with a rough idea of where, and no herd forms behind them; every third silenced
+	     shot within 30 s draws one more. A zombie you wound without it seeing you searches for you
+	     instead of knowing where you are. If one does find you while you're crouched, the others follow
+	     only after reactSeconds (checked every 2-5 s), so finish it fast. Loud guns call everyone as before.
+	     Needs Hearing for the sounds. -->
+	<Stealth enabled="true" investigators="2" reactSeconds="4" />
+
 	<!-- Noisemakers: firecrackers and a wind-up alarm clock (Config/items.xml) make a noise where they
 	     land, heard as above, to pull a street's zombies somewhere you aren't. Their noise, delay and
 	     duration are set on the items. Needs Hearing. -->

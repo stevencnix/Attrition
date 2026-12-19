@@ -41,6 +41,7 @@ namespace Attrition
             Streets.Tick(w, dt);
             MovingHerds.Tick(w, dt);
             Herds.Tick(w, dt);
+            Stealth.Tick(w, dt);
             Regrowth.Tick(w, dt);
             if (Registry.Loaded) Revenants.Tick(w, dt);
             int day = GameUtils.WorldTimeToDays(w.worldTime);
@@ -67,6 +68,7 @@ namespace Attrition
             BloodMoonDraws.Reset();
             XPFeed.Clear();
             Patch_Hearing.Clear();
+            Stealth.Clear();
             Noisemakers.Clear();
             Bodies.Clear();
             Arrivals.Reset();

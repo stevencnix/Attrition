@@ -290,7 +290,7 @@ namespace Attrition
                 {
                     EntityAlive z = w.GetEntity(g.Members[i]) as EntityAlive;
                     if (z == null || z.IsDead() || z.IsDespawned) { memberOf.Remove(g.Members[i]); g.Members.RemoveAt(i); continue; }
-                    if (prey == null && z.GetAttackTarget() is EntityPlayer ep) { prey = ep; chaser = z; }
+                    if (prey == null && z.GetAttackTarget() is EntityPlayer ep && Stealth.Rallies(z)) { prey = ep; chaser = z; }
                     sum += z.position; n++;
                 }
                 if (n == 0)
@@ -310,7 +310,7 @@ namespace Attrition
                     // you once they get there, so a sneak kill on one doesn't hand the group your position.
                     Vector3 toward = chaser.position + (prey.position - chaser.position).normalized * 4f;
                     foreach (int id in g.Members)
-                        if (w.GetEntity(id) is EntityAlive z && z.GetAttackTarget() == null && (z.position - centre).sqrMagnitude < 900f)
+                        if (w.GetEntity(id) is EntityAlive z && z.GetAttackTarget() == null && !Stealth.Alone(z) && (z.position - centre).sqrMagnitude < 900f)
                             z.SetInvestigatePosition(toward + new Vector3(Random.Range(-3f, 3f), 0f, Random.Range(-3f, 3f)), 400, false);
                     g.NextDrift = now + 30f;
                     continue;
