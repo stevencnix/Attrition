@@ -20,7 +20,7 @@ namespace Attrition
         public static int ZombiesKilled, BloodMoonDrawn;
         public static bool Loaded;
         private static string file;
-        private static XElement hive;
+        private static XElement hive, bosses;
 
         /// <summary>A player's stable id (platform id), for records kept across sessions.</summary>
         public static string PlayerId(EntityPlayer p) =>
@@ -37,8 +37,9 @@ namespace Attrition
             Revenants.Load(null);
             Reinforcements.Load(null);
             ZombiesKilled = BloodMoonDrawn = 0;
-            hive = null;
+            hive = bosses = null;
             Hive.Clear();
+            Bosses.Clear();
             Loaded = false;
             if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
 
@@ -46,7 +47,9 @@ namespace Attrition
             Load();
             if (Districts.Count == 0) Scan(w);
             Hive.Load(hive);
+            Bosses.Load(bosses);
             Loaded = true;
+            if (bosses == null && Bosses.All.Count > 0) Save(); // where they are is settled once
             Log.Out($"[Attrition] Registry: {Districts.Count} reclaimable districts, {Reclaimed.Count} reclaimed ({Percent:0.0}%)");
         }
 
@@ -129,6 +132,7 @@ namespace Attrition
                     Contracts.Save(),
                     Revenants.Save(),
                     Loaded ? Hive.Save() : hive,
+                    Loaded && Bosses.All.Count > 0 ? Bosses.Save() : bosses,
                     Reinforcements.Save(),
                     new XElement("Districts", Districts.Select(d =>
                         new XElement("D", new XAttribute("k", d.Key), new XAttribute("z", (int)d.Value),
@@ -154,6 +158,7 @@ namespace Attrition
                 Contracts.Load(root.Element("Contracts"));
                 Revenants.Load(root.Element("Revenants"));
                 hive = root.Element("Hive");
+                bosses = root.Element("Bosses");
                 Reinforcements.Load(root.Element("Reinforcements"));
                 foreach (string m in ((string)root.Element("Milestones") ?? "").Split(','))
                     if (m.Length > 0) Milestones.Add(m);

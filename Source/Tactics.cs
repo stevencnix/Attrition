@@ -178,7 +178,7 @@ namespace Attrition
             return !Physics.Raycast(floor + Vector3.up * 0.2f - Origin.position, Vector3.up, 1.6f, GroundMask);
         }
 
-        private static bool Go(EAIApproachAndAttackTarget task, World w, Vector3 to, int ticks)
+        public static bool Go(EAIApproachAndAttackTarget task, World w, Vector3 to, int ticks)
         {
             EntityAlive z = task.theEntity;
             if (!Ground(to, out to)) return false;
@@ -198,6 +198,7 @@ namespace Attrition
     {
         public static void Prefix(EAIApproachAndAttackTarget __instance)
         {
+            if (Bosses.Think(__instance)) return;
             if (Settings.Tactics && Settings.Hive) Tactics.Think(__instance);
         }
     }

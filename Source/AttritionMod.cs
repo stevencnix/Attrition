@@ -47,6 +47,7 @@ namespace Attrition
             Hunt.Tick(w, dt);
             Hive.Tick(w, dt);
             Reinforcements.Tick(w, dt);
+            Bosses.Tick(w, dt);
             Tactics.Tick(w, dt);
             Regrowth.Tick(w, dt);
             if (Registry.Loaded) Revenants.Tick(w, dt);
@@ -61,6 +62,7 @@ namespace Attrition
             Zones.ClearCache();
             Population.ClearCache();
             Zones.Init();
+            BossLook.Warm();
             SkillEngine.OnGameStart();
             Blueprints.Init();
             Spill.Clear();
