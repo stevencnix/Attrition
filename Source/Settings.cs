@@ -82,6 +82,8 @@ namespace Attrition
         public static float StealthReact = 4f;
         public static bool Hive = true;
         public static float HiveFirst = 150f, HiveTop = 1000f, HiveSpread = 0.25f, HiveForget = 0.03f, HiveSpeed = 1f;
+        public static bool Tactics = true;
+        public static int TacticsMax = 30;
         public static bool Noisemakers = true;
         public static bool Bodies = true, BodiesCorpses = true;
         public static float BodiesCorpseDays = 2f, BodiesBonesDays = 1f;
@@ -378,6 +380,12 @@ namespace Attrition
                     HiveSpread = Mathf.Clamp01(Float(hv, "spread", HiveSpread));
                     HiveForget = Mathf.Clamp01(Float(hv, "forgetPerDay", HiveForget));
                     HiveSpeed = Mathf.Clamp01(Float(hv, "speed", HiveSpeed));
+                }
+                XElement tc = root.Element("Tactics");
+                if (tc != null)
+                {
+                    Tactics = AttrBool(tc, "enabled", Tactics);
+                    TacticsMax = Mathf.Max(0, (int)Float(tc, "maxZombies", TacticsMax));
                 }
                 XElement nm = root.Element("Noisemakers");
                 if (nm != null) Noisemakers = AttrBool(nm, "enabled", Noisemakers);
