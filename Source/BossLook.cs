@@ -10,8 +10,8 @@ namespace Attrition
     /// <summary>
     /// What a boss looks like, so it can't be taken for an ordinary zombie. The Caller and the Stalker wear
     /// creatures the game ships but never uses (Config/entityclasses.xml); this gives them their glow. The
-    /// Warden also gets a soldier's heavy assault kit (Models/, made by scripts/gen_warden_armour.py), on its front
-    /// only, which falls off when the armour breaks. Runs on every game that draws the boss, not on a
+    /// Warden is the game's soldier, burst out of his armour: growths, bone and torn plates of our own (Models/, made
+    /// by scripts/gen_warden.py). The plates cover his front only, and fall off when the armour breaks. Runs on every game that draws the boss, not on a
     /// dedicated server. If anything here fails, the boss is only plainer.
     /// </summary>
     public class BossLook : MonoBehaviour
@@ -38,7 +38,7 @@ namespace Attrition
             };
             Material skin = null;
             SkinnedMeshRenderer body = null;
-            foreach (SkinnedMeshRenderer r in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
             {
                 Material[] mats = r.sharedMaterials;
                 bool eyes = r.name.StartsWith("FeralEye");
@@ -48,7 +48,7 @@ namespace Attrition
                     if (mats[i] == null) continue;
                     // Only the skin has a map of what glows. The cloth and the mane would light up whole.
                     bool isSkin = mats[i].shader.name == "Game/Character";
-                    if (isSkin && (body == null || r.name == "LOD0")) { body = r; skin = mats[i]; }
+                    if (isSkin && r is SkinnedMeshRenderer s && (body == null || r.name == "LOD0")) { body = s; skin = mats[i]; }
                     if (!isSkin && !eyes) continue;
                     mats[i] = new Material(mats[i]);
                     if (eyes) mats[i].EnableKeyword("_EMISSION");
@@ -57,12 +57,7 @@ namespace Attrition
                 }
                 if (changed) r.sharedMaterials = mats;
             }
-            if (kind == BossKind.Warden)
-            {
-                Transform bomb = GameUtils.FindDeepChild(model.transform, "Detonator"); // the body is a demolisher's
-                if (bomb != null) bomb.gameObject.SetActive(false);
-                if (body != null) look.Armour(body, skin);
-            }
+            if (kind == BossKind.Warden && body != null) look.Become(body, skin);
             if (kind != BossKind.Stalker) look.Lamp(model, kind); // the Stalker you have to spot by its eyes
             look.Shine(1f);
         }
@@ -78,30 +73,22 @@ namespace Attrition
             lamp.type = LightType.Point;
             lamp.shadows = LightShadows.None;
             lamp.range = kind == BossKind.Warden ? 6f : 5f;
-            lamp.color = kind == BossKind.Warden ? new Color(1f, 0.28f, 0.06f) : new Color(0.55f, 0.15f, 1f);
+            lamp.color = kind == BossKind.Warden ? new Color(1f, 0.33f, 0.08f) : new Color(0.55f, 0.15f, 1f);
         }
 
-        // ---- The Warden's armour ----
+        // ---- The Warden ----
 
-        private void Armour(SkinnedMeshRenderer body, Material skin)
+        private void Become(SkinnedMeshRenderer body, Material skin)
         {
             Kit kit = Kit.Get();
             if (kit == null) return;
             Transform[] bones = body.bones;
             Matrix4x4[] binds = body.sharedMesh.bindposes;
-            var steel = new Material(skin);
-            steel.SetTexture("_Albedo", kit.Steel);
-            steel.SetTexture("_Normal", kit.Normal);
-            steel.SetTexture("_RMOE", kit.Rmoe);
-            var dark = new Material(skin); // rubber and webbing
-            dark.SetTexture("_Albedo", kit.Black);
-            dark.SetTexture("_Normal", kit.Flat);
-            dark.SetTexture("_RMOE", kit.Dull);
-            var hot = new Material(skin);
-            hot.SetTexture("_Albedo", kit.Dark);
-            hot.SetTexture("_Normal", kit.Flat);
-            hot.SetTexture("_RMOE", kit.Hot);
-            foreach (Kit.Plate p in kit.Plates)
+            var mat = new Material(skin); // the game's own skin shader, with our textures
+            mat.SetTexture("_Albedo", kit.Colour);
+            mat.SetTexture("_Normal", kit.Normal);
+            mat.SetTexture("_RMOE", kit.Rmoe);
+            foreach (Kit.Piece p in kit.Pieces)
             {
                 int b = Array.FindIndex(bones, t => t != null && t.name == p.Bone);
                 if (b < 0 || b >= binds.Length) continue;
@@ -110,16 +97,15 @@ namespace Attrition
                 go.transform.SetParent(bones[b], false);
                 go.AddComponent<MeshFilter>().sharedMesh = p.Mesh;
                 MeshRenderer r = go.AddComponent<MeshRenderer>();
-                r.sharedMaterials = p.Glows ? new[] { steel, dark, hot } : new[] { steel, dark };
-                if (p.Glows) lit.Add(new KeyValuePair<Renderer, int>(r, 2));
-                plates.Add(go);
+                r.sharedMaterial = mat;
+                if (p.IsPlate) plates.Add(go);
+                else lit.Add(new KeyValuePair<Renderer, int>(r, 0));
             }
         }
 
         /// <summary>The armour is broken: the plates come off and lie there for a while.</summary>
         private void Shed()
         {
-            lit.RemoveAll(k => k.Key == null || plates.Contains(k.Key.gameObject));
             foreach (GameObject go in plates)
             {
                 if (go == null) continue;
@@ -132,6 +118,7 @@ namespace Attrition
                 outward.y = 0f;
                 rb.velocity = outward.normalized * UnityEngine.Random.Range(1.5f, 3.5f) + Vector3.up * UnityEngine.Random.Range(1.5f, 3.5f);
                 rb.angularVelocity = UnityEngine.Random.insideUnitSphere * 6f;
+                Destroy(go.GetComponent<Renderer>().material, 20f); // its own copy: the boss may be gone before the plates are
                 Destroy(go, 20f);
             }
             plates.Clear();
@@ -177,19 +164,22 @@ namespace Attrition
             }
         }
 
-        // ---- The armour's files, read once ----
+        // ---- The Warden's files, read once ----
+
+        /// <summary>Read them while the world loads, not as the Warden comes round a corner.</summary>
+        public static void Warm() { if (!GameManager.IsDedicatedServer && Settings.Bosses) Kit.Get(); }
 
         private class Kit
         {
-            public class Plate
+            public class Piece
             {
                 public string Name, Bone;
                 public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>();
                 public readonly List<Vector2> T = new List<Vector2>();
-                public readonly List<int> Steel = new List<int>(), Dark = new List<int>(), Glow = new List<int>();
+                public readonly List<int> F = new List<int>();
                 public int First;
                 public Mesh Mesh;
-                public bool Glows => Glow.Count > 0;
+                public bool IsPlate;
 
                 /// <summary>Into its bone's own space, so it moves with it.</summary>
                 public void Build(Matrix4x4 bind)
@@ -198,17 +188,17 @@ namespace Attrition
                     Mesh.SetVertices(V.ConvertAll(v => bind.MultiplyPoint3x4(v)));
                     Mesh.SetNormals(N.ConvertAll(n => bind.MultiplyVector(n).normalized));
                     Mesh.SetUVs(0, T);
-                    Mesh.subMeshCount = Glows ? 3 : 2;
-                    Mesh.SetTriangles(Steel, 0);
-                    Mesh.SetTriangles(Dark, 1);
-                    if (Glows) Mesh.SetTriangles(Glow, 2);
+                    Mesh.SetTriangles(F, 0);
                     Mesh.RecalculateTangents();
                     Mesh.RecalculateBounds();
                 }
             }
 
-            public readonly List<Plate> Plates = new List<Plate>();
-            public Texture2D Steel, Normal, Rmoe, Dark, Black, Flat, Dull, Hot;
+            /// <summary>What comes off when the armour breaks. The rest is him.</summary>
+            private static readonly string[] PlateNames = { "chest", "belly", "groin", "shoulder", "forearm", "shin", "thigh", "mask", "gorget" };
+
+            public readonly List<Piece> Pieces = new List<Piece>();
+            public Texture2D Colour, Normal, Rmoe;
             private static Kit kit;
             private static bool tried;
 
@@ -220,45 +210,43 @@ namespace Attrition
                 {
                     string dir = Path.Combine(AttritionMod.ModPath, "Models");
                     var k = new Kit();
-                    k.Read(Path.Combine(dir, "warden_armour.obj"));
-                    k.Steel = Image(Path.Combine(dir, "warden_steel.png"), false);
-                    k.Normal = Image(Path.Combine(dir, "warden_steel_n.png"), true, c => new Color32(255, c.g, c.g, c.r)); // packed the way the game's own are
-                    k.Rmoe = Image(Path.Combine(dir, "warden_steel_rmo.png"), true, c => new Color32(c.r, c.g, c.b, 0));   // alpha: what glows
-                    k.Dark = One(new Color32(30, 12, 8, 255), false);
-                    k.Black = One(new Color32(38, 38, 35, 255), false);
-                    k.Dull = One(new Color32(190, 0, 255, 0), true);
-                    k.Flat = One(new Color32(255, 128, 128, 128), true);
-                    k.Hot = One(new Color32(200, 0, 255, 255), true);
+                    k.Read(Path.Combine(dir, "warden.obj"));
+                    Texture2D col = Load(Path.Combine(dir, "warden_col.jpg")), n = Load(Path.Combine(dir, "warden_n.png")),
+                              rmo = Load(Path.Combine(dir, "warden_rmo.jpg")), glow = Load(Path.Combine(dir, "warden_glow.jpg"));
+                    k.Colour = Pack(col, false, (c, i) => c);
+                    k.Normal = Pack(n, true, (c, i) => new Color32(255, c.g, c.g, c.r)); // packed the way the game's own are
+                    Color32[] g = glow.GetPixels32();
+                    k.Rmoe = Pack(rmo, true, (c, i) => new Color32(c.r, c.g, c.b, g[i].r)); // alpha: what glows
+                    Destroy(glow);
                     kit = k;
                 }
-                catch (Exception e) { Log.Warning($"[Attrition] No armour for the Warden: {e.Message}"); }
+                catch (Exception e) { Log.Warning($"[Attrition] The Warden will look like any soldier: {e.Message}"); }
                 return kit;
             }
 
-            private static Texture2D Image(string file, bool linear, Func<Color32, Color32> repack = null)
+            private static Texture2D Load(string file)
             {
-                var t = new Texture2D(2, 2, TextureFormat.RGBA32, true, linear) { wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
+                var t = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
                 if (!ImageConversion.LoadImage(t, File.ReadAllBytes(file))) throw new IOException("can't read " + file);
-                if (repack == null) return t;
-                var r = new Texture2D(t.width, t.height, TextureFormat.RGBA32, true, linear) { wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
-                r.SetPixels32(Array.ConvertAll(t.GetPixels32(), c => repack(c)));
-                r.Apply(true, true);
-                Destroy(t);
-                return r;
+                return t;
             }
 
-            private static Texture2D One(Color32 c, bool linear)
+            private static Texture2D Pack(Texture2D from, bool linear, Func<Color32, int, Color32> repack)
             {
-                var t = new Texture2D(4, 4, TextureFormat.RGBA32, false, linear);
-                t.SetPixels32(Array.ConvertAll(new int[16], _ => c));
+                Color32[] px = from.GetPixels32();
+                for (int i = 0; i < px.Length; i++) px[i] = repack(px[i], i);
+                var t = new Texture2D(from.width, from.height, TextureFormat.RGBA32, true, linear) { anisoLevel = 4 };
+                t.SetPixels32(px);
+                t.Apply(true);
+                t.Compress(true);
                 t.Apply(false, true);
+                Destroy(from);
                 return t;
             }
 
             private void Read(string file)
             {
-                Plate p = null;
-                List<int> tri = null;
+                Piece p = null;
                 int count = 1;
                 foreach (string line in File.ReadLines(file))
                 {
@@ -267,14 +255,13 @@ namespace Attrition
                     {
                         case "o":
                             string[] at = s[1].Split('@');
-                            Plates.Add(p = new Plate { Name = at[0], Bone = at[1], First = count });
+                            Pieces.Add(p = new Piece { Name = at[0], Bone = at[1], First = count, IsPlate = Array.Exists(PlateNames, n => at[0].StartsWith(n)) });
                             break;
                         case "v": p.V.Add(new Vector3(F(s[1]), F(s[2]), F(s[3]))); count++; break;
                         case "vn": p.N.Add(new Vector3(F(s[1]), F(s[2]), F(s[3]))); break;
                         case "vt": p.T.Add(new Vector2(F(s[1]), F(s[2]))); break;
-                        case "usemtl": tri = s[1] == "glow" ? p.Glow : s[1] == "dark" ? p.Dark : p.Steel; break;
                         case "f":
-                            for (int i = 1; i < 4; i++) tri.Add(int.Parse(s[i].Substring(0, s[i].IndexOf('/')), CultureInfo.InvariantCulture) - p.First);
+                            for (int i = 1; i < 4; i++) p.F.Add(int.Parse(s[i].Substring(0, s[i].IndexOf('/')), CultureInfo.InvariantCulture) - p.First);
                             break;
                     }
                 }

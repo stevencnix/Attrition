@@ -62,6 +62,7 @@ namespace Attrition
             Zones.ClearCache();
             Population.ClearCache();
             Zones.Init();
+            BossLook.Warm();
             SkillEngine.OnGameStart();
             Blueprints.Init();
             Spill.Clear();

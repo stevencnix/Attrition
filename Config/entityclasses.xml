@@ -11,13 +11,11 @@
 		<entity_class name="attritionBossWarden" extends="zombieSoldierFeral">
 			<property name="UserSpawnType" value="Menu"/>
 			<property name="Tags" value="entity,zombie,walker,allbiome,feral,boss"/>
-			<!-- A demolisher's body without the bomb, under a soldier's heavy kit of its own (Source/BossLook.cs). -->
-			<property name="Mesh" value="@:Entities/Zombies/Demolition/ZDemolition.prefab"/>
-			<property name="CrouchType" value="0"/>
+			<!-- The soldier's own body; what it has grown and what's left of its armour are in Source/BossLook.cs. -->
 			<property name="SoundRandom" value="demolitionzroam"/><property name="SoundAlert" value="demolitionzalert"/><property name="SoundAttack" value="demolitionzattack"/>
 			<property name="SoundHurt" value="demolitionzpain"/><property name="SoundDeath" value="demolitionzdeath"/><property name="SoundSense" value="demolitionzsense"/>
 			<property name="SoundStepType" value="heavystep"/>
-			<property name="SizeScale" value="1.5"/>
+			<property name="SizeScale" value="1.55"/>
 			<property name="Mass" value="300"/>
 			<property name="DismemberMultiplierHead" value="0"/><property name="DismemberMultiplierArms" value="0"/><property name="DismemberMultiplierLegs" value="0"/>
 			<property name="PainResistPerHit" value=".95"/>
