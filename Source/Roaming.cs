@@ -114,6 +114,7 @@ namespace Attrition
             {
                 if (Settings.Roam) Rebook(w, z);
                 if (bloodMoon) continue; // the night's own AI runs the show
+                if (Bosses.Is(z)) { if (z.GetAttackTarget() != null || z.HasInvestigatePosition) movers.Add(z); continue; } // others follow a boss, it follows nobody
                 if (Hunt.Drives(w, z, now)) { searching.Remove(z.entityId); curious.Remove(z.entityId); continue; }
                 if (Settings.Search && UpdateSearch(w, z, now)) { curious.Remove(z.entityId); continue; }
                 if (UpdateCurious(z, now)) continue;

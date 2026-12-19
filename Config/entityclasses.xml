@@ -6,4 +6,43 @@
 	<set xpath="/entity_classes/entity_class[starts-with(@name,'zombie')]/property[@name='LootDropProb' and @value='.1']/@value">.15</set>
 	<set xpath="/entity_classes/entity_class[starts-with(@name,'zombie')]/property[@name='LootDropProb' and @value='.04']/@value">.07</set>
 
+	<!-- Bosses (Source/Bosses.cs). The game's own models, larger; the DLL gives them their behaviour. -->
+	<append xpath="/entity_classes">
+		<entity_class name="attritionBossWarden" extends="zombieSoldierFeral">
+			<property name="UserSpawnType" value="Menu"/>
+			<property name="Tags" value="entity,zombie,walker,allbiome,feral,boss"/>
+			<property name="SizeScale" value="1.35"/>
+			<property name="Mass" value="300"/>
+			<property name="DismemberMultiplierHead" value="0"/><property name="DismemberMultiplierArms" value="0"/><property name="DismemberMultiplierLegs" value="0"/>
+			<property name="PainResistPerHit" value=".95"/>
+			<property name="MoveSpeedAggro" value=".4, .95"/>
+			<property name="HandItem" value="meleeHandZombieStrongFeral"/>
+			<property name="ExperienceGain" value="5000"/>
+			<property name="LootDropProb" value="1"/>
+			<property name="LootDropEntityClass" value="EntityLootContainerBoss"/>
+			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="3500"/></effect_group>
+		</entity_class>
+		<entity_class name="attritionBossCaller" extends="zombieScreamerFeral">
+			<property name="UserSpawnType" value="Menu"/>
+			<property name="Tags" value="entity,zombie,walker,allbiome,feral,boss"/>
+			<property name="SizeScale" value="1.25"/>
+			<property name="DismemberMultiplierHead" value="0"/><property name="DismemberMultiplierArms" value="0"/><property name="DismemberMultiplierLegs" value="0"/>
+			<property name="PainResistPerHit" value=".9"/>
+			<property name="ExperienceGain" value="5000"/>
+			<property name="LootDropProb" value="1"/>
+			<property name="LootDropEntityClass" value="EntityLootContainerBoss"/>
+			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="1800"/></effect_group>
+		</entity_class>
+		<entity_class name="attritionBossStalker" extends="zombieSpiderFeral">
+			<property name="UserSpawnType" value="Menu"/>
+			<property name="Tags" value="entity,zombie,spider,allbiome,feral,boss"/>
+			<property name="SizeScale" value="1.25"/>
+			<property name="DismemberMultiplierHead" value="0"/><property name="DismemberMultiplierArms" value="0"/><property name="DismemberMultiplierLegs" value="0"/>
+			<property name="PainResistPerHit" value=".9"/>
+			<property name="ExperienceGain" value="5000"/>
+			<property name="LootDropProb" value="1"/>
+			<property name="LootDropEntityClass" value="EntityLootContainerBoss"/>
+			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="2200"/></effect_group>
+		</entity_class>
+	</append>
 </configs>

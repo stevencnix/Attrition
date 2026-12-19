@@ -10,6 +10,18 @@
 			<passive_effect name="HarvestCount" operation="perc_add" value=".25" tags="salvageHarvest"/>
 		</effect_group>
 	</append>
+	<!-- Bosses (Source/Bosses.cs): health by where they live, and the mark of a Warden whose armour is gone. -->
+	<append xpath="/buffs">
+		<buff name="buffAttritionBoss" hidden="true" remove_on_death="false">
+			<stack_type value="ignore"/>
+			<duration value="0"/>
+			<effect_group><passive_effect name="HealthMax" operation="perc_add" value="@attritionBossHP"/></effect_group>
+		</buff>
+		<buff name="buffAttritionArmorBroken" hidden="true" remove_on_death="false">
+			<stack_type value="ignore"/>
+			<duration value="0"/>
+		</buff>
+	</append>
 	<!-- Revenant death: the zombie carrying your gear is tougher the further you'd come (Source/Revenant.cs sets the cvars). -->
 	<append xpath="/buffs">
 		<buff name="buffAttritionRevenant" hidden="true" remove_on_death="false">

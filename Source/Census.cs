@@ -59,6 +59,11 @@ namespace Attrition
             }
             if (Population.HasFlag(sd, Population.ReclaimedKey) || SleepersLeft(w, sd) > 0) return;
 
+            if (Bosses.Holds(Population.KeyOf(sd)))
+            {
+                Notify(w, sd, Loc.Get("attritionBossHolds", "The streets and buildings are empty, but something still holds this district."));
+                return;
+            }
             Population.SetFlag(sd, Population.ReclaimedKey);
             Bodies.Remove(w, sd, 510); // reclaiming buries the dead
             Registry.OnReclaimed(w, Population.KeyOf(sd), zone);

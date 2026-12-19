@@ -128,6 +128,20 @@ namespace Attrition
             return false;
         }
 
+        /// <summary>Where this player was about ago seconds back, unless water or a ride has broken the trail since.</summary>
+        public static bool Trail(EntityPlayer p, float ago, out Vector3 pos)
+        {
+            pos = Vector3.zero;
+            if (p == null || !trails.TryGetValue(p.entityId, out List<Crumb> t)) return false;
+            for (int i = t.Count - 1; i >= 0; i--)
+            {
+                if (t[i].Water) return false;
+                pos = t[i].Pos;
+                if (Time.time - t[i].Time >= ago) return true;
+            }
+            return t.Count > 0; // hasn't moved much: the oldest step we have
+        }
+
         private static float ColdAfter(EntityAlive z, int player, int skill)
         {
             float s = Mathf.Min(TrailFor - 10f, 20f + 20f * skill);

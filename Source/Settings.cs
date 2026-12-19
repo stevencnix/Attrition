@@ -85,6 +85,9 @@ namespace Attrition
         public static bool Hunt = true, Reinforce = true;
         public static float ReinforcePressure = 40f, ReinforceEveryMinutes = 20f;
         public static int ReinforceMax = 50;
+        public static bool Bosses = true;
+        public static int BossesRoaming = 3;
+        public static float BossesHealth = 1f, BossesArmour = 600f;
         public static bool Tactics = true;
         public static int TacticsMax = 30;
         public static bool Noisemakers = true;
@@ -393,6 +396,14 @@ namespace Attrition
                     ReinforcePressure = Mathf.Max(1f, Float(rf, "pressure", ReinforcePressure));
                     ReinforceEveryMinutes = Mathf.Max(1f, Float(rf, "everyMinutes", ReinforceEveryMinutes));
                     ReinforceMax = Mathf.Clamp((int)Float(rf, "maxSize", ReinforceMax), 5, 100);
+                }
+                XElement bs = root.Element("Bosses");
+                if (bs != null)
+                {
+                    Bosses = AttrBool(bs, "enabled", Bosses);
+                    BossesRoaming = Mathf.Clamp((int)Float(bs, "roaming", BossesRoaming), 0, 20);
+                    BossesHealth = Mathf.Max(0.1f, Float(bs, "health", BossesHealth));
+                    BossesArmour = Mathf.Max(1f, Float(bs, "armour", BossesArmour));
                 }
                 XElement tc = root.Element("Tactics");
                 if (tc != null)

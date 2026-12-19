@@ -47,6 +47,7 @@ namespace Attrition
             Hunt.Tick(w, dt);
             Hive.Tick(w, dt);
             Reinforcements.Tick(w, dt);
+            Bosses.Tick(w, dt);
             Tactics.Tick(w, dt);
             Regrowth.Tick(w, dt);
             if (Registry.Loaded) Revenants.Tick(w, dt);
