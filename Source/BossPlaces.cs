@@ -8,7 +8,7 @@ namespace Attrition
     /// Which boss goes where. Each kind keeps to places that suit it, every kind turns up before they repeat (where
     /// the map has room for it), and none gets much commoner than the rest. A town's boss may hold any district
     /// there that suits it, so a downtown in every town doesn't mean the same three everywhere.
-    /// A new kind needs a line in Fits.
+    /// A new kind needs a line in Fits. Those of the biomes and the blood moon aren't dealt: BossWilds has them.
     /// </summary>
     public static class BossPlaces
     {
@@ -26,6 +26,9 @@ namespace Attrition
             [BossKind.Stalker] = new Zone[0], // it hunts: roamers only, if there are any
         };
 
+        /// <summary>How many kinds are dealt. More of them than a save knows, and it's dealt again.</summary>
+        public static int Kinds => Fits.Count;
+
         public class Spot
         {
             public bool Roams;
@@ -39,9 +42,9 @@ namespace Attrition
         /// <summary>Gives each open spot its kind. kept: the kinds of those already hurt, which stay as they are.</summary>
         public static void Deal(List<Spot> open, IEnumerable<BossKind> kept, Random dice)
         {
-            BossKind[] all = (BossKind[])Enum.GetValues(typeof(BossKind));
+            BossKind[] all = Fits.Keys.ToArray();
             var used = all.ToDictionary(k => k, k => 0);
-            foreach (BossKind k in kept) used[k]++;
+            foreach (BossKind k in kept) if (used.ContainsKey(k)) used[k]++;
             bool roamers = open.Any(s => s.Roams);
             bool Ok(BossKind k, Spot s) => s.Roams || s.Can.Any(z => Suits(k, z)) || k == BossKind.Stalker && !roamers;
 

@@ -189,4 +189,182 @@
 	<set xpath="/lootcontainers/lootgroup[@name='groupAmmoPileLarge']/item[@group='groupWeaponsLowMedHigh']/@group">attritionGun_groupWeaponsLowMedHigh</set>
 	<set xpath="/lootcontainers/lootgroup[@name='groupAmmoMunitions']/item[@group='groupWeaponsMedMedLow']/@group">attritionGun_groupWeaponsMedMedLow</set>
 	<!-- END gun-only containers -->
+	<!-- What a boss carries (Source/Bosses.cs names the same prizes as you come near one). Its bag always holds its
+	     prize, its trophy and legendary parts, with the game's own boss loot round them. -->
+	<append xpath="/lootcontainers">
+		<lootgroup name="attritionBossPrizeWarden" loot_quality_template="qualTwitchT5Template"><item name="gunMGT3M60" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootWarden" count="all">
+			<item group="attritionBossPrizeWarden" count="1"/>
+			<item name="attritionTrophyWarden" count="1"/>
+			<item name="resourceLegendaryParts" count="3"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagWarden" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootWarden"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossPrizeCaller" loot_quality_template="qualTwitchT5Template"><item name="gunRifleT3SniperRifle" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootCaller" count="all">
+			<item group="attritionBossPrizeCaller" count="1"/>
+			<item name="attritionTrophyCaller" count="1"/>
+			<item name="resourceLegendaryParts" count="3"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagCaller" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootCaller"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossPrizeStalker" loot_quality_template="qualTwitchT5Template"><item name="gunBowT3CompoundBow" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootStalker" count="all">
+			<item group="attritionBossPrizeStalker" count="1"/>
+			<item name="attritionTrophyStalker" count="1"/>
+			<item name="resourceLegendaryParts" count="3"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagStalker" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootStalker"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossPrizeButcher" loot_quality_template="qualTwitchT5Template"><item name="meleeWpnBladeT3Machete" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootButcher" count="all">
+			<item group="attritionBossPrizeButcher" count="1"/>
+			<item name="attritionTrophyButcher" count="1"/>
+			<item name="resourceLegendaryParts" count="3"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagButcher" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootButcher"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossPrizeMatron" loot_quality_template="qualTwitchT5Template"><item name="gunHandgunT3SMG5" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootMatron" count="all">
+			<item group="attritionBossPrizeMatron" count="1"/>
+			<item name="attritionTrophyMatron" count="1"/>
+			<item name="resourceLegendaryParts" count="3"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagMatron" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootMatron"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossPrizeFurnace" loot_quality_template="qualTwitchT5Template"><item name="gunExplosivesT3RocketLauncher" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootFurnace" count="all">
+			<item group="attritionBossPrizeFurnace" count="1"/>
+			<item name="attritionTrophyFurnace" count="1"/>
+			<item name="resourceLegendaryParts" count="3"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagFurnace" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootFurnace"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossPrizeShade" loot_quality_template="qualTwitchT5Template"><item name="gunHandgunT3DesertVulture" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootShade" count="all">
+			<item group="attritionBossPrizeShade" count="1"/>
+			<item name="attritionTrophyShade" count="1"/>
+			<item name="resourceLegendaryParts" count="3"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagShade" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootShade"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossPrizeBrood" loot_quality_template="qualTwitchT5Template"><item name="gunShotgunT3AutoShotgun" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootBrood" count="all">
+			<item group="attritionBossPrizeBrood" count="1"/>
+			<item name="attritionTrophyBrood" count="1"/>
+			<item name="resourceLegendaryParts" count="3"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagBrood" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootBrood"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossPrizeConductor" loot_quality_template="qualTwitchT5Template"><item name="meleeWpnBatonT2StunBaton" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootConductor" count="all">
+			<item group="attritionBossPrizeConductor" count="1"/>
+			<item name="attritionTrophyConductor" count="1"/>
+			<item name="resourceLegendaryParts" count="3"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagConductor" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootConductor"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossPrizeQuarryman" loot_quality_template="qualTwitchT5Template"><item name="meleeWpnSledgeT3SteelSledgehammer" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootQuarryman" count="all">
+			<item group="attritionBossPrizeQuarryman" count="1"/>
+			<item name="attritionTrophyQuarryman" count="1"/>
+			<item name="resourceLegendaryParts" count="3"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagQuarryman" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootQuarryman"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossPrizeHollow" loot_quality_template="qualTwitchT6Template"><item name="meleeToolAxeT3Chainsaw" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootHollow" count="all">
+			<item group="attritionBossPrizeHollow" count="1"/>
+			<item name="attritionTrophyHollow" count="1"/>
+			<item name="resourceLegendaryParts" count="6"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagHollow" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootHollow"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossPrizeAshen" loot_quality_template="qualTwitchT6Template"><item name="meleeWpnClubT3SteelClub" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootAshen" count="all">
+			<item group="attritionBossPrizeAshen" count="1"/>
+			<item name="attritionTrophyAshen" count="1"/>
+			<item name="resourceLegendaryParts" count="6"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagAshen" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootAshen"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossPrizeBuried" loot_quality_template="qualTwitchT6Template"><item name="meleeToolPickT3Auger" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootBuried" count="all">
+			<item group="attritionBossPrizeBuried" count="1"/>
+			<item name="attritionTrophyBuried" count="1"/>
+			<item name="resourceLegendaryParts" count="6"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagBuried" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootBuried"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossPrizeRime" loot_quality_template="qualTwitchT6Template"><item name="meleeWpnSpearT3SteelSpear" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootRime" count="all">
+			<item group="attritionBossPrizeRime" count="1"/>
+			<item name="attritionTrophyRime" count="1"/>
+			<item name="resourceLegendaryParts" count="6"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagRime" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootRime"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossPrizeHalflife" loot_quality_template="qualTwitchT6Template"><item name="gunBotT3JunkDrone" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootHalflife" count="all">
+			<item group="attritionBossPrizeHalflife" count="1"/>
+			<item name="attritionTrophyHalflife" count="1"/>
+			<item name="resourceLegendaryParts" count="6"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagHalflife" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootHalflife"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossPrizeHarvest" loot_quality_template="qualTwitchT6Template"><item name="meleeWpnKnucklesT3SteelKnuckles" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootHarvest" count="all">
+			<item group="attritionBossPrizeHarvest" count="1"/>
+			<item name="attritionTrophyHarvest" count="1"/>
+			<item name="resourceLegendaryParts" count="10"/>
+			<item group="groupQuestLegendaryRangedCrafting" count="1"/>
+			<item group="groupQuestLegendaryMeleeCrafting" count="1"/>
+			<item group="groupQuestT3LegendaryFirearms" count="1"/>
+			<item group="groupZpackBoss" count="1"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagHarvest" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootHarvest"/>
+		</lootcontainer>
+		<lootgroup name="attritionBossLootSpoils" count="all">
+			<item name="resourceLegendaryParts" count="3"/>
+			<item group="groupWeaponsAllScaledNoStone" count="2"/>
+			<item group="groupArmorChests" count="1"/>
+			<item group="groupModAllScaled" count="2"/>
+			<item group="vehiclePartsTiered" count="1"/>
+			<item name="casinoCoin" count="1500,2500"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossSpoils" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootSpoils"/>
+		</lootcontainer>
+	</append>
 </configs>

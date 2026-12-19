@@ -107,10 +107,12 @@
 	<!-- Bosses (needs Hive, which knows the towns). Every town and city has one holding a district, which can't
 	     be reclaimed until it's dead; roaming more wander between districts with an escort from the area they
 	     are in. They're placed once, when a world first has them. Killed is dead for good, and the town it
-	     dies in forgets two stages. health multiplies theirs (1800 to 3500 by kind; cities x1.6, roamers x1.3). armour: explosive damage that breaks a Warden's front. There are ten
-	     kinds, each in districts that suit it, and every one turns up before any comes twice. Console: atboss; atboss spawn butcher (or any
-	     other kind) puts one near you to try, not saved. -->
-	<Bosses enabled="true" roaming="3" health="1" armour="600" />
+	     dies in forgets two stages. Ten kinds, each in districts that suit it, every one before any comes twice.
+	     biomes: one more lives deep in each biome, far from any town. bloodMoon: the Red Harvest comes with every
+	     blood moon from the second on, and killing it ends the night. health multiplies theirs (1800 to 4500 by
+	     kind; cities x1.6, roamers x1.3). armour: explosive damage that breaks a Warden's front. Console: atboss;
+	     atboss spawn butcher (or any other kind) puts one near you to try, not saved. -->
+	<Bosses enabled="true" roaming="3" biomes="true" bloodMoon="true" health="1" armour="600" />
 
 	<!-- How a learned town fights (needs Hive). Guns learned: zombies you aim at zigzag, then run for cover on
 	     the way to you. Melee learned: they sidestep your blade, then hang back until three can rush you

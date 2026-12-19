@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Attrition
 {
     /// <summary>
-    /// What the other seven bosses do in a fight, and what beats them. Bosses calls this: Tick each second while
+    /// What seven more of the bosses do in a fight, and what beats them. Bosses calls this: Tick each second while
     /// one is in the world, Think as it chases, Hurt as it is hit.
     ///   Butcher: roars, then charges in a straight line. Into a wall, it stuns itself and is soft for a while.
     ///   Matron: hangs back, mends the zombies round her and raises the bodies lying there. They drop with her.
@@ -250,14 +250,14 @@ namespace Attrition
 
         private static bool Alive(EntityPlayer p) => p != null && p.Spawned && !p.IsDead();
 
-        private static bool OnFire(EntityAlive e)
+        public static bool OnFire(EntityAlive e)
         {
             foreach (BuffValue b in e.Buffs.ActiveBuffs)
                 if (b.BuffClass != null && b.BuffClass.DamageType == EnumDamageTypes.Heat) return true;
             return false;
         }
 
-        private static void Stagger(EntityAlive e)
+        public static void Stagger(EntityAlive e)
         {
             e.Buffs.AddBuff(Open);
             e.SetStun(EnumEntityStunType.Kneel);
@@ -265,13 +265,13 @@ namespace Attrition
             e.emodel?.avatarController?.BeginStun(EnumEntityStunType.Kneel, EnumBodyPartHit.Torso, Utils.EnumHitDirection.Front, false, Random.value);
         }
 
-        private static void Tell(World w, EntityAlive e, string text)
+        public static void Tell(World w, EntityAlive e, string text)
         {
             foreach (EntityPlayer p in w.GetPlayers())
                 if (p != null && (p.position - e.position).magnitude < 60f) GameManager.ShowTooltipMP(p, text);
         }
 
-        private static bool Beside(World w, Bosses.Record r, EntityAlive e, int cls, int from, int to, EntityAlive prey)
+        public static bool Beside(World w, Bosses.Record r, EntityAlive e, int cls, int from, int to, EntityAlive prey)
         {
             if (cls == 0 || !EntityClass.list.ContainsKey(cls)) return false;
             if (!w.GetRandomSpawnPositionMinMaxToPosition(e.position, from, to, 0, false, out Vector3 pos, -1, true, 20)) pos = e.position + Vector3.up * 0.3f;

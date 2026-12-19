@@ -240,4 +240,215 @@
 			<passive_effect name="InfiniteAmmo" operation="base_set" value="1"/>
 		</effect_group>
 	</append>
+	<!-- Boss trophies: each gives a small bonus for good, once (the buff is in Config/buffs.xml). -->
+	<append xpath="/items">
+		<item name="attritionTrophyWarden">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="resourceForgedSteel"/><property name="CustomIconTint" value="150,120,90"/>
+			<property name="DescriptionKey" value="attritionTrophyWardenDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="5000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyWarden"/></effect_group>
+		</item>
+		<item name="attritionTrophyCaller">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="foodRottingFlesh"/><property name="CustomIconTint" value="190,120,255"/>
+			<property name="DescriptionKey" value="attritionTrophyCallerDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="5000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyCaller"/></effect_group>
+		</item>
+		<item name="attritionTrophyStalker">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="resourceBone"/><property name="CustomIconTint" value="255,120,120"/>
+			<property name="DescriptionKey" value="attritionTrophyStalkerDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="5000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyStalker"/></effect_group>
+		</item>
+		<item name="attritionTrophyButcher">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="resourceScrapIron"/><property name="CustomIconTint" value="200,90,70"/>
+			<property name="DescriptionKey" value="attritionTrophyButcherDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="5000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyButcher"/></effect_group>
+		</item>
+		<item name="attritionTrophyMatron">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="resourceBone"/><property name="CustomIconTint" value="255,220,180"/>
+			<property name="DescriptionKey" value="attritionTrophyMatronDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="5000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyMatron"/></effect_group>
+		</item>
+		<item name="attritionTrophyFurnace">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="resourceCoal"/><property name="CustomIconTint" value="255,130,50"/>
+			<property name="DescriptionKey" value="attritionTrophyFurnaceDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="5000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyFurnace"/></effect_group>
+		</item>
+		<item name="attritionTrophyShade">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="resourceRawDiamond"/><property name="CustomIconTint" value="120,120,140"/>
+			<property name="DescriptionKey" value="attritionTrophyShadeDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="5000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyShade"/></effect_group>
+		</item>
+		<item name="attritionTrophyBrood">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="foodEgg"/><property name="CustomIconTint" value="220,200,130"/>
+			<property name="DescriptionKey" value="attritionTrophyBroodDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="5000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyBrood"/></effect_group>
+		</item>
+		<item name="attritionTrophyConductor">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="resourceElectricParts"/><property name="CustomIconTint" value="130,180,255"/>
+			<property name="DescriptionKey" value="attritionTrophyConductorDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="5000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyConductor"/></effect_group>
+		</item>
+		<item name="attritionTrophyQuarryman">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="resourceRawDiamond"/><property name="CustomIconTint" value="130,255,200"/>
+			<property name="DescriptionKey" value="attritionTrophyQuarrymanDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="5000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyQuarryman"/></effect_group>
+		</item>
+		<item name="attritionTrophyHollow">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="resourceWood"/><property name="CustomIconTint" value="180,200,120"/>
+			<property name="DescriptionKey" value="attritionTrophyHollowDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="5000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyHollow"/></effect_group>
+		</item>
+		<item name="attritionTrophyAshen">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="resourceCoal"/><property name="CustomIconTint" value="210,200,195"/>
+			<property name="DescriptionKey" value="attritionTrophyAshenDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="5000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyAshen"/></effect_group>
+		</item>
+		<item name="attritionTrophyBuried">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="resourceCobblestones"/><property name="CustomIconTint" value="255,210,130"/>
+			<property name="DescriptionKey" value="attritionTrophyBuriedDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="5000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyBuried"/></effect_group>
+		</item>
+		<item name="attritionTrophyRime">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="resourceRawDiamond"/><property name="CustomIconTint" value="170,220,255"/>
+			<property name="DescriptionKey" value="attritionTrophyRimeDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="5000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyRime"/></effect_group>
+		</item>
+		<item name="attritionTrophyHalflife">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="resourceOilShale"/><property name="CustomIconTint" value="170,255,90"/>
+			<property name="DescriptionKey" value="attritionTrophyHalflifeDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="5000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyHalflife"/></effect_group>
+		</item>
+		<item name="attritionTrophyHarvest">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="resourceBone"/><property name="CustomIconTint" value="255,60,50"/>
+			<property name="DescriptionKey" value="attritionTrophyHarvestDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="12000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyHarvest"/></effect_group>
+		</item>
+	</append>
 </configs>
