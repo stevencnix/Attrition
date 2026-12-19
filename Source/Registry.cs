@@ -20,6 +20,7 @@ namespace Attrition
         public static int ZombiesKilled, BloodMoonDrawn;
         public static bool Loaded;
         private static string file;
+        private static XElement hive;
 
         /// <summary>A player's stable id (platform id), for records kept across sessions.</summary>
         public static string PlayerId(EntityPlayer p) =>
@@ -35,12 +36,15 @@ namespace Attrition
             Contracts.Load(null);
             Revenants.Load(null);
             ZombiesKilled = BloodMoonDrawn = 0;
+            hive = null;
+            Hive.Clear();
             Loaded = false;
             if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
 
             file = Path.Combine(GameIO.GetSaveGameDir(), "Attrition_world.xml");
             Load();
             if (Districts.Count == 0) Scan(w);
+            Hive.Load(hive);
             Loaded = true;
             Log.Out($"[Attrition] Registry: {Districts.Count} reclaimable districts, {Reclaimed.Count} reclaimed ({Percent:0.0}%)");
         }
@@ -123,6 +127,7 @@ namespace Attrition
                     Regrowth.Save(),
                     Contracts.Save(),
                     Revenants.Save(),
+                    Loaded ? Hive.Save() : hive,
                     new XElement("Districts", Districts.Select(d =>
                         new XElement("D", new XAttribute("k", d.Key), new XAttribute("z", (int)d.Value),
                             Reclaimed.Contains(d.Key) ? new XAttribute("r", 1) : null))));
@@ -146,6 +151,7 @@ namespace Attrition
                 Regrowth.Load(root.Element("Regrow"));
                 Contracts.Load(root.Element("Contracts"));
                 Revenants.Load(root.Element("Revenants"));
+                hive = root.Element("Hive");
                 foreach (string m in ((string)root.Element("Milestones") ?? "").Split(','))
                     if (m.Length > 0) Milestones.Add(m);
                 foreach (XElement d in root.Element("Districts")?.Elements("D") ?? Enumerable.Empty<XElement>())

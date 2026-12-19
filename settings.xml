@@ -84,6 +84,16 @@
 	     Needs Hearing for the sounds. -->
 	<Stealth enabled="true" investigators="2" reactSeconds="4" />
 
+	<!-- Towns learn. Every town starts dumb and learns from the zombies you kill there, in five stages:
+	     Dumb, Wary (firstStage kills), Cunning, Coordinated, Hive (topStage kills). It also learns how you
+	     kill: guns, melee or stealth. The nearest town within 2 km picks up spread of it. Left alone, a
+	     town forgets forgetPerDay of it each game day, down to half of the most it knew.
+	     speed: zombies of a learned town chase faster, by day too, up to 85% of their full run at the top;
+	     0 = no faster, 0.5 = half that. Blood moons keep the game's speed.
+	     A save from before this starts from the kills already made, counted as you visit each area.
+	     Console: athive shows what towns know; athive set 0-4 [guns|melee|stealth] changes the one you're in. -->
+	<Hive enabled="true" firstStage="150" topStage="1000" spread="0.25" forgetPerDay="0.03" speed="1" />
+
 	<!-- Noisemakers: firecrackers and a wind-up alarm clock (Config/items.xml) make a noise where they
 	     land, heard as above, to pull a street's zombies somewhere you aren't. Their noise, delay and
 	     duration are set on the items. Needs Hearing. -->
