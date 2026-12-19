@@ -195,7 +195,7 @@ namespace Attrition
             }
 
             /// <summary>What comes off when the armour breaks. The rest is him.</summary>
-            private static readonly string[] PlateNames = { "chest", "belly", "groin", "shoulder", "forearm", "shin", "thigh", "mask", "gorget" };
+            private static readonly string[] PlateNames = { "chest", "belly", "groin", "shoulder", "forearm", "shin", "thigh", "gorget" };
 
             public readonly List<Piece> Pieces = new List<Piece>();
             public Texture2D Colour, Normal, Rmoe;

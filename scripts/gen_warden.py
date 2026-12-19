@@ -31,7 +31,6 @@ tree = BVHTree.FromPolygons([v.co.copy() for v in body.data.vertices], [tuple(p.
 body.hide_render = True
 
 BONES, pieces = [], []
-MATS = ["paint", "flesh", "bone", "ember", "cloth"]
 
 
 def rnd(p, f=1.0, seed=0.0):
@@ -277,11 +276,100 @@ for s, w in ((1, "Left"), (-1, "Right")):
     hip, knee, foot = Vector((s * .10, .03, .97)), Vector((s * .145, .03, .547)), Vector((s * .185, .05, .115))
     plate("shin" + w, w + "Leg", knee.lerp(foot, -.06), knee.lerp(foot, .86), (s * .15, -1, 0), 78, off=.018, thick=.015, reach=.17, limit=.12, rag=.028, tris=1100, seed=20 + s)
     plate("thigh" + w, w + "UpLeg", hip.lerp(knee, .30), hip.lerp(knee, .84 if s < 0 else .62), (s * .6, -1, 0), 62, off=.018, thick=.015, reach=.2, limit=.14, rag=.04, tris=800, seed=25 + s)
-# Half a face plate. The other half of the face is its own.
-eye = Vector((-.036, -.10, 1.728))
-plate("mask", "Head", (0, .045, 1.585), (0, .045, 1.80), (-.8, -1, 0), 62, off=.012, thick=.010, rows=76, cols=96, rag=.016, dents=4, tris=1300, seed=31, limit=.15,
-      cut=lambda p: (p.x - eye.x) ** 2 + ((p.z - eye.z) * 1.25) ** 2 < .021 ** 2 and p.y < 0 or p.x > .004 + .03 * rnd(p, 22, 4) or (abs(p.z - 1.645) < .004 and p.x > -.07) or (abs(p.z - 1.628) < .004 and p.x > -.06))
-plate("gorget", "Spine3", (0, .05, 1.49), (0, .05, 1.60), (-.7, -1, 0), 80, radius=.135, off=0, thick=.014, rag=.03, dents=4, tris=900, seed=33, flare=.035)
+# ---- His face: a skull with the flesh coming off it, sculpted as a distance field ----
+
+def field(name, bone, f, lo, hi, tris, mat, cell=.0016, rough=0.0, seed=0.0):
+    """The surface where f(x, y, z) is 0."""
+    import openvdb
+    n = [int((h - l) / cell) + 1 for l, h in zip(lo, hi)]
+    X, Y, Z = np.meshgrid(*(np.linspace(l, l + cell * (k - 1), k) for l, k in zip(lo, n)), indexing="ij")
+    g = openvdb.FloatGrid(1.0)
+    g.copyFromArray(f(X, Y, Z).astype(np.float32))
+    pts, quads = g.convertToQuads(0.0)
+    o = make(np.asarray(pts) * cell + np.array(lo), [tuple(int(i) for i in q) for q in quads])
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(o.data); bm.free()
+    cook(o, ("SMOOTH", dict(factor=.5, iterations=2)))
+    for v, k in [(v, v.normal.copy()) for v in o.data.vertices]:
+        v.co += k * rough * (rnd(v.co, 55, seed) + .6 * rnd(v.co, 130, seed) - 1.1 * max(0, rnd(v.co, 24, seed + 4)))
+    return keep(o, name, bone, mat, tris)
+
+
+def ball(X, Y, Z, c, r):
+    k = np.sqrt(((X - c[0]) / r[0]) ** 2 + ((Y - c[1]) / r[1]) ** 2 + ((Z - c[2]) / r[2]) ** 2)
+    return (k - 1) * min(r)
+
+
+def rod(X, Y, Z, a, b, ra, rb):
+    a, b = np.array(a), np.array(b)
+    d = b - a
+    t = np.clip(((X - a[0]) * d[0] + (Y - a[1]) * d[1] + (Z - a[2]) * d[2]) / d.dot(d), 0, 1)
+    return np.sqrt((X - a[0] - t * d[0]) ** 2 + (Y - a[1] - t * d[1]) ** 2 + (Z - a[2] - t * d[2]) ** 2) - (ra + (rb - ra) * t)
+
+
+def join(a, b, k=.012):  # with a soft seam
+    h = np.clip(.5 + .5 * (b - a) / k, 0, 1)
+    return b + (a - b) * h - k * h * (1 - h)
+
+
+def carve(a, b, k=.006): return -join(-a, b, k)
+
+
+def skull(X, Y, Z):
+    A = np.abs(X)
+    f = ball(X, Y, Z, (0, .020, 1.745), (.080, .098, .070))
+    f = join(f, rod(A, Y, Z, (.006, -.083, 1.738), (.066, -.052, 1.760), .0125, .0135), .012)   # brows, drawn down to the middle
+    f = join(f, rod(A, Y, Z, (.034, -.080, 1.698), (.080, -.012, 1.712), .0115, .0095), .012)   # cheekbones
+    f = join(f, ball(X, Y, Z, (0, -.048, 1.690), (.038, .050, .032)), .014)                     # the upper jaw
+    f = join(f, rod(X, Y, Z, (0, -.090, 1.728), (0, -.099, 1.712), .007, .006), .010)           # what's left of the nose
+    f = carve(f, ball(A, Y, Z, (.0375, -.080, 1.7215), (.0215, .042, .0150)))                   # sockets, deep enough for his eyes
+    f = carve(f, ball(A, Y, Z, (.0065, -.104, 1.700), (.0065, .024, .0125)), .003)              # nostrils
+    f = carve(f, ball(A, Y, Z, (.062, -.045, 1.675), (.020, .030, .022)), .010)                 # hollow under the cheek
+    f = np.maximum(f, 1.668 - Z)                                                                # ends at the teeth
+    return np.maximum(f, Y - .035)                                                              # the helmet has the rest
+
+
+def mandible(X, Y, Z):
+    A = np.abs(X)
+    f = rod(A, Y, Z, (.072, .012, 1.690), (.066, -.002, 1.622), .011, .0125)
+    f = join(f, rod(A, Y, Z, (.066, -.002, 1.622), (.034, -.078, 1.588), .0125, .0120), .010)
+    f = join(f, rod(X, Y, Z, (-.034, -.078, 1.588), (.034, -.078, 1.588), .0120, .0120), .016)
+    f = join(f, ball(X, Y, Z, (0, -.088, 1.580), (.022, .014, .014)), .010)
+    return f
+
+
+field("skull", "Head", skull, (-.10, -.13, 1.64), (.10, .045, 1.80), 3200, "face", rough=.0022, seed=2)
+field("jawbone", "Jaw", mandible, (-.10, -.12, 1.55), (.10, .04, 1.71), 1500, "face", rough=.0020, seed=6)
+for k in range(13):  # teeth: long, crooked, some gone
+    t = (k - 6) / 6
+    for up in (True, False):
+        if (k, up) in ((4, True), (9, False), (1, False)): continue
+        w = .034 if up else .031
+        at = (w * math.sin(t * 1.45) * 1.05, (-.056 if up else -.046) - (.040 if up else .038) * math.cos(t * 1.45), 1.674 if up else 1.594)
+        fang = abs(k - 6) in (3, 4)
+        ln = (.030 if fang else .019) * random.uniform(.8, 1.2)
+        horn("fangs", "Head" if up else "Jaw", at, (t * .25 + random.uniform(-.15, .15), -.22, -1 if up else 1), ln, .0054 if fang else .0046,
+             (0, .35, 0), seg=6, rings=5, flat=.75, seed=k, blunt=.12)
+# His mouth: raw and wet, over the soldier's lips, lit only from the back of it.
+lips = [(x, tree.ray_cast(Vector((x, -.3, z)), Vector((0, 1, 0)))[0].y, z) for x in (-.034, -.018, 0, .018, .034) for z in (1.612, 1.630, 1.648, 1.664)]
+blob("throat", "Head", [(x, y + .011 - .004 * (abs(x) > .02), z, .0150) for x, y, z in lips], 700, rough=.005, seed=12, voxel=.0035, mat="maw")
+blob("tongue", "Jaw", [(.004 * math.sin(i * 1.3), -.066 - .0065 * i, 1.618 + .006 * math.sin(i * .9) - .0012 * i * i * .5, .0135 - .0011 * i) for i in range(7)], 320, rough=.003, seed=3, voxel=.003)
+for i in range(13):  # sinew, from cheek to jaw: slack, crossed, some of it snapped
+    s_ = 1 if i % 2 else -1
+    y0, y1 = random.uniform(-.062, -.012), random.uniform(-.060, -.014)
+    x0, x1 = (.074 - .30 * max(0, -.03 - y0)), (.067 - .45 * max(0, -.02 - y1))
+    a_, b_ = Vector((s_ * x0, y0, 1.694)), Vector((s_ * x1, y1, 1.606 + .25 * max(0, y1 + .03)))
+    torn = i in (3, 6, 9)
+    way = b_ - a_
+    bow = Vector((s_ * random.uniform(-.25, .05), random.uniform(-.25, .25), 0))
+    horn("sinew", "Head", a_, way.normalized() - bow * .5, way.length * (random.uniform(.4, .6) if torn else 1.03), random.uniform(.0022, .0052), bow, seg=6, rings=10, mat="flesh", seed=i * 1.3, blunt=.15 if torn else .5)
+for i, (at, way, ln, w, bend) in enumerate((  # through the helmet
+        ((.085, .02, 1.835), (1, -.35, .9), .17, .019, (-.5, -.4, .6)), ((.060, .09, 1.870), (.7, .3, 1), .15, .017, (-.3, .2, .6)),
+        ((.108, .06, 1.775), (1, -.1, .35), .11, .015, (0, -.5, .5)))):
+    horn("crown", "Head", at, way, ln, w, bend, seed=i * 1.7)
+blob("growthHead", "Head", [(.082, .03, 1.800, .030), (.100, .055, 1.770, .030), (.072, .075, 1.850, .026), (.092, .050, 1.735, .026), (.080, .060, 1.700, .026)], 700, rough=.010, seed=14, voxel=.006)
+plate("gorget", "Spine3", (0, .05, 1.46), (0, .05, 1.555), (-.7, -1, 0), 80, radius=.145, off=0, thick=.014, rag=.03, dents=4, tris=900, seed=33, flare=.035)
 
 for i, (bone, at, al, ln, wd, push) in enumerate((
         ("Hips", (.15, -.12, 1.0), (1, .5, 0), .46, .13, (.4, -1, 0)), ("Hips", (-.17, -.08, 1.0), (.8, -.8, 0), .38, .11, (-1, -.5, 0)),
@@ -371,7 +459,7 @@ for m in ob.data.materials:
         metal = g.math("MULTIPLY", g.math("SUBTRACT", chip, rust), .9)
         h = g.math("SUBTRACT", g.math("ADD", g.math("MULTIPLY", fine, .25), .55), g.math("ADD", g.math("MULTIPLY", chip, .28), g.math("MULTIPLY", cr, .5)))
         finish(g, m, g.mix(cr, col, (.01, .006, .005)), rough, metal, g.math("MULTIPLY", cr, .0), h, .8, .004)
-    elif m.name in ("flesh", "ember"):
+    elif m.name in ("flesh", "ember", "maw"):
         hot = m.name == "ember"
         fib, big = g.noise(34, 8, .65, (1, 1, .28)), g.noise(8, 5)
         col = g.mix(g.step(big, .38, .62), (.088, .022, .017), (.125, .070, .052))
@@ -385,9 +473,27 @@ for m in ob.data.materials:
             glow = g.math("MAXIMUM", g.num(g.step(g.noise(45, 5), .38, .66), .80, .10), g.math("MULTIPLY", vein, .2))
             glow = g.math("SUBTRACT", glow, g.math("MULTIPLY", g.step(g.crack(30, .7), .09, .0), .8))
             col = g.mix(glow, (.03, .008, .005), (.30, .045, .012))
+        if m.name == "maw":
+            z = g.n("ShaderNodeSeparateXYZ", {0: g.pos.outputs["Position"]}).outputs
+            mid = g.math("MULTIPLY", g.step(g.n("ShaderNodeMath", {0: z[0]}, operation="ABSOLUTE").outputs[0], .034, .006), g.step(g.n("ShaderNodeMath", {0: z[2], 1: 1.640}, operation="COMPARE").outputs[0], -1.0, 1.0))
+            glow = g.math("MULTIPLY", g.math("ADD", g.math("MULTIPLY", g.step(g.crack(60, .8), .10, .0), .75), .10), mid)
+            col = g.mix(g.step(fib, .4, .7), (.045, .008, .007), (.14, .018, .014))
         col = g.mix(g.math("MULTIPLY", glow, .6), col, (.30, .05, .015))
         h = g.math("ADD", g.math("MULTIPLY", fib, .55), g.math("SUBTRACT", g.math("MULTIPLY", big, .3), g.math("MULTIPLY", vein, .25)))
         finish(g, m, col, g.num(g.step(fib, .4, .65), .52, .26), 0.0, glow, h, .9, .007)
+    elif m.name == "face":
+        gr, fib = g.noise(60, 7, .65), g.noise(90, 7, .65, (1, 1, .35))
+        bone = g.mix(g.step(gr, .34, .64), (.17, .105, .058), (.46, .385, .27))
+        meat = g.mix(g.step(fib, .42, .66), (.060, .012, .010), (.21, .040, .028))
+        meat = g.mix(g.step(g.noise(28, 5), .52, .66), meat, (.115, .078, .060))
+        k = g.math("ADD", g.math("MULTIPLY", g.noise(21, 6, .6), .8), g.math("MULTIPLY", g.noise(70, 4), .2))
+        on = g.step(k, .485, .515)
+        rim = g.math("MULTIPLY", g.step(k, .440, .488), g.math("SUBTRACT", 1.0, on))
+        cr = g.math("MULTIPLY", g.step(g.crack(52), .03, .0), g.math("SUBTRACT", 1.0, on))
+        col = g.mix(on, g.mix(g.math("MULTIPLY", rim, .85), bone, (.10, .012, .008)), meat)
+        col = g.mix(cr, col, (.04, .012, .008))
+        h = g.math("ADD", g.math("MULTIPLY", on, .45), g.math("SUBTRACT", g.math("MULTIPLY", g.num(on, gr, fib), .45), g.math("MULTIPLY", cr, .4)))
+        finish(g, m, col, g.num(on, .55, .28), 0.0, 0.0, h, .9, .0035, .035)
     elif m.name == "bone":
         gr = g.noise(26, 7, .65, (1, 1, .3))
         col = g.mix(g.step(gr, .36, .62), (.15, .095, .052), (.43, .36, .255))
