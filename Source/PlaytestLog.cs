@@ -15,7 +15,9 @@ namespace Attrition
         private static World lastWorld;
         public static int BloodMoonDrawnTonight;
 
-        public static string FilePath => Path.Combine(GameIO.GetSaveGameDir(), "Attrition_playtest.csv");
+        /// <summary>On someone else's server there's no save folder for the world here, only the one for what the game keeps of it.</summary>
+        public static string FilePath => Path.Combine(SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer
+            ? GameIO.GetSaveGameDir() : GameIO.GetSaveGameLocalDir(), "Attrition_playtest.csv");
 
         public static void OnUpdate(ref ModEvents.SGameUpdateData _data)
         {
@@ -34,6 +36,7 @@ namespace Attrition
         private static void Write(World w, EntityPlayerLocal p, int day)
         {
             string f = FilePath;
+            Directory.CreateDirectory(Path.GetDirectoryName(f));
             bool header = !File.Exists(f);
             int lvl(string a) => p.Progression.GetProgressionValue(a)?.Level ?? 0;
             var near = AreaCache.Areas.Values.Where(a => new Vector2(a.X - p.position.x, a.Z - p.position.z).magnitude <= 400f).ToList();

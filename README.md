@@ -177,6 +177,7 @@ There are **no skill points**: perks and attributes can't be bought, only practi
 * **Practice feed.** While you train, a quiet line at the left edge of the screen shows the skill, what you just gained and how close you are to the next level (`Machine Gunner  +480 · 63%`). Repeated gains add up on one line, up to four lines show at once, and they fade a few seconds later. A level up turns its line gold. Set it up or turn it off with `<XPFeed>` in `skills.xml`.
 * **Learning together:** practising near party members gives +25% skill XP each, for up to three partners.
 * **Revenant death** *(on by default)*: you keep everything you've learned, but you come back with nothing. What you carried (backpack, toolbelt and what you wore) gets up as a zombie and **hunts you across the map**: kill it and it all drops as a backpack. The further you'd come, the tougher it is, up to 2x health and 1.5x damage, and Feral from 100 perk ranks and attribute levels. There's only ever one: die again and it takes that pack too, but it's a quarter weaker each time, keeps its wounds, and leaves you alone for 3 minutes after you respawn. You wake on your bedroll; without one, just outside the nearest trader you've found; without that, somewhere in the pine forest. `atrevenant` lists revenants.
+* **Starter kit:** a new character wakes in primitive armor with a stone axe, wooden club, bow and 40 arrows, a bedroll, bandages, food, water and wood. Change it or turn it off with `<StarterKit>` in `settings.xml`.
 * **Death costs practice** *(optional, off)*: dying loses 20% of the practice banked toward each next level. Levels are never lost.
 * **Semi-hardcore: new person** *(optional, off)*: you come back as someone new. Level, perks, attributes, crafting skills, books and blueprints all start over, but you keep everything you carry.
 * **Hardcore: one life** *(optional, off)*: as above, and everything you carry is lost too. Only your base remains.
@@ -272,7 +273,7 @@ A sink in your base, plumbed to your dew collectors and water tanks. Both are al
 * **Scout's notes** turn up among books. Reading one marks unreclaimed districts within 2 km on your map, with a population estimate.
 * **Reclaim the county.** `atgoal` tracks every district on the map (328 on Navezgane), with milestones for your first district, 10/25/50/75/90%, every military site, and the county itself. Reclaiming it shows your full record.
 * **New Game+.** Reclaim half the county to unlock the next run. Your next character in a **new world** starts with nothing (no items, levels or recipes) but learns 25% faster per run, up to 3x. You can keep playing the old world. The run count is kept for each player outside the save, in `Attrition/legacy.xml` in the game's user data folder (`<NewGamePlus>` in settings.xml).
-* The population map and hints now work **in multiplayer** too: the server syncs nearby districts to each player.
+* **One map for everyone:** districts anyone has scouted and buildings anyone has cleared show up on every player's map, and they're still there when you come back (`<Census shareMap>`).
 
 ## <img src="assets/icons/presets.svg" width="32" align="center"> Difficulty presets
 

@@ -35,7 +35,7 @@ namespace Attrition
     /// <summary>
     /// Making attrition visible: area and building clear notices, map markers for cleared buildings,
     /// and reclaimed districts (an area with no zombies left outside or inside its buildings).
-    /// Server side; players get toolbelt messages, the local player also gets map markers.
+    /// Server side; players get toolbelt messages, and the markers reach everyone through SharedMap.
     /// </summary>
     public static class Census
     {
@@ -121,19 +121,27 @@ namespace Attrition
             }
         }
 
-        /// <summary>Building fully cleared: toolbelt message, plus a map marker for the local player.</summary>
+        /// <summary>Building fully cleared: a map marker for everyone (or, unshared, for the host if near).</summary>
         public static void BuildingCleared(World w, PrefabInstance pi)
         {
             if (w == null || pi == null || !Settings.Census) return;
-            if (pi.sleeperVolumes.Count == 0 || pi.sleeperVolumes.Any(v => !v.wasCleared)) return;
-            Vector3i pos = World.worldToBlockPos(pi.boundingBoxPosition + pi.boundingBoxSize / 2);
+            if (!IsCleared(pi)) return;
+            Vector3i pos = MarkerAt(pi);
+            SharedMap.Cleared(pos, pi.prefab.PrefabName);
+            if (Settings.ShareMap) return;
             foreach (EntityPlayer p in w.GetPlayers())
             {
                 if ((p.position - pos.ToVector3()).magnitude > 150f) continue;
-                if (p is EntityPlayerLocal lp && Settings.ClearedMarkers)
-                    AddMarker(lp, pos, "ui_game_symbol_check", Loc.Format("attritionMarkerCleared", "Cleared: {0}", pi.prefab.LocalizedName));
+                if (p is EntityPlayerLocal lp && Settings.ClearedMarkers) AddClearedMarker(lp, pos, pi.prefab.PrefabName);
             }
         }
+
+        public static bool IsCleared(PrefabInstance pi) => pi.sleeperVolumes.Count > 0 && pi.sleeperVolumes.All(v => v.wasCleared);
+
+        public static Vector3i MarkerAt(PrefabInstance pi) => World.worldToBlockPos(pi.boundingBoxPosition + pi.boundingBoxSize / 2);
+
+        public static void AddClearedMarker(EntityPlayerLocal p, Vector3i pos, string prefab) =>
+            AddMarker(p, pos, "ui_game_symbol_check", Loc.Format("attritionMarkerCleared", "Cleared: {0}", Localization.Get(prefab)));
 
         public static void AddMarker(EntityPlayerLocal p, Vector3i pos, string icon, string name, Color? color = null)
         {

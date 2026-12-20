@@ -22,6 +22,8 @@ namespace Attrition
     public static class AreaCache
     {
         public static readonly Dictionary<long, AreaInfo> Areas = new Dictionary<long, AreaInfo>();
+        /// <summary>Districts on the map everyone shares (SharedMap): marked wherever you are.</summary>
+        public static readonly HashSet<long> Shared = new HashSet<long>();
         public static float Updated = -1f;
         public static int CountyReclaimed, CountyTotal;
 
@@ -41,13 +43,14 @@ namespace Attrition
             return n;
         }
 
-        public static void Clear() { Areas.Clear(); Updated = -1f; CountyReclaimed = CountyTotal = 0; }
+        public static void Clear() { Areas.Clear(); Shared.Clear(); Updated = -1f; CountyReclaimed = CountyTotal = 0; }
     }
 
     /// <summary>Server: every 5 seconds, send each player the districts around them.</summary>
     public static class AreaSync
     {
         private static float timer;
+        private static bool warned;
 
         public static void Tick(World w, float dt)
         {
@@ -56,15 +59,24 @@ namespace Attrition
             timer = 0f;
             foreach (EntityPlayer p in w.GetPlayers())
             {
-                List<AreaInfo> list = Build(w, p.position, Settings.SyncRadius);
+                List<AreaInfo> list;
+                try { list = Build(w, p.position, Settings.SyncRadius); }
+                catch (System.Exception e)
+                {
+                    // One player's surroundings must not cost the others their map.
+                    if (!warned) { warned = true; Log.Warning($"[Attrition] Map: could not count the districts around {p.EntityName}: {e}"); }
+                    continue;
+                }
+                SharedMap.Saw(p.position, list);
                 int rec = Registry.Reclaimed.Count, tot = Registry.Total;
                 if (p is EntityPlayerLocal) { AreaCache.Set(list); AreaCache.CountyReclaimed = rec; AreaCache.CountyTotal = tot; }
                 else SingletonMonoBehaviour<ConnectionManager>.Instance.SendPackage(
                     NetPackageManager.GetPackage<NetPackageAttritionAreas>().Setup(list, rec, tot), _onlyClientsAttachedToAnEntity: false, p.entityId);
             }
+            SharedMap.Send(w);
         }
 
-        private static List<AreaInfo> Build(World w, Vector3 pos, float radius)
+        public static List<AreaInfo> Build(World w, Vector3 pos, float radius)
         {
             var list = new List<AreaInfo>();
             foreach (ChunkAreaBiomeSpawnData sd in Population.AreasNear(w, pos, radius))
@@ -104,8 +116,13 @@ namespace Attrition
         {
             reclaimed = br.ReadInt32();
             total = br.ReadInt32();
+            areas = ReadAreas(br);
+        }
+
+        public static List<AreaInfo> ReadAreas(PooledBinaryReader br)
+        {
             int n = br.ReadInt32();
-            areas = new List<AreaInfo>(n);
+            var areas = new List<AreaInfo>(n);
             for (int i = 0; i < n; i++)
             {
                 areas.Add(new AreaInfo
@@ -114,6 +131,7 @@ namespace Attrition
                     Zone = (Zone)br.ReadByte(), Remaining = br.ReadUInt16(), Reclaimed = br.ReadBoolean(),
                 });
             }
+            return areas;
         }
 
         public override void write(PooledBinaryWriter bw)
@@ -122,6 +140,11 @@ namespace Attrition
             System.IO.BinaryWriter w = bw;
             w.Write((int)reclaimed);
             w.Write((int)total);
+            WriteAreas(w, areas);
+        }
+
+        public static void WriteAreas(System.IO.BinaryWriter w, List<AreaInfo> areas)
+        {
             w.Write((int)areas.Count);
             foreach (AreaInfo a in areas)
             {

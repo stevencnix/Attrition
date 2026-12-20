@@ -272,6 +272,14 @@
 	<Revenant male="zombieJoe" female="zombieArlene" feralAt="100" radiatedAt="0" healthPerRank="0.02" maxHealth="2"
 	          damagePerRank="0.005" maxDamage="1.5" weakenPerDeath="0.25" grace="180" speed="0.6" spawnRange="70" />
 
+	<!-- What a new character starts with, besides the game's own few things (water, chili, a bandage, a torch).
+	     wear: armour, already on. items: item names, with =count for more than one; weapons and tools go on
+	     the toolbelt, the rest in the backpack. quality 1-6 for what has one. Given once, when a character
+	     first enters a world, not after a death. -->
+	<StarterKit enabled="true" quality="2"
+	            wear="armorPrimitiveHelmet,armorPrimitiveOutfit,armorPrimitiveGloves,armorPrimitiveBoots"
+	            items="meleeToolRepairT0StoneAxe,meleeWpnClubT0WoodenClub,gunBowT0PrimitiveBow,ammoArrowStone=40,bedrollBlockVariantHelper,medicalFirstAidBandage=3,drinkJarBoiledWater=4,foodCanChili=3,resourceWood=100" />
+
 	<!-- New Game+: reclaim goalPercent of the county's districts to unlock the next run. Your next
 	     character in a NEW world starts from nothing (no items, levels or recipes) but learns
 	     xpPerRun faster per run (run 2 = 1.25x, run 3 = 1.5x ...) up to maxXp. The run count is kept per
@@ -345,8 +353,10 @@
 	     quietLabels: those markers and the population map's show only their icon; hover one on the map to
 	     see its name (false: always labelled, which crowds a scouted town). -->
 	<Census enabled="true" markers="true" quietLabels="true" reclaimXP="1500" reclaimedLootBonus="10"
-	        populationMap="true" scoutRadius="200" scouting="true" dense="60" moderate="20" syncRadius="300" />
-	<!-- populationMap: as you scout (within scoutRadius) districts get map markers: red skull =
+	        populationMap="true" scoutRadius="200" scouting="true" dense="60" moderate="20" syncRadius="300" shareMap="true" />
+	<!-- shareMap: everyone on the server shares one map of scouted districts and cleared buildings, kept with
+	     the world. false = each player only sees what they scouted since they joined.
+	     populationMap: as you scout (within scoutRadius) districts get map markers: red skull =
 	     at least "dense" zombies left, orange = at least "moderate", green house = reclaimed. Entering a
 	     dense or reclaimed district shows a hint.
 	     scouting: aim down the sights at a district to hear roughly how many are in its streets (a scope

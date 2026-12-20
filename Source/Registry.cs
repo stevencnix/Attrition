@@ -35,6 +35,7 @@ namespace Attrition
             Regrowth.Load(null);
             Contracts.Load(null);
             Revenants.Load(null);
+            SharedMap.Clear();
             Reinforcements.Load(null);
             ZombiesKilled = BloodMoonDrawn = 0;
             hive = bosses = null;
@@ -49,6 +50,7 @@ namespace Attrition
             Hive.Load(hive);
             Bosses.Load(bosses);
             Loaded = true;
+            SharedMap.Begin(w);
             if ((bosses == null || Bosses.Dealt) && Bosses.All.Count > 0) Save(); // where they are is settled once
             Log.Out($"[Attrition] Registry: {Districts.Count} reclaimable districts, {Reclaimed.Count} reclaimed ({Percent:0.0}%)");
         }
@@ -131,6 +133,7 @@ namespace Attrition
                     Regrowth.Save(),
                     Contracts.Save(),
                     Revenants.Save(),
+                    SharedMap.Save(),
                     Loaded ? Hive.Save() : hive,
                     Loaded && Bosses.All.Count > 0 ? Bosses.Save() : bosses,
                     Reinforcements.Save(),
@@ -157,6 +160,7 @@ namespace Attrition
                 Regrowth.Load(root.Element("Regrow"));
                 Contracts.Load(root.Element("Contracts"));
                 Revenants.Load(root.Element("Revenants"));
+                SharedMap.Load(root.Element("Map"));
                 hive = root.Element("Hive");
                 bosses = root.Element("Bosses");
                 Reinforcements.Load(root.Element("Reinforcements"));

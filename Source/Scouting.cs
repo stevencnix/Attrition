@@ -33,7 +33,7 @@ namespace Attrition
             if (key == lastKey && Time.time - lastShown < 8f) return;
             lastKey = key;
             lastShown = Time.time;
-            Glassed.Add(key);
+            if (Glassed.Add(key)) SharedMap.Ask(p, key);
 
             int dist = Mathf.RoundToInt(new Vector2(a.X - p.position.x, a.Z - p.position.z).magnitude / 10f) * 10;
             string where = Loc.ZoneName(a.Zone);
