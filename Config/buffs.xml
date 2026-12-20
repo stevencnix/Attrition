@@ -15,7 +15,36 @@
 		<buff name="buffAttritionBoss" hidden="true" remove_on_death="false">
 			<stack_type value="ignore"/>
 			<duration value="0"/>
-			<effect_group><passive_effect name="HealthMax" operation="perc_add" value="@attritionBossHP"/></effect_group>
+			<effect_group>
+				<passive_effect name="HealthMax" operation="perc_add" value="@attritionBossHP"/>
+				<passive_effect name="EntityDamage" operation="perc_add" value="@attritionBossDmg"/>
+				<passive_effect name="BlockDamage" operation="perc_add" value="4"/>
+			</effect_group>
+		</buff>
+		<!-- A third of its health gone, then two thirds: each makes it faster and stronger. -->
+		<buff name="buffAttritionBossRage1" hidden="true"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="EntityDamage" operation="perc_add" value=".3"/><passive_effect name="RunSpeed" operation="perc_add" value=".12"/></effect_group></buff>
+		<buff name="buffAttritionBossRage2" hidden="true"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="EntityDamage" operation="perc_add" value=".4"/><passive_effect name="RunSpeed" operation="perc_add" value=".13"/></effect_group></buff>
+		<!-- Roaring: next to nothing hurts it. -->
+		<buff name="buffAttritionBossRoar" hidden="true"><stack_type value="replace"/><duration value="4"/></buff>
+		<!-- What being near one does to you, and what its roar does. -->
+		<buff name="buffAttritionDread" name_key="buffAttritionDread" description_key="buffAttritionDreadDesc" icon="ui_game_symbol_skull" icon_color="200,30,20">
+			<stack_type value="replace"/>
+			<duration value="4"/>
+			<effect_group><passive_effect name="StaminaChangeOT" operation="perc_add" value="-.3"/></effect_group>
+		</buff>
+		<buff name="buffAttritionTerror" name_key="buffAttritionTerror" description_key="buffAttritionTerrorDesc" icon="ui_game_symbol_skull" icon_color="255,0,0" icon_blink="true">
+			<stack_type value="replace"/>
+			<duration value="5"/>
+			<effect_group>
+				<passive_effect name="WalkSpeed" operation="perc_add" value="-.2"/><passive_effect name="RunSpeed" operation="perc_add" value="-.25"/>
+				<passive_effect name="SpreadMultiplierHip" operation="perc_add" value=".6"/><passive_effect name="SpreadMultiplierAiming" operation="perc_add" value=".6"/>
+				<triggered_effect trigger="onSelfBuffStart" action="ModifyScreenEffect" effect_name="Dark" intensity=".6" fade=".2"/>
+				<triggered_effect trigger="onSelfBuffStart" action="ModifyScreenEffect" effect_name="Blur" intensity=".4" fade=".2"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="ModifyScreenEffect" effect_name="Dark" intensity="0" fade="1.5"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="ModifyScreenEffect" effect_name="Blur" intensity="0" fade="1"/>
+				<triggered_effect trigger="onSelfDied" action="ModifyScreenEffect" effect_name="Dark" intensity="0" fade="0"/>
+				<triggered_effect trigger="onSelfDied" action="ModifyScreenEffect" effect_name="Blur" intensity="0" fade="0"/>
+			</effect_group>
 		</buff>
 		<buff name="buffAttritionArmorBroken" hidden="true" remove_on_death="false">
 			<stack_type value="ignore"/>

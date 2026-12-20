@@ -12,7 +12,8 @@ namespace Attrition
     /// <summary>
     /// Towns learn. Every town (districts that touch each other) has a hive that starts dumb and learns from
     /// each zombie killed there: how many (its stage, 0 Dumb to 4 Hive) and how (guns, melee, stealth). The
-    /// nearest other town picks up a share, so word spreads. Kills in a short time build pressure, which
+    /// nearest other town picks up a share (spread) and every other town a smaller one (word), and open
+    /// country knows what the word is. Kills in a short time build pressure, which
     /// fades in minutes. Left alone, a town slowly forgets, down to half of the most it ever knew.
     /// A higher stage makes its zombies faster; other systems ask Stage and Skill.
     /// An existing save starts from the kills already made, estimated from how far each area near you has
@@ -115,10 +116,13 @@ namespace Attrition
         // ---- What it knows ----
 
         /// <summary>0 Dumb, 1 Wary, 2 Cunning, 3 Coordinated, 4 Hive.</summary>
-        public static int Stage(Town t) => t == null ? 0 : StageOf(t.Kills, 1f);
+        public static int Stage(Town t) => StageOf(t == null ? Abroad : t.Kills, 1f);
+
+        /// <summary>What zombies that belong to no town have heard of you.</summary>
+        private static float Abroad => Settings.Hive ? Registry.ZombiesKilled * Settings.HiveWord : 0f;
 
         /// <summary>How well it knows this way of fighting, 0-4, never beyond its stage.</summary>
-        public static int Skill(Town t, Lesson l) => t == null ? 0 : Mathf.Min(Stage(t), StageOf(t.Lessons[(int)l], 0.4f));
+        public static int Skill(Town t, Lesson l) => t == null ? Stage(t) : Mathf.Min(Stage(t), StageOf(t.Lessons[(int)l], 0.4f));
 
         public static int Stage(Vector3 pos) => Stage(At(pos));
         public static int Skill(Vector3 pos, Lesson l) => Skill(At(pos), l);
@@ -148,7 +152,11 @@ namespace Attrition
             t.Pressure += 1f;
             Learn(t, 1f, how);
             Town n = Nearest(t, NeighbourWithin);
-            if (n != null && Settings.HiveSpread > 0f) Learn(n, Settings.HiveSpread, how);
+            foreach (Town o in Towns)
+            {
+                float share = o == n ? Mathf.Max(Settings.HiveSpread, Settings.HiveWord) : Settings.HiveWord;
+                if (o != t && o.Real && share > 0f) Learn(o, share, how);
+            }
         }
 
         private static Lesson? How(EntityPlayer p)
@@ -269,7 +277,7 @@ namespace Attrition
 
         // ---- Save ----
 
-        public static XElement Save() => new XElement("Hive", new XAttribute("seed", Mathf.RoundToInt(seedBudget)),
+        public static XElement Save() => new XElement("Hive", new XAttribute("word", 1), new XAttribute("seed", Mathf.RoundToInt(seedBudget)),
             Towns.Where(t => t.Peak > 0f).Select(t => new XElement("T", new XAttribute("k", t.Anchor),
                 new XAttribute("kills", t.Kills), new XAttribute("peak", t.Peak), new XAttribute("said", t.Announced),
                 new XAttribute("guns", t.Lessons[0]), new XAttribute("melee", t.Lessons[1]), new XAttribute("stealth", t.Lessons[2]))));
@@ -280,7 +288,24 @@ namespace Attrition
             timer = saveTimer = 0f; lastDay = -1; dirty = false;
             Build();
             seedBudget = el != null ? (float?)el.Attribute("seed") ?? 0f : Registry.ZombiesKilled;
-            if (el == null) return;
+            if (el != null) Read(el);
+            if (el?.Attribute("word") != null) return;
+            // Kills from before word got round: every town hears of them now, once.
+            float heard = Registry.ZombiesKilled * Settings.HiveWord;
+            if (heard <= 0f) return;
+            foreach (Town t in Towns)
+            {
+                if (!t.Real) continue;
+                t.Kills += heard;
+                t.Peak = Mathf.Max(t.Peak, t.Kills);
+                for (int i = 0; i < 3; i++) t.Lessons[i] += heard / 3f;
+            }
+            dirty = true;
+            Log.Out($"[Attrition] Hive: word of {Registry.ZombiesKilled} kills has reached every town");
+        }
+
+        private static void Read(XElement el)
+        {
             foreach (XElement e in el.Elements("T"))
             {
                 if (!byArea.TryGetValue((long?)e.Attribute("k") ?? 0, out Town t) || t == null) continue;
@@ -309,8 +334,9 @@ namespace Attrition
     {
         public static void Postfix(EntityHuman __instance, ref float __result)
         {
-            if (!Settings.Hive || __instance.IsBloodMoon || __instance.isEntityRemote || !Zones.IsZombie(__instance)) return;
-            float pace = Hive.Pace(__instance);
+            if (__instance.IsBloodMoon && !Bosses.Is(__instance) || __instance.isEntityRemote || !Zones.IsZombie(__instance)) return;
+            float pace = Bosses.Is(__instance) ? 0.9f : Settings.Hive ? Hive.Pace(__instance) : 0f; // a boss runs, day or night
+            if (pace < 0.95f && Piles.Rushes(__instance)) pace = 0.95f;
             if (pace <= 0f) return;
             float speed = Mathf.Lerp(__instance.moveSpeedAggro, __instance.moveSpeedAggroMax, pace);
             speed = EffectManager.GetValue(PassiveEffects.RunSpeed, null, speed, __instance);
@@ -345,7 +371,7 @@ namespace Attrition
                 }
                 Hive.Set(here, stage, only);
             }
-            c.Output(here != null ? "Here: " + Hive.Describe(here) : "You're in open country: no hive here.");
+            c.Output(here != null ? "Here: " + Hive.Describe(here) : $"You're in open country. The zombies here are at stage {Hive.Stage((Hive.Town)null)} of {Hive.Top}, from what they've heard.");
             foreach (Hive.Town t in Hive.Towns.Where(t => t != here && t.Kills > 0f).OrderByDescending(t => t.Kills).Take(10)) c.Output("  " + Hive.Describe(t));
         }
     }

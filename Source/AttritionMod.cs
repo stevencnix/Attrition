@@ -49,7 +49,9 @@ namespace Attrition
             Hive.Tick(w, dt);
             Reinforcements.Tick(w, dt);
             Bosses.Tick(w, dt);
+            BossShots.Update(w, dt);
             Tactics.Tick(w, dt);
+            Piles.Tick(w, dt);
             Regrowth.Tick(w, dt);
             if (Registry.Loaded) Revenants.Tick(w, dt);
             int day = GameUtils.WorldTimeToDays(w.worldTime);
@@ -80,6 +82,7 @@ namespace Attrition
             Stealth.Clear();
             Hunt.Clear();
             Tactics.Clear();
+            Piles.Clear();
             Noisemakers.Clear();
             Bodies.Clear();
             Arrivals.Reset();

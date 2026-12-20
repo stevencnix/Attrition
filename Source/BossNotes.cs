@@ -122,7 +122,7 @@ namespace Attrition
         }
     }
 
-    /// <summary>The markers: one for each note you've read, until that boss is dead, and the Red Harvest's while it walks.</summary>
+    /// <summary>The markers: one for each boss you've been near or read a note on, until it's dead, and the Red Harvest's while it walks.</summary>
     public static class BossMap
     {
         private const string Icon = "ui_game_symbol_skull", MoonClass = "attrition_redharvest";
@@ -187,6 +187,87 @@ namespace Attrition
             Moon(walks, at);
         }
 
+        // ---- Bosses you've been near ----
+
+        private static readonly Dictionary<long, Vector3> shown = new Dictionary<long, Vector3>(); // player and boss -> where they were told it is
+        private static readonly HashSet<int> met = new HashSet<int>();
+
+        public static void Clear() { shown.Clear(); met.Clear(); Drop(); }
+
+        /// <summary>Server, each second: whoever is near one gets it on their map, and keeps it. A roamer's marker
+        /// follows it while somebody is near, and stays where it was last seen.</summary>
+        public static void Near(World w, Bosses.Record r, float within)
+        {
+            foreach (EntityPlayer p in w.GetPlayers())
+            {
+                if (p == null || !p.Spawned || new Vector2(p.position.x - r.Pos.x, p.position.z - r.Pos.z).magnitude > within) continue;
+                long key = ((long)p.entityId << 32) | (uint)r.Id;
+                if (!r.Marked || (r.MarkPos - Flat(r.Pos)).magnitude > 25f)
+                {
+                    Vector3 was = r.Marked ? r.MarkPos : r.Noted ? r.NotePos : r.Pos;
+                    r.Marked = true;
+                    r.MarkPos = Flat(r.Pos);
+                    foreach (EntityPlayer q in w.GetPlayers()) // whoever had it already
+                    {
+                        if (q == null || !q.Spawned) continue;
+                        Send(q, 4, r.Kind, r.MarkPos, was);
+                        long theirs = ((long)q.entityId << 32) | (uint)r.Id;
+                        if (shown.ContainsKey(theirs)) shown[theirs] = r.MarkPos;
+                    }
+                }
+                if (shown.TryGetValue(key, out Vector3 at) && at == r.MarkPos) continue;
+                shown[key] = r.MarkPos;
+                Send(p, 3, r.Kind, r.MarkPos, r.MarkPos);
+            }
+        }
+
+        private static Vector3 Flat(Vector3 v) => new Vector3(Mathf.Round(v.x), 0f, Mathf.Round(v.z));
+
+        /// <summary>Server: somebody who was away when one died, or moved on, still has its old marker.</summary>
+        public static void Dead(World w, List<Bosses.Record> all)
+        {
+            met.RemoveWhere(id => w.GetEntity(id) == null); // left: told again when they're back
+            foreach (EntityPlayer p in w.GetPlayers())
+            {
+                if (p == null || !p.Spawned || !met.Add(p.entityId)) continue;
+                foreach (Bosses.Record r in all)
+                {
+                    if (r.Test) continue;
+                    if (shown.TryGetValue(((long)p.entityId << 32) | (uint)r.Id, out Vector3 had) && had != r.MarkPos)
+                    {
+                        Send(p, 4, r.Kind, r.MarkPos, had);
+                        shown[((long)p.entityId << 32) | (uint)r.Id] = r.MarkPos;
+                    }
+                    if (!r.Dead) continue;
+                    if (r.Noted) Send(p, 2, r.Kind, r.NotePos, r.NotePos);
+                    if (r.Marked) Send(p, 2, r.Kind, r.MarkPos, r.MarkPos);
+                }
+            }
+        }
+
+        private static void Send(EntityPlayer p, int what, BossKind kind, Vector3 at, Vector3 was)
+        {
+            if (p is EntityPlayerLocal) { Hear(what, kind, at, was); return; }
+            SingletonMonoBehaviour<ConnectionManager>.Instance.SendPackage(NetPackageManager.GetPackage<NetPackageAttritionBossMark>().Setup(what, kind, at, was), false, p.entityId);
+        }
+
+        /// <summary>Each player's own game.</summary>
+        public static void Hear(int what, BossKind kind, Vector3 at, Vector3 was)
+        {
+            EntityPlayerLocal me = GameManager.Instance.World?.GetPrimaryPlayer();
+            switch (what)
+            {
+                case 2: Unmark(kind, at); break;
+                case 3: if (me != null) Mark(me, kind, at); break;
+                case 4:
+                    if (me == null || Find(me, kind, was) == null) break;
+                    Unmark(kind, was);
+                    Mark(me, kind, at);
+                    break;
+                default: Moon(what == 1, at); break;
+            }
+        }
+
         public static void TellDead(BossKind kind, Vector3 at)
         {
             SingletonMonoBehaviour<ConnectionManager>.Instance.SendPackage(NetPackageManager.GetPackage<NetPackageAttritionBossMark>().Setup(2, kind, at));
@@ -194,23 +275,25 @@ namespace Attrition
         }
     }
 
-    /// <summary>0: the Red Harvest is gone. 1: it's here. 2: this boss is dead, take its marker off.</summary>
+    /// <summary>0: the Red Harvest is gone. 1: it's here. 2: this boss is dead, take its marker off.
+    /// 3: you're near this one, mark it. 4: it has moved, if you have it marked.</summary>
     [Preserve]
     public class NetPackageAttritionBossMark : NetPackage
     {
         private int what;
         private BossKind kind;
-        private Vector3 at;
+        private Vector3 at, was;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
-        public NetPackageAttritionBossMark Setup(int what, BossKind kind, Vector3 at) { this.what = what; this.kind = kind; this.at = at; return this; }
+        public NetPackageAttritionBossMark Setup(int what, BossKind kind, Vector3 at, Vector3 was = default) { this.what = what; this.kind = kind; this.at = at; this.was = was; return this; }
 
         public override void read(PooledBinaryReader br)
         {
             what = br.ReadByte();
             kind = (BossKind)br.ReadByte();
             at = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
+            was = new Vector3(br.ReadSingle(), 0f, br.ReadSingle());
         }
 
         public override void write(PooledBinaryWriter bw)
@@ -219,12 +302,12 @@ namespace Attrition
             System.IO.BinaryWriter w = bw;
             w.Write((byte)what); w.Write((byte)kind);
             w.Write((float)at.x); w.Write((float)at.y); w.Write((float)at.z);
+            w.Write((float)was.x); w.Write((float)was.z);
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
-            if (_world == null) return;
-            if (what == 2) BossMap.Unmark(kind, at); else BossMap.Moon(what == 1, at);
+            if (_world != null) BossMap.Hear(what, kind, at, was);
         }
     }
 

@@ -6,20 +6,22 @@ using UnityEngine;
 namespace Attrition
 {
     /// <summary>
-    /// Bodies pile up. Every zombie killed leaves a body in its 80 m area. After rotHours game hours a
-    /// body starts to rot, and rotting bodies rot away by half every halfLifeDays. While a player is near,
+    /// Bodies pile up. What counts is the corpse blocks you can see (Corpses): after rotHours game hours they
+    /// rot, and when they're bones, burnt, butchered or gone, so is the smell. With corpses off there's only a
+    /// count for each 80 m area, which rots away by half every halfLifeDays. While a player is near,
     /// an area's rotting bodies give off a smell that builds the same area heat noise does (Patch_NoiseMigration),
     /// so a street you mowed down draws zombies in from the neighbourhood. Standing among stenchAt or more
     /// rotting bodies gives the Stench (slower stamina regen) and a small chance of dysentery each tick.
-    /// Fire burns them: a molotov's (or any fire) explosion burns up to burnPerFire bodies of its area, any
-    /// other explosion destroys a few. Reclaiming an area buries its dead.
-    /// Kept per area as a pseudo spawn entry saved with the chunk: count = fresh bodies, maxCount = rotting
+    /// Fire burns them: a molotov's (or any fire) explosion burns up to burnPerFire bodies within 5 m.
+    /// Reclaiming an area buries its dead.
+    /// With corpses off, kept per area as a pseudo spawn entry saved with the chunk: count = fresh bodies, maxCount = rotting
     /// (each at most 255), delayWorldTime = when they were last aged. Server side.
     /// </summary>
     public static class Bodies
     {
         public static readonly int Key = "attrition.bodies".GetHashCode();
         public const int BlastBodies = 8;
+        public const float StenchReach = 30f, FireReach = 5f;
         private static readonly HashSet<ChunkAreaBiomeSpawnData> near = new HashSet<ChunkAreaBiomeSpawnData>();
         private static readonly Dictionary<int, float> warned = new Dictionary<int, float>();
         private static float timer;
@@ -53,7 +55,7 @@ namespace Attrition
 
         public static void OnKilled(ref ModEvents.SEntityKilledData data)
         {
-            if (!Settings.Bodies || !(data.KilledEntitiy is EntityEnemy z) || !Zones.IsZombie(z)) return;
+            if (!Settings.Bodies || Settings.BodiesCorpses || !(data.KilledEntitiy is EntityEnemy z) || !Zones.IsZombie(z)) return;
             if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
             World w = z.world;
             ChunkAreaBiomeSpawnData sd = w != null ? Population.AreaAt(w, z.position) : null;
@@ -65,6 +67,13 @@ namespace Attrition
         /// <summary>Remove up to n bodies (rotting first) from the area. Returns how many went.</summary>
         public static int Remove(World w, ChunkAreaBiomeSpawnData sd, int n)
         {
+            if (sd == null) return 0;
+            if (Settings.BodiesCorpses)
+            {
+                List<Vector3i> go = Corpses.InArea(w, sd).OrderBy(b => b.Rotting ? 0 : b.Bones ? 2 : 1).Take(n).Select(b => b.Pos).ToList();
+                Corpses.Clear(w, go);
+                return go.Count;
+            }
             Get(w, sd, out int fresh, out int rotting);
             int r = Mathf.Min(n, rotting), f = Mathf.Min(n - r, fresh);
             if (r + f > 0) Set(sd, fresh - f, rotting - r, w.worldTime);
@@ -87,7 +96,13 @@ namespace Attrition
             }
             foreach (ChunkAreaBiomeSpawnData sd in near)
             {
-                Get(w, sd, out _, out int rotting);
+                int rotting;
+                if (Settings.BodiesCorpses)
+                {
+                    if (sd.entitesSpawned.Remove(Key)) sd.chunk.isModified = true; // the old count outlived the bodies
+                    rotting = Corpses.InArea(w, sd).Count(b => b.Rotting);
+                }
+                else Get(w, sd, out _, out rotting);
                 if (rotting > 0 && Settings.BodiesSmell > 0f)
                     Patch_NoiseMigration.AddHeat(sd, rotting * Settings.BodiesSmell);
             }
@@ -96,9 +111,14 @@ namespace Attrition
 
         private static void Stench(World w, EntityPlayer p)
         {
-            ChunkAreaBiomeSpawnData sd = Population.AreaAt(w, p.position);
-            if (sd == null) return;
-            Get(w, sd, out _, out int rotting);
+            int rotting;
+            if (Settings.BodiesCorpses) rotting = Corpses.RottingNear(w, p.position, StenchReach);
+            else
+            {
+                ChunkAreaBiomeSpawnData sd = Population.AreaAt(w, p.position);
+                if (sd == null) return;
+                Get(w, sd, out _, out rotting);
+            }
             if (rotting < Settings.BodiesStenchAt) return;
             p.Buffs.AddBuff("buffAttritionStench");
             if (!warned.TryGetValue(p.entityId, out float t) || Time.time - t > 600f)
@@ -162,6 +182,7 @@ namespace Attrition
                     BlockValue bv = Block.GetBlockValue(Blocks[Random.Range(0, Blocks.Length)]);
                     if (bv.isair) return;
                     bv.rotation = (byte)Random.Range(0, 4);
+                    bv = BlockAttritionCorpse.Stamp(bv, w.worldTime);
                     w.SetBlockRPC(new BlockValueRef(pos.x, pos.y, pos.z), bv);
                     return;
                 }
@@ -185,10 +206,22 @@ namespace Attrition
         {
             if (!Settings.Bodies) return;
             World w = GameManager.Instance?.World;
-            ChunkAreaBiomeSpawnData sd = w != null ? Population.AreaAt(w, _worldPos) : null;
-            if (sd == null || !sd.entitesSpawned.ContainsKey(Bodies.Key)) return;
+            if (w == null || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
             bool fire = _explosionData.BuffActions != null && _explosionData.BuffActions.Exists(b => b != null && b.StartsWith("buffBurning"))
                 || _itemValueExplosionSource?.ItemClass?.Name?.Contains("Molotov") == true;
+            if (Settings.BodiesCorpses)
+            {
+                if (!fire) return; // a blast breaks the blocks it reaches by itself
+                int burnt = Corpses.Burn(w, _worldPos, Bodies.FireReach, Settings.BodiesBurnPerFire);
+                if (burnt == 0) return;
+                Log.Out($"[Attrition] Fire burned {burnt} bodies at {_worldPos.x:0},{_worldPos.z:0}");
+                foreach (EntityPlayer p in w.GetPlayers())
+                    if (p != null && (p.position - _worldPos).magnitude < 60f)
+                        GameManager.ShowTooltipMP(p, Loc.Format("attritionBurned", "Burned: {0} bodies.", burnt));
+                return;
+            }
+            ChunkAreaBiomeSpawnData sd = Population.AreaAt(w, _worldPos);
+            if (sd == null || !sd.entitesSpawned.ContainsKey(Bodies.Key)) return;
             int gone = Bodies.Remove(w, sd, fire ? Settings.BodiesBurnPerFire : Bodies.BlastBodies);
             if (Settings.Debug && gone > 0) Log.Out($"[Attrition] {(fire ? "Fire burned" : "Blast destroyed")} {gone} bodies in area {sd.area.x},{sd.area.y}");
         }

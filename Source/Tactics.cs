@@ -7,11 +7,11 @@ namespace Attrition
     /// <summary>
     /// How a town that has learned (Hive) fights. While one of its zombies chases a player it can see, every
     /// second or two it may make a short move instead of walking straight in, then goes on chasing:
-    ///   Guns learned: aimed at with a ranged weapon, it zigzags, and from skill 2 runs for a spot nearer
+    ///   Guns learned: aimed at with a ranged weapon, or just shot, it zigzags, or runs for a spot nearer
     ///     the player that something blocks from their view.
-    ///   Melee learned: sidesteps in front of a raised blade, and from skill 3 waits a few metres off until
+    ///   Melee learned: sidesteps in front of a raised blade, and from skill 2 waits a few metres off until
     ///     at least three are there to rush in together.
-    ///   Either at 2 or more: some swing round to the player's sides.
+    ///   Any that has learned at all: some swing round to the player's sides.
     /// The move is a path handed to the game's own chase task with relocateTicks, the mechanism vanilla uses
     /// for shuffling round a target, so doors, walls and attacks work as always. Only the maxZombies nearest
     /// chasers of each player do it. Blood moons are the game's own. Server side.
@@ -74,9 +74,9 @@ namespace Attrition
             foreach (int id in smart.Keys) if (!keep.Contains(id)) stale.Add(id);
             foreach (int id in stale) smart.Remove(id);
 
-            if (Settings.Debug && reportTimer >= 30f)
+            if (reportTimer >= 60f)
             {
-                if (smart.Count > 0) Log.Out($"[Attrition] Tactics: {smart.Count} thinking; last 30 s: {zigzags} zigzags, {covers} to cover, {sidesteps} sidesteps, {waits} waits, {flanks} flanks");
+                if (zigzags + covers + sidesteps + waits + flanks > 0) Log.Out($"[Attrition] Tactics: {smart.Count} thinking; last minute: {zigzags} zigzags, {covers} to cover, {sidesteps} sidesteps, {waits} waits, {flanks} flanks");
                 reportTimer = 0f; zigzags = covers = sidesteps = waits = flanks = 0;
             }
         }
@@ -85,7 +85,7 @@ namespace Attrition
         public static void Think(EAIApproachAndAttackTarget task)
         {
             EntityAlive z = task.theEntity;
-            if (z == null || !smart.TryGetValue(z.entityId, out State s)) return;
+            if (z == null || !smart.TryGetValue(z.entityId, out State s) || Piles.Has(z)) return;
             float now = Time.time;
             if (now < s.Next || task.relocateTicks > 0) return;
             EntityPlayer p = s.Player;
@@ -107,18 +107,20 @@ namespace Attrition
             ItemClass held = p.inventory?.holdingItem;
             float angle = Vector3.Angle(p.GetLookVector(), z.getHeadPosition() - p.getHeadPosition());
 
+            bool hit = z.hasBeenAttackedTime > 0;
+
             // In front of a blade: step aside.
             if (d < 3.4f)
             {
-                bool facing = held != null && held.HasAnyTags(melee) && angle < 30f;
-                if (!facing || blades < 1 || Random.value > 0.1f + 0.1f * blades) return;
+                bool facing = held != null && held.HasAnyTags(melee) && angle < 45f;
+                if (!facing || blades < 1 || Random.value > 0.25f + 0.15f * blades) return;
                 s.Side = -s.Side;
-                if (Go(task, w, z.position + side * s.Side * 2f - dir * 0.8f, 16)) { sidesteps++; s.Next = now + Random.Range(2.5f, 5f) - 0.3f * blades; }
+                if (Go(task, w, z.position + side * s.Side * 2f - dir * 0.8f, 16)) { sidesteps++; s.Next = now + Random.Range(2f, 4f) - 0.3f * blades; }
                 return;
             }
 
             // A few metres off and alone: wait for the others. A hit, or enough friends, ends it.
-            if (blades >= 3 && d < 9f && z.hasBeenAttackedTime <= 0)
+            if (blades >= 2 && d < 9f && !hit)
             {
                 close.TryGetValue(p.entityId, out int c);
                 coming.TryGetValue(p.entityId, out int f);
@@ -134,20 +136,20 @@ namespace Attrition
                 }
             }
 
-            // In the sights of a gun or bow.
-            if (guns >= 1 && d > 6f && angle < 9f && held != null && held.HasAnyTags(ranged) && Random.value < 0.25f + 0.18f * guns)
+            // In the sights of a gun or bow, or just hit by one.
+            if (guns >= 1 && d > 5f && (hit || angle < 18f) && held != null && held.HasAnyTags(ranged) && Random.value < 0.4f + 0.15f * guns)
             {
-                if (guns >= 2 && d > 9f && Random.value < 0.2f * guns && Cover(w, z, p, dir, out Vector3 spot) && Go(task, w, spot, 60)) { covers++; return; }
+                if (d > 8f && Random.value < (hit ? 0.35f : 0.15f) + 0.15f * guns && Cover(w, z, p, dir, out Vector3 spot) && Go(task, w, spot, 60)) { covers++; return; }
                 s.Side = -s.Side;
                 if (Go(task, w, z.position + dir * Random.Range(2.5f, 4.5f) + side * s.Side * Random.Range(2.5f, 4f), 30)) { zigzags++; s.Next = now + Random.Range(0.4f, 1f); }
                 return;
             }
 
             // Round to the side.
-            if (Mathf.Max(guns, blades) >= 2 && d > 9f && d < 35f && now > s.FlankAgain)
+            if (stage >= 1 && d > 7f && d < 40f && now > s.FlankAgain)
             {
-                s.FlankAgain = now + Random.Range(8f, 14f);
-                if (Random.value > 0.15f * stage) return;
+                s.FlankAgain = now + Random.Range(6f, 10f);
+                if (Random.value > 0.25f + 0.15f * stage) return;
                 Vector3 round = Quaternion.Euler(0f, s.Side * Random.Range(40f, 85f), 0f) * -dir * (d * 0.6f);
                 if (Go(task, w, p.position + round, 100)) flanks++;
             }

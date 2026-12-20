@@ -184,6 +184,34 @@ namespace Attrition
                     if (t.name.StartsWith("Attrition_" + s)) { t.gameObject.SetActive(!bare); break; }
         }
 
+        public static Color GlowOf(BossKind kind) => styles[kind].Glow;
+
+        /// <summary>The game's own skin shader for something a boss throws: two colours, worn, and lit in the cracks. Null before any boss has been drawn.</summary>
+        public static Material ShotSkin(BossKind kind, Color dark, Color pale, float lit)
+        {
+            if (pattern == null) return null;
+            const int n = 64;
+            var colour = new Texture2D(n, n, TextureFormat.RGBA32, true);
+            var rmoe = new Texture2D(n, n, TextureFormat.RGBA32, true, true);
+            var flat = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+            for (int x = 0; x < n; x++)
+                for (int y = 0; y < n; y++)
+                {
+                    float a = Mathf.PerlinNoise(x * 0.11f + 3f, y * 0.11f + (int)kind), b = Mathf.PerlinNoise(x * 0.37f, y * 0.37f + 9f), k = Mathf.Clamp01(a * 0.7f + b * 0.5f - 0.1f);
+                    colour.SetPixel(x, y, Color.Lerp(dark, pale, k));
+                    rmoe.SetPixel(x, y, new Color(kind == BossKind.Rime ? 0.2f : 0.7f, 0f, 1f, lit * Mathf.Clamp01(1.5f - k * 1.6f)));
+                }
+            for (int i = 0; i < 4; i++) flat.SetPixel(i & 1, i >> 1, new Color(1f, 0.5f, 0.5f, 0.5f)); // no bumps, packed the way the game's own are
+            colour.Apply(); rmoe.Apply(); flat.Apply();
+            var m = new Material(pattern);
+            m.SetTexture("_Albedo", colour);
+            m.SetTexture("_Normal", flat);
+            m.SetTexture("_RMOE", rmoe);
+            m.SetFloat(EmissiveOn, lit > 0f ? 1f : 0f);
+            m.SetColor(Emissive, styles[kind].Glow);
+            return m;
+        }
+
         /// <summary>What the Halflife leaves on the ground. Null if its model isn't there.</summary>
         public static GameObject Puddle()
         {

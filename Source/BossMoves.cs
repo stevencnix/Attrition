@@ -265,10 +265,10 @@ namespace Attrition
             e.emodel?.avatarController?.BeginStun(EnumEntityStunType.Kneel, EnumBodyPartHit.Torso, Utils.EnumHitDirection.Front, false, Random.value);
         }
 
-        public static void Tell(World w, EntityAlive e, string text)
+        public static void Tell(World w, EntityAlive e, string text, float within = 60f)
         {
             foreach (EntityPlayer p in w.GetPlayers())
-                if (p != null && (p.position - e.position).magnitude < 60f) GameManager.ShowTooltipMP(p, text);
+                if (p != null && (p.position - e.position).magnitude < within) GameManager.ShowTooltipMP(p, text);
         }
 
         public static bool Beside(World w, Bosses.Record r, EntityAlive e, int cls, int from, int to, EntityAlive prey)
