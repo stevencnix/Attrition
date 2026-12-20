@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -428,10 +429,27 @@ namespace Attrition
         {
             if (GameManager.IsDedicatedServer || !Settings.Bosses) return;
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            string[] names = styles.Values.Select(v => v.Kit).Where(k => k != null).Concat(new[] { "heap", "pool" }).ToArray();
+            string[] names = Names;
             Kit.Read(names);
             foreach (string name in names) Kit.Get(name);
             Log.Out($"[Attrition] Boss models read in {watch.ElapsedMilliseconds} ms");
+        }
+
+        private static string[] Names => styles.Values.Select(v => v.Kit).Where(k => k != null).Concat(new[] { "heap", "pool" }).Distinct().ToArray();
+
+        /// <summary>The same while joining a server, one at a time, so the game goes on answering the server in between.</summary>
+        public static IEnumerator WarmSlowly()
+        {
+            if (GameManager.IsDedicatedServer || !Settings.Bosses) yield break;
+            string[] names = Names;
+            Kit.Read(names);
+            foreach (string name in names)
+            {
+                while (!Kit.Ready(name)) yield return null;
+                Kit.Get(name);
+                yield return null;
+            }
+            Log.Out("[Attrition] Boss models read");
         }
 
         private class Kit
@@ -480,6 +498,9 @@ namespace Attrition
                     reading[name] = Task.Run(() => { var k = new Kit(); k.Read(Path.Combine(dir, name + ".obj")); return k; });
                 }
             }
+
+            /// <summary>Read, or there's nothing left to wait for.</summary>
+            public static bool Ready(string name) => !reading.TryGetValue(name, out Task<Kit> t) || t.IsCompleted;
 
             public static Kit Get(string name)
             {
