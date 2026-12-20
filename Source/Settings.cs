@@ -88,6 +88,9 @@ namespace Attrition
         public static bool Bosses = true, BossesWild = true, BossesMoon = true, BossesNotes = true, BossesRanged = true, BossesTraders = true;
         public static int BossesRoaming = 3;
         public static float BossesHealth = 1f, BossesArmour = 1500f, BossesToughness = 1f, BossesDamage = 2f, BossesHeal = 1f;
+        public static bool Piles = true;
+        public static float PilesHeight = 8f;
+        public static int PilesRush = 12;
         public static bool Tactics = true;
         public static int TacticsMax = 30;
         public static bool Noisemakers = true;
@@ -413,6 +416,13 @@ namespace Attrition
                     BossesToughness = Mathf.Clamp(Float(bs, "toughness", BossesToughness), 0.1f, 10f);
                     BossesDamage = Mathf.Clamp(Float(bs, "damage", BossesDamage), 0.1f, 10f);
                     BossesArmour = Mathf.Max(1f, Float(bs, "armour", BossesArmour));
+                }
+                XElement pl = root.Element("Piles");
+                if (pl != null)
+                {
+                    Piles = AttrBool(pl, "enabled", Piles);
+                    PilesHeight = Mathf.Clamp(Float(pl, "maxHeight", PilesHeight), 2f, 12f);
+                    PilesRush = Mathf.Max(0, (int)Float(pl, "rush", PilesRush));
                 }
                 XElement tc = root.Element("Tactics");
                 if (tc != null)

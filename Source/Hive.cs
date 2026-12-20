@@ -334,8 +334,9 @@ namespace Attrition
     {
         public static void Postfix(EntityHuman __instance, ref float __result)
         {
-            if (!Settings.Hive || __instance.IsBloodMoon && !Bosses.Is(__instance) || __instance.isEntityRemote || !Zones.IsZombie(__instance)) return;
-            float pace = Bosses.Is(__instance) ? 0.9f : Hive.Pace(__instance); // a boss runs, day or night
+            if (__instance.IsBloodMoon && !Bosses.Is(__instance) || __instance.isEntityRemote || !Zones.IsZombie(__instance)) return;
+            float pace = Bosses.Is(__instance) ? 0.9f : Settings.Hive ? Hive.Pace(__instance) : 0f; // a boss runs, day or night
+            if (pace < 0.95f && Piles.Rushes(__instance)) pace = 0.95f;
             if (pace <= 0f) return;
             float speed = Mathf.Lerp(__instance.moveSpeedAggro, __instance.moveSpeedAggroMax, pace);
             speed = EffectManager.GetValue(PassiveEffects.RunSpeed, null, speed, __instance);

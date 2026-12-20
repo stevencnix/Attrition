@@ -85,7 +85,7 @@ namespace Attrition
         public static void Think(EAIApproachAndAttackTarget task)
         {
             EntityAlive z = task.theEntity;
-            if (z == null || !smart.TryGetValue(z.entityId, out State s)) return;
+            if (z == null || !smart.TryGetValue(z.entityId, out State s) || Piles.Has(z)) return;
             float now = Time.time;
             if (now < s.Next || task.relocateTicks > 0) return;
             EntityPlayer p = s.Player;

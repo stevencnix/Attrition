@@ -126,6 +126,12 @@
 	     chasing each player do it (lower it if big fights cost FPS). Blood moons are the game's own. -->
 	<Tactics enabled="true" maxZombies="30" />
 
+	<!-- Piles: enough zombies at a wall they can't get past heap up and climb over each other, over the top, on
+	     blood moons too. It takes more of them the higher it is (3 for 2 m, 6 for 3 m, 10 for 4 m, 21 for 6 m, 36 for 8 m).
+	     maxHeight: metres they can get up this way, 2 to 12. rush: with this many after one player they all run, by
+	     day too (0 = never). Console: atpile lists the piles; atpile 25 sends 25 zombies at you to try it. -->
+	<Piles enabled="true" maxHeight="8" rush="12" />
+
 	<!-- Noisemakers: firecrackers and a wind-up alarm clock (Config/items.xml) make a noise where they
 	     land, heard as above, to pull a street's zombies somewhere you aren't. Their noise, delay and
 	     duration are set on the items. Needs Hearing. -->

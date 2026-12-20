@@ -302,3 +302,4 @@ attritionTraderOpen,ui,Text,,,"The boss is gone. The trader is opening up again.
 attritionTraderShut,ui,Text,,,"{0} is close. The trader is shutting the gates: get out, you can't stay here."
 attritionTraderOut,ui,Text,,,"The trader has thrown you out. {0} is still out here."
 attritionBossHeals,ui,Text,,,"{0} is healing. Get back in the fight, or it starts over."
+attritionPile,ui,Text,,,"They're climbing over each other. Break up the pile!"
