@@ -109,10 +109,11 @@
 	     are in. They're placed once, when a world first has them. Killed is dead for good, and the town it
 	     dies in forgets two stages. Ten kinds, each in districts that suit it, every one before any comes twice.
 	     biomes: one more lives deep in each biome, far from any town. bloodMoon: the Red Harvest comes with every
-	     blood moon from the second on, and killing it ends the night. health multiplies theirs (1800 to 4500 by
+	     blood moon from the second on, somewhere out in the world and on everyone's map; killing it ends the
+	     night. notes: notes in the loot tell where a boss is and how to kill it. health multiplies theirs (1800 to 4500 by
 	     kind; cities x1.6, roamers x1.3). armour: explosive damage that breaks a Warden's front. Console: atboss;
-	     atboss spawn butcher (or any other kind) puts one near you to try, not saved. -->
-	<Bosses enabled="true" roaming="3" biomes="true" bloodMoon="true" health="1" armour="600" />
+	     atboss spawn butcher (or any other kind) puts one near you to try, not saved; atboss note drops a note; atboss moon sends out the Red Harvest. -->
+	<Bosses enabled="true" roaming="3" biomes="true" bloodMoon="true" notes="true" health="1" armour="600" />
 
 	<!-- How a learned town fights (needs Hive). Guns learned: zombies you aim at zigzag, then run for cover on
 	     the way to you. Melee learned: they sidestep your blade, then hang back until three can rush you

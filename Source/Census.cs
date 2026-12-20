@@ -135,7 +135,7 @@ namespace Attrition
             }
         }
 
-        public static void AddMarker(EntityPlayerLocal p, Vector3i pos, string icon, string name)
+        public static void AddMarker(EntityPlayerLocal p, Vector3i pos, string icon, string name, Color? color = null)
         {
             var wp = new Waypoint
             {
@@ -149,7 +149,7 @@ namespace Attrition
             if (p.Waypoints.ContainsWaypoint(wp)) return;
             NavObject nav = NavObjectManager.Instance.RegisterNavObject("waypoint", wp.pos, wp.icon, hiddenOnCompass: true);
             nav.UseOverrideColor = true;
-            nav.OverrideColor = new Color(0.6f, 0.9f, 0.6f);
+            nav.OverrideColor = color ?? new Color(0.6f, 0.9f, 0.6f);
             nav.IsActive = false;
             nav.name = name;
             wp.navObject = nav;

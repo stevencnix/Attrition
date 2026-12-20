@@ -7,8 +7,8 @@ namespace Attrition
 {
     /// <summary>
     /// The six that belong to no town. One lives deep in each biome, away from every district, and is gone for
-    /// good when it's dead. The Red Harvest comes with the blood moon, from the second on; killing it ends the
-    /// night. Bosses calls this.
+    /// good when it's dead. The Red Harvest is out there only on a blood moon, from the second on: it doesn't come
+    /// to you, it's on everyone's map, and killing it ends the night. Bosses calls this.
     ///   Hollow (pine forest): roots take hold where you stood. Keep moving. Axes and fire hurt it most.
     ///   Ashen (burnt forest): blinds with ash, and twice falls to heaps. Break the one that glows before it rises.
     ///   Buried (desert): comes at you under the sand. It can't on rock, road or floors, and an explosion throws it up.
@@ -95,7 +95,7 @@ namespace Attrition
             for (int i = 0; i < 12 && biomes != null; i++)
             {
                 Vector2 d = Random.insideUnitCircle.normalized * Random.Range(40f, 80f);
-                if (biomes.GetBiomeAt(Mathf.FloorToInt(r.Pos.x + d.x), Mathf.FloorToInt(r.Pos.z + d.y))?.m_BiomeType != homes[r.Kind]) continue;
+                if (biomes.GetBiomeAt(Mathf.FloorToInt(r.Pos.x + d.x), Mathf.FloorToInt(r.Pos.z + d.y))?.m_BiomeType != (r.Moon ? biomes.GetBiomeAt(Mathf.FloorToInt(r.Pos.x), Mathf.FloorToInt(r.Pos.z))?.m_BiomeType : homes[r.Kind])) continue;
                 r.Pos += new Vector3(d.x, 0f, d.y);
                 return;
             }
@@ -141,61 +141,95 @@ namespace Attrition
             moonDue = 0f;
         }
 
-        /// <summary>The one that comes tonight, as long as the night lasts.</summary>
-        public static void Moon(World w, List<Bosses.Record> all, System.Func<World, Bosses.Record, bool> spawn)
+        private static bool forced;
+        private static float nextWord;
+
+        /// <summary>For the console: out now, or back.</summary>
+        public static string Force()
+        {
+            if (!Settings.Bosses || !Settings.BossesMoon) return "Bosses, or the blood moon's, are off in settings.xml.";
+            forced = !forced;
+            return forced ? "The Red Harvest is on its way out. Look at your map in a few seconds." : "The Red Harvest is called back.";
+        }
+
+        /// <summary>It's somewhere out there for as long as the night lasts, and everyone can see where.</summary>
+        public static void Moon(World w, List<Bosses.Record> all)
         {
             AIDirectorBloodMoonComponent bm = w.aiDirector?.BloodMoonComponent;
             Bosses.Record r = all.Find(x => x.Moon && !x.Dead);
-            if (bm == null || !bm.BloodMoonActive || !Settings.BossesMoon)
+            bool night = bm != null && bm.BloodMoonActive && Settings.BossesMoon;
+            if (!night && !forced)
             {
                 if (r == null) return;
                 Bosses.Leave(w, r);
                 all.Remove(r);
+                BossMap.Tell(false, r.Pos);
+                foreach (EntityPlayer q in w.GetPlayers())
+                    if (Alive(q)) GameManager.ShowTooltipMP(q, Loc.Get("attritionBossMoonGone", "The Red Harvest is gone with the night. It'll be back with the next blood moon."));
                 Log.Out("[Attrition] The Red Harvest left with the blood moon");
                 return;
             }
-            if (bm.bmDay != moonDay)
+            if (night && bm.bmDay != moonDay)
             {
                 moonDay = bm.bmDay;
                 moons++;
                 moonDue = 0f;
                 Registry.Save();
             }
-            if (moons < 2 || moonDone == moonDay) return;
-            if (moonDue <= 0f) { moonDue = Time.time + Random.Range(60f, 150f); return; } // let the horde come first
-            if (r == null)
+            if (!forced && (moons < 2 || moonDone == moonDay)) return;
+            if (r != null)
             {
-                if (Time.time < moonDue) return;
-                r = new Bosses.Record { Id = 900, Kind = BossKind.Harvest, Roams = true, Moon = true };
-                all.Add(r);
-            }
-            if (r.EntityId != -1 || Time.time < moonDue) return;
-            List<EntityPlayer> who = w.GetPlayers().Where(Alive).ToList();
-            if (who.Count == 0) return;
-            EntityPlayer p = who[Random.Range(0, who.Count)];
-            bool again = r.Walked;
-            for (int i = 0; i < 4; i++)
-            {
-                Vector2 d = Random.insideUnitCircle.normalized * Random.Range(40f, 60f);
-                r.Pos = p.position + new Vector3(d.x, 0f, d.y);
-                if (!spawn(w, r)) continue;
-                if (w.GetEntity(r.EntityId) is EntityEnemy e) { e.IsHordeZombie = true; e.IsBloodMoon = true; e.SetAttackTarget(p, 1200); }
-                r.Walked = true;
-                foreach (EntityPlayer q in who)
-                    GameManager.ShowTooltipMP(q, again
-                        ? Loc.Format("attritionBossMoonAgain", "The Red Harvest has found you again, from the {0}.", MovingHerds.Direction(r.Pos - q.position))
-                        : Loc.Format("attritionBossMoon", "The Red Harvest walks tonight, from the {0}. Get it away from the horde and kill it, and the night ends.", MovingHerds.Direction(r.Pos - q.position)), "quest_master_complete");
+                if (Time.time < nextWord) return;
+                nextWord = Time.time + 3f;
+                BossMap.Tell(true, r.Pos); // for those who join late, too
                 return;
             }
-            moonDue = Time.time + 5f; // no room there
+            if (moonDue <= 0f) { moonDue = Time.time + (forced ? 3f : 20f); return; }
+            if (Time.time < moonDue) return;
+            moonDue = Time.time + 10f;
+            if (!Somewhere(w, out Vector3 at)) return;
+            all.Add(new Bosses.Record { Id = 900, Kind = BossKind.Harvest, Moon = true, Pos = at });
+            nextWord = Time.time + 3f;
+            BossMap.Tell(true, at);
+            foreach (EntityPlayer q in w.GetPlayers())
+            {
+                if (!Alive(q)) continue;
+                Vector3 to = at - q.position;
+                to.y = 0f;
+                GameManager.ShowTooltipMP(q, Loc.Format("attritionBossMoon", "The Red Harvest walks tonight, about {1} m {0}. It's on your map. Kill it and the night ends.", MovingHerds.Direction(to), Mathf.RoundToInt(to.magnitude / 50f) * 50), "quest_master_complete");
+            }
+            Log.Out($"[Attrition] The Red Harvest is at {at.x:0},{at.z:0}");
         }
 
-        /// <summary>Lost sight of you: it'll be back.</summary>
-        public static void Lost() => moonDue = Time.time + 20f;
+        /// <summary>A way off from everyone, and nowhere near anybody's base.</summary>
+        private static bool Somewhere(World w, out Vector3 at)
+        {
+            at = Vector3.zero;
+            EntityPlayer[] who = w.GetPlayers().Where(Alive).ToArray();
+            if (who.Length == 0 || !w.GetWorldExtent(out Vector3i min, out Vector3i max)) return false;
+            List<Vector3i> claims = GameManager.Instance.GetPersistentPlayerList()?.Players?.Values.Where(p => p.LPBlocks != null).SelectMany(p => p.LPBlocks).ToList() ?? new List<Vector3i>();
+            float best = float.MinValue;
+            for (int i = 0; i < 200; i++)
+            {
+                Vector2 d = Random.insideUnitCircle.normalized * Random.Range(450f, 850f);
+                Vector3 from = who[Random.Range(0, who.Length)].position;
+                float x = from.x + d.x, z = from.z + d.y;
+                if (x < min.x + 150f || x > max.x - 150f || z < min.z + 150f || z > max.z - 150f) continue;
+                float free = 400f;
+                foreach (EntityPlayer p in who) free = Mathf.Min(free, new Vector2(p.position.x - x, p.position.z - z).magnitude);
+                foreach (Vector3i c in claims) free = Mathf.Min(free, new Vector2(c.x - x, c.z - z).magnitude);
+                if (free <= best) continue;
+                best = free;
+                at = new Vector3(x, 0f, z);
+                if (free >= 400f) break;
+            }
+            return best > float.MinValue;
+        }
 
         /// <summary>It's dead: what's left of the horde drops, and the moon lets go until the next one.</summary>
         public static void EndMoon(World w)
         {
+            forced = false;
             moonDone = moonDay;
             AIDirectorBloodMoonComponent bm = w.aiDirector?.BloodMoonComponent;
             if (bm == null || !bm.BloodMoonActive) return;
@@ -508,10 +542,9 @@ namespace Attrition
         public static void Away(World w, Bosses.Record r)
         {
             if (r.Kind == BossKind.Ashen && w != null) Scatter(w, r);
-            if (r.Moon) Lost();
         }
 
-        public static void Clear() { pools.Clear(); moons = moonDay = moonDone = 0; moonDue = nextDust = 0f; }
+        public static void Clear() { pools.Clear(); moons = moonDay = moonDone = 0; moonDue = nextDust = nextWord = 0f; forced = false; }
 
         private static bool Alive(EntityPlayer p) => p != null && p.Spawned && !p.IsDead();
 

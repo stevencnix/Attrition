@@ -26,5 +26,24 @@
 				<property name="color" value="120,220,120,255"/>
 			</map_settings>
 		</nav_object_class>
+		<!-- The Red Harvest, for as long as it walks (Source/BossNotes.cs). -->
+		<nav_object_class name="attrition_redharvest">
+			<map_settings>
+				<property name="sprite_name" value="ui_game_symbol_skull"/>
+				<property name="min_distance" value="0"/>
+				<property name="max_distance" value="-1"/>
+				<property name="color" value="255,20,10,255"/>
+				<property name="has_pulse" value="true"/>
+			</map_settings>
+			<compass_settings>
+				<property name="sprite_name" value="ui_game_symbol_skull"/>
+				<property name="min_distance" value="0"/>
+				<property name="max_distance" value="4096"/>
+				<property name="max_scale_distance" value="1024"/>
+				<property name="color" value="255,20,10,255"/>
+				<property name="has_pulse" value="true"/>
+				<property name="icon_clamped" value="false"/>
+			</compass_settings>
+		</nav_object_class>
 	</append>
 </configs>

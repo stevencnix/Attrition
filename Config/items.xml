@@ -240,6 +240,22 @@
 			<passive_effect name="InfiniteAmmo" operation="base_set" value="1"/>
 		</effect_group>
 	</append>
+	<!-- What others wrote down about a boss: which, where, how to kill it. Written out as it's looted, read as often
+	     as you like (Source/BossNotes.cs). -->
+	<append xpath="/items">
+		<item name="attritionBossNote">
+			<property name="Extends" value="blankNoteMaster"/>
+			<property name="CreativeMode" value="None"/>
+			<property name="DescriptionKey" value="attritionBossNoteDesc"/>
+			<property name="CustomIcon" value="challengeQuestMaster"/><property name="CustomIconTint" value="255,170,140"/>
+			<property name="Stacknumber" value="1"/>
+			<property name="EconomicValue" value="400"/><property name="SellableToTrader" value="true"/>
+			<property name="NoScrapping" value="true"/>
+			<property name="SoundPickup" value="map_grab"/><property name="SoundPlace" value="map_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Consume" value="false"/><property name="Sound_start" value="read_mod"/><property name="Sound_in_head" value="true"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="Attrition.AttritionNote, Attrition"/></effect_group>
+		</item>
+	</append>
 	<!-- Boss trophies: each gives a small bonus for good, once (the buff is in Config/buffs.xml). -->
 	<append xpath="/items">
 		<item name="attritionTrophyWarden">

@@ -110,7 +110,7 @@ Every sound you make carries, and the zombies that hear it come to look. Nothing
   | **Conductor** | Shocks everyone near | Back off or get behind a wall, then hit it while it's spent. A stun baton overloads it |
   | **Quarryman** | Throws boulders, bullets hardly mark it | Get close with a pickaxe |
 
-  Six more belong to no town. One lives deep in each biome, far from any district, and you hear which way its tracks lead as you come into its land. The sixth comes with the blood moon.
+  Six more belong to no town. One lives deep in each biome, far from any district, and you hear which way its tracks lead as you come into its land. The sixth is out there only on a blood moon. It doesn't come to your base: it's somewhere 400 m or more away, marked on everyone's map, and you go to it.
 
   | Boss | Where | What it does | How to beat it |
   |---|---|---|---|
@@ -119,8 +119,9 @@ Every sound you make carries, and the zombies that hear it come to look. Nothing
   | **Buried** | Desert | Comes at you under the sand | Stand on rock or road, or throw it up with an explosion |
   | **Rime** | Snow | Its ice turns your blows, its breath slows you | Burn the ice off, then hit it before it freezes over |
   | **Halflife** | Wasteland | Leaves pools that burn you and heal it | Draw it away from them |
-  | **Red Harvest** | Blood moons, from the second on | Feeds on zombies that die near it, and is hard to hurt in a crowd | Get it away from the horde. Killing it ends the night |
+  | **Red Harvest** | Blood moons, from the second on | Feeds on zombies that die near it, and is hard to hurt in a crowd | Draw it off alone. Killing it ends the night |
 
+* **Survivors' notes.** Desks, filing cabinets, mailboxes, police cars and the bags zombies drop sometimes hold a note about a living boss nearby: where it is, how to kill it and what it carries. Read it and the place is marked on your map until that boss is dead. Keep it and you can read it again, or hand it to a friend. Every boss has a note on it about another. Turn them off with `<Bosses notes="false"/>`; `atboss note` drops one to try.
 * **Bosses are worth hunting.** Each kind always carries the same top-tier weapon or tool (quality 5, or 6 from a biome boss and the Red Harvest), so you can go after the one you want; the warning as you come near names it. With it come legendary parts and a **trophy**: use it for a small bonus you keep for good, through death too (the Shade's Eye makes you quieter, the Rime's Heart keeps the cold out). Roaming, city, biome and blood moon bosses leave a second bag.
 * **They roam.** Street groups wander across town a long shuffle at a time, keeping roughly to one direction and staying in the streets. A street you cleared fills back up from next door, and crowds turn up where you didn't leave them.
 * **They lose interest.** A zombie that loses you walks to where it last had you, looks around for up to a minute, then goes back to wandering. One that came to look at a noise and found nothing wanders around the spot for a while, then drifts off: a street group roams on, and anyone else walks back to where it came from. Sleepers a fight woke may follow a herd to the noise, but never join it, so they always head back into their building.
