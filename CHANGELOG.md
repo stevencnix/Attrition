@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- **Revenants no longer pile up.** Every death used to raise another one, so a bad spot by your bedroll could leave you facing a dozen. Now you only ever have one. Die again and it takes what you carried then too, but it's a quarter weaker each time (down to a quarter of its strength) and keeps the wounds you gave it. Several in an existing save become one, already weaker for each.
+- **Revenants leave you time to get up.** After you respawn or join, yours stays away for 3 minutes, and it never rises closer than 45 m.
+- **Revenants are much less tough.** You meet them with nothing, so: at most 2x health (was 6x) and 1.5x damage (was 3x), Feral from 100 perk ranks and attribute levels (was 20), and never Radiated. At 33 ranks that's about 200 health instead of 1,300. `<Revenant>` in settings.xml.
+- If a revenant carries more than one backpack holds, it drops several.
+
 ## 0.12.1
 - **Fix: the mod didn't finish starting for players who join a server.** It looked for the items, skills and recipes before the server had sent them, gave up with an error in the log, and skipped the rest of its setup on that player's side. It now waits for them.
 - **Joining a server no longer freezes the game while the boss models load** (17 seconds on one PC). They're read one at a time during the loading screen.

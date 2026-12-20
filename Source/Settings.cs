@@ -50,9 +50,10 @@ namespace Attrition
 
         // Revenant death: you keep what you knew, but what you carried walks off on a zombie that hunts you.
         public static string RevenantMale = "zombieJoe", RevenantFemale = "zombieArlene";
-        public static int RevenantFeralAt = 20, RevenantRadiatedAt = 60;
-        public static float RevenantHealthPerRank = 0.05f, RevenantMaxHealth = 6f, RevenantDamagePerRank = 0.02f, RevenantMaxDamage = 3f;
+        public static int RevenantFeralAt = 100, RevenantRadiatedAt = 0; // 0 = never
+        public static float RevenantHealthPerRank = 0.02f, RevenantMaxHealth = 2f, RevenantDamagePerRank = 0.005f, RevenantMaxDamage = 1.5f;
         public static float RevenantSpeed = 0.6f, RevenantSpawnRange = 70f;
+        public static float RevenantWeakenPerDeath = 0.25f, RevenantGrace = 180f;
 
         // New Game+: reclaim this share of the county to unlock a faster run on a new map.
         public static bool NewGamePlus = true;
@@ -296,6 +297,8 @@ namespace Attrition
                     RevenantMaxDamage = Math.Max(1f, Float(rv, "maxDamage", RevenantMaxDamage));
                     RevenantSpeed = Mathf.Clamp(Float(rv, "speed", RevenantSpeed), 0f, 10f);
                     RevenantSpawnRange = Mathf.Clamp(Float(rv, "spawnRange", RevenantSpawnRange), 30f, 110f);
+                    RevenantWeakenPerDeath = Mathf.Clamp01(Float(rv, "weakenPerDeath", RevenantWeakenPerDeath));
+                    RevenantGrace = Mathf.Max(0f, Float(rv, "grace", RevenantGrace));
                 }
                 XElement ng = root.Element("NewGamePlus");
                 if (ng != null)
