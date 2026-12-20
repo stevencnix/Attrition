@@ -276,6 +276,22 @@ A sink in your base, plumbed to your dew collectors and water tanks. Both are al
 * **New Game+.** Reclaim half the county to unlock the next run. Your next character in a **new world** starts with nothing (no items, levels or recipes) but learns 25% faster per run, up to 3x. You can keep playing the old world. The run count is kept for each player outside the save, in `Attrition/legacy.xml` in the game's user data folder (`<NewGamePlus>` in settings.xml).
 * **One map for everyone:** districts anyone has scouted and buildings anyone has cleared show up on every player's map, and they're still there when you come back (`<Census shareMap>`).
 
+## Playing together
+
+Your team is your party plus your land claim allies.
+
+| | |
+|---|---|
+| **Downed, not dead** | With a teammate within 60 m, a killing blow puts you down instead. You can crawl but not fight, and you have 30 seconds; every hit you take while down costs 3 of them. A teammate who crouches beside you for 5 seconds gets you up with 30% health. Go down again within 2 minutes, or with nobody near, and you die (`<Downed>`). |
+| **Teammate markers** | When a teammate goes down or dies, the rest of the team is told where and what got them, and it's marked on the map and compass (`<Team markers>`). |
+| **Boss loot for everyone** | Every player who fought a boss gets their own bag of its loot (`<Team bossLootEach>`). |
+| **Party revenants** | A revenant goes for whoever of its owner's team is nearest (`<Team partyRevenants>`). |
+| **Shared contracts** | A trader contract one party member takes is the whole party's, and each of them is paid (`<Team sharedContracts>`). |
+| **Base alarm** | When a boss or a crowd of 12 reaches a land claim while none of its owner and allies is there, they're told how far away and which way (`<BaseAlarm>`). |
+| **Version check** | A player who joins with a different Attrition version, `settings.xml` or `skills.xml` from the server's is told in chat what to fix (`<Team versionCheck>`). |
+
+Blood moons already split by group: players more than 80 m apart each get their own horde, sized for how many are together. Admins can type `atstatus` in the server console to see everyone's version and state, the bosses, districts, revenants and contracts.
+
 ## <img src="assets/icons/presets.svg" width="32" align="center"> Difficulty presets
 
 | Preset | Zombies | Learning | Loot bonuses | Kill XP |
@@ -296,7 +312,7 @@ Set it in `settings.xml` with `<Preset value="LastStand"/>`. Every individual nu
 2. Launch **with EAC off**, because the mod includes a DLL (`Attrition.dll`).
 3. Start a **new game** for the intended experience.
 
-**Multiplayer:** install it on the server **and every client**. Skill progression runs on each player's own game, as vanilla progression does. Use the same version and the same `settings.xml` everywhere: each player's game works out their own hits. A boss's damage limit is shared by everyone fighting it, and rises by half for each extra player within 60 m.
+**Multiplayer:** install it on the server **and every client**. Skill progression runs on each player's own game, as vanilla progression does. Use the same version and the same `settings.xml` and `skills.xml` everywhere: each player's game works out their own hits. A player whose files differ from the server's is told in chat when they join. A boss's damage limit is shared by everyone fighting it, and rises by half for each extra player within 60 m.
 
 **Existing saves** work. Recipes you'd already unlocked become known blueprints, and areas you've visited keep their state until old timers run out. Visited areas also keep their zombie counts, so when an update raises the counts, only areas you haven't been to yet get the new numbers.
 
@@ -325,6 +341,7 @@ Out-of-range values are flagged in the game log at startup.
 | `atbalance` | this session's pacing: kills and skill XP per hour, what you're training, the area you stand in |
 | `atgoal` | progress toward reclaiming the county, milestones, world statistics |
 | `atrevenant` / `atrevenant call` | revenants and how far away they are; `call` brings yours to the edge of spawn range (testing) |
+| `atstatus` | server: every player's Attrition version, whether their settings match, and their state; bosses, districts, revenants and contracts |
 | `atsettings [Element] [attr] value` | list or change any setting in game (saved to settings.xml) |
 | `atdebug …` | tuning helpers: `xp <name> <amount>`, `area [n]`, `blueprint <skill>`, `reset` (see `help atdebug`) |
 

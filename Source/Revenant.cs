@@ -149,7 +149,8 @@ namespace Attrition
                         w.RemoveEntity(e.entityId, EnumRemoveEntityReason.Despawned);
                         continue;
                     }
-                    if (e.GetAttackTarget() != owner) e.SetAttackTarget(owner, 1200);
+                    EntityPlayer prey = Prey(w, e, owner);
+                    if (e.GetAttackTarget() != prey) e.SetAttackTarget(prey, 1200);
                     continue;
                 }
 
@@ -176,6 +177,20 @@ namespace Attrition
         }
 
         private static float Sq(float x) => x * x;
+
+        /// <summary>Its owner, or whoever of their team is nearer to it and still standing.</summary>
+        private static EntityPlayer Prey(World w, EntityAlive e, EntityPlayer owner)
+        {
+            if (!Settings.PartyRevenants) return owner;
+            EntityPlayer best = owner;
+            float bestD = Team.Standing(owner) ? (owner.position - e.position).sqrMagnitude : float.MaxValue;
+            foreach (EntityPlayer q in Team.MatesOf(w, owner))
+            {
+                float d = (q.position - e.position).sqrMagnitude;
+                if (Team.Standing(q) && d < 40f * 40f && d < bestD) { best = q; bestD = d; }
+            }
+            return best;
+        }
 
         /// <summary>What its owner's deaths have left of its strength.</summary>
         private static float Strength(Record r) => Mathf.Max(0.25f, 1f - Settings.RevenantWeakenPerDeath * r.Deaths);

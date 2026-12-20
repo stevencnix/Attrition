@@ -34,6 +34,25 @@
 		<!-- Roaring: next to nothing hurts it. -->
 		<buff name="buffAttritionBossRoar" hidden="true"><stack_type value="replace"/><duration value="4"/></buff>
 		<!-- What being near one does to you, and what its roar does. -->
+		<!-- Downed (Source/Downed.cs adds and removes it): crawling, no weapons, the world going dark. -->
+		<buff name="buffAttritionDowned" name_key="buffAttritionDowned" description_key="buffAttritionDownedDesc" icon="ui_game_symbol_medical" icon_color="255,40,40" icon_blink="true" remove_on_death="true">
+			<stack_type value="ignore"/>
+			<duration value="0"/>
+			<display_value value="attritionDownedLeft"/>
+			<display_value_format value="time"/>
+			<effect_group>
+				<passive_effect name="WalkSpeed" operation="perc_add" value="-.8"/><passive_effect name="RunSpeed" operation="perc_add" value="-.9"/>
+				<passive_effect name="CrouchSpeed" operation="perc_add" value="-.6"/><passive_effect name="JumpStrength" operation="perc_add" value="-1"/>
+				<passive_effect name="StaminaChangeOT" operation="perc_add" value="-1"/>
+				<passive_effect name="DisableItem" operation="base_set" value="1" tags="melee,ranged"/>
+				<triggered_effect trigger="onSelfBuffStart" action="ModifyScreenEffect" effect_name="Dark" intensity=".7" fade=".5"/>
+				<triggered_effect trigger="onSelfBuffStart" action="ModifyScreenEffect" effect_name="Blur" intensity=".5" fade=".5"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="ModifyScreenEffect" effect_name="Dark" intensity="0" fade="1"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="ModifyScreenEffect" effect_name="Blur" intensity="0" fade="1"/>
+				<triggered_effect trigger="onSelfDied" action="ModifyScreenEffect" effect_name="Dark" intensity="0" fade="0"/>
+				<triggered_effect trigger="onSelfDied" action="ModifyScreenEffect" effect_name="Blur" intensity="0" fade="0"/>
+			</effect_group>
+		</buff>
 		<buff name="buffAttritionDread" name_key="buffAttritionDread" description_key="buffAttritionDreadDesc" icon="ui_game_symbol_skull" icon_color="200,30,20">
 			<stack_type value="replace"/>
 			<duration value="4"/>

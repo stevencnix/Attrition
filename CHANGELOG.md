@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.4 (not released yet)
+- **Downed, not dead.** With a teammate within 60 m, a killing blow puts you down instead of killing you. You crawl, can't use weapons, and have 30 seconds; each hit you take while down costs 3 of them. A teammate who crouches beside you for 5 seconds gets you up with 30% health. Go down again within 2 minutes, or with nobody near, and you die as before. `<Downed>` in settings.xml.
+- **Teammate markers.** When a party member or land claim ally goes down or dies, the rest of the team gets a message saying where and what got them, and a marker on the map and compass. A death marker lasts 20 minutes or until you reach it.
+- **Boss loot for everyone.** Each player who fought a boss gets their own bag of its loot, instead of one bag for the group.
+- **Party revenants.** A revenant goes for whoever of its owner's team is nearest and still standing, not only its owner.
+- **Shared contracts.** A trader contract taken by one party member is given to the rest of the party too, and each of them is paid when it's done. A party member without one who visits a trader is given the party's.
+- **Base alarm.** The owner and allies of a land claim are told when a boss, or 12 or more awake zombies, reach it while none of them is there: how far away and which way. At most once every 10 minutes per claim. `<BaseAlarm>` in settings.xml.
+- **Version check.** A player who joins with a different Attrition version, `settings.xml` or `skills.xml` from the server's is told in chat what's different and what to copy. Players on 0.12.3 or older are told theirs is older.
+- **`atstatus`** in the server console: every player's version, whether their files match, health or downed; bosses alive and killed, districts reclaimed, revenants and open contracts.
+- New settings are under `<Team>`, `<Downed>` and `<BaseAlarm>` in settings.xml.
+
 ## 0.12.3
 - **Everyone on a server shares one map.** Skull and house markers used to show only what you'd scouted yourself since joining, and were gone when you left. Now districts anyone has walked near or glassed are on every player's map, kept with the world. Districts already reclaimed are added the first time the world loads. `<Census shareMap>` in settings.xml.
 - **Fix: "Cleared" markers for buildings never appeared on a dedicated server.** Only someone hosting from inside the game got them. Now everybody does, buildings cleared earlier included.

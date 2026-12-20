@@ -78,6 +78,8 @@ namespace Attrition
             {
                 if (gap < Reach) r.Fought = now;
                 foreach (EntityPlayer p in w.GetPlayers())
+                    if (p != null && p.Spawned && (p.position - e.position).sqrMagnitude < Reach * Reach) r.Helpers.Add(p.entityId);
+                foreach (EntityPlayer p in w.GetPlayers())
                     if (p != null && p.Spawned && !p.IsDead() && (p.position - e.position).sqrMagnitude < 22f * 22f) p.Buffs.AddBuff(Dread);
                 if (r.Rage == 0) { r.Rage = 1; r.FightFrom = now; Roar(w, e, false); }
             }
@@ -85,6 +87,7 @@ namespace Attrition
             {
                 if (!r.Heals) { r.Heals = true; BossMoves.Tell(w, e, Loc.Format("attritionBossHeals", "{0} is healing. Get back in the fight, or it starts over.", Bosses.Name(r)), 160f); }
                 e.Health = Mathf.Min(e.GetMaxHealth(), e.Health + Mathf.Max(1, Mathf.RoundToInt(e.GetMaxHealth() * Settings.BossesHeal / FullHeal)));
+                if (e.Health >= e.GetMaxHealth()) r.Helpers.Clear(); // the fight starts over
                 if (r.Rage > 1 && r.Health > 0.95f) // rested: calm again, and it can rage again
                 {
                     r.Rage = 1;

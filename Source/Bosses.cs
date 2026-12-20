@@ -43,6 +43,7 @@ namespace Attrition
             // Runtime
             public int EntityId = -1, BoostTries, Fled;
             public bool Ready, Bar, Walked;
+            public readonly HashSet<int> Helpers = new HashSet<int>(); // players who fought it this time
             public float Full, NextCall, FleeUntil, NextTrail, Blast;
             public int Phase, Burst, Raised, Rage; // Rage: 0 hasn't seen you, 1 fighting, 2 enraged, 3 desperate
             public float Fought, FightFrom;
@@ -158,10 +159,33 @@ namespace Attrition
         };
 
         /// <summary>The ones that are harder to find or to kill have a second bag.</summary>
-        private static void Spoils(World w, Vector3 at)
+        private static void Spoils(World w, Vector3 at) => Bag(w, "attritionBossSpoils", at + new Vector3(0.7f, 1f, 0.7f));
+
+        private static void Bag(World w, string cls, Vector3 at)
         {
-            if (!(EntityFactory.CreateEntity(EntityClass.FromString("attritionBossSpoils"), at + new Vector3(0.7f, 1f, 0.7f), Vector3.zero) is EntityLootContainer bag)) return;
+            int id = EntityClass.FromString(cls);
+            if (!EntityClass.list.ContainsKey(id) || !(EntityFactory.CreateEntity(id, at, Vector3.zero) is EntityLootContainer bag)) return;
             w.SpawnEntityInWorld(bag);
+        }
+
+        /// <summary>Everyone who fought it gets a bag of their own: the boss drops one, here are the rest.</summary>
+        private static void ShareSpoils(World w, Record r, Vector3 at, bool spoils)
+        {
+            if (!Settings.BossLootEach) return;
+            int more = r.Helpers.Count(id => w.GetEntity(id) is EntityPlayer) - 1;
+            for (int i = 1; i <= more; i++)
+            {
+                Vector3 by = at + Quaternion.Euler(0f, i * 360f / (more + 1), 0f) * Vector3.forward * 1.5f + Vector3.up;
+                Bag(w, "attritionBossBag" + r.Kind, by);
+                if (spoils) Bag(w, "attritionBossSpoils", by + new Vector3(0.5f, 0.3f, 0.5f));
+            }
+            if (more > 0)
+            {
+                foreach (int id in r.Helpers)
+                    if (w.GetEntity(id) is EntityPlayer p) GameManager.ShowTooltipMP(p, Loc.Get("attritionBossLootEach", "There's a bag for each of you who fought it."));
+                Log.Out($"[Attrition] {Name(r)}: {more} more bag(s) for {r.Helpers.Count} fighters");
+            }
+            r.Helpers.Clear();
         }
 
         /// <summary>A zombie has died: one of them cares.</summary>
@@ -407,7 +431,9 @@ namespace Attrition
             r.Dead = true;
             BossMoves.Died(w, r, e);
             if (r.Test) return;
-            if (r.Roams || r.City || r.Wild || r.Moon) Spoils(w, e.position);
+            bool spoils = r.Roams || r.City || r.Wild || r.Moon;
+            if (spoils) Spoils(w, e.position);
+            ShareSpoils(w, r, e.position, spoils);
             if (r.Moon)
             {
                 foreach (EntityPlayer p in w.GetPlayers())
