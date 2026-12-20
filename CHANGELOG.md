@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.1
+- **Fix: the mod didn't finish starting for players who join a server.** It looked for the items, skills and recipes before the server had sent them, gave up with an error in the log, and skipped the rest of its setup on that player's side. It now waits for them.
+- **Joining a server no longer freezes the game while the boss models load** (17 seconds on one PC). They're read one at a time during the loading screen.
+
 ## 0.12.0
 - **Fix: the smell of rot outlasted the bodies.** It came from a hidden count for each area that took a week or more to fade after a big fight, long after the corpses were gone. Now it comes from the corpses you can see: when they're bones, burnt, butchered or broken, the smell is gone. Old counts in existing saves are dropped.
 - **Fix: molotovs didn't burn corpses.** Their blast only reaches 1 block, so the bodies stayed. Now a molotov or any fire burns up to 30 corpses within 5 m, the game's own corpse decorations too, and tells you how many.

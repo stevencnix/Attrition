@@ -14,6 +14,7 @@ namespace Attrition
             SkillConfig.Load(_modInstance.Path);
             new Harmony("com.stevencnix.attrition").PatchAll(Assembly.GetExecutingAssembly());
             ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);
+            ModEvents.GameUpdate.RegisterHandler(OnJoinUpdate); // first: the rest count on what it sets up
             ModEvents.GameUpdate.RegisterHandler(MovementTracker.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(OnServerUpdate);
             ModEvents.GameUpdate.RegisterHandler(PopulationMap.OnUpdate);
@@ -60,12 +61,35 @@ namespace Attrition
             AreaSync.Tick(w, dt);
         }
 
+        private static bool joining;
+
+        /// <summary>
+        /// On someone else's server this comes before the server has sent its items, skills and recipes, so
+        /// there's nothing to set up from yet: wait for them (<see cref="OnJoinUpdate"/>).
+        /// </summary>
         private static void OnGameStartDone(ref ModEvents.SGameStartDoneData _data)
+        {
+            joining = !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer;
+            if (joining) { ThreadManager.StartCoroutine(BossLook.WarmSlowly()); return; }
+            BossLook.Warm();
+            Begin();
+        }
+
+        private static void OnJoinUpdate(ref ModEvents.SGameUpdateData _data)
+        {
+            if (!joining) return;
+            if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsConnected) { joining = false; return; }
+            if (!WorldStaticData.AllConfigsReceivedAndLoaded() || ItemClass.list == null || Progression.ProgressionClasses == null) return;
+            joining = false;
+            Begin();
+            Log.Out("[Attrition] Joined: set up from the server's files");
+        }
+
+        private static void Begin()
         {
             Zones.ClearCache();
             Population.ClearCache();
             Zones.Init();
-            BossLook.Warm();
             SkillEngine.OnGameStart();
             Blueprints.Init();
             Spill.Clear();
