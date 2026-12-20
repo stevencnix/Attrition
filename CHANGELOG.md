@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.2
 - **Revenants no longer pile up.** Every death used to raise another one, so a bad spot by your bedroll could leave you facing a dozen. Now you only ever have one. Die again and it takes what you carried then too, but it's a quarter weaker each time (down to a quarter of its strength) and keeps the wounds you gave it. Several in an existing save become one, already weaker for each.
 - **Revenants leave you time to get up.** After you respawn or join, yours stays away for 3 minutes, and it never rises closer than 45 m.
 - **Revenants are much less tough.** You meet them with nothing, so: at most 2x health (was 6x) and 1.5x damage (was 3x), Feral from 100 perk ranks and attribute levels (was 20), and never Radiated. At 33 ranks that's about 200 health instead of 1,300. `<Revenant>` in settings.xml.
