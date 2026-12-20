@@ -81,13 +81,13 @@ namespace Attrition
         public static int StealthInvestigators = 2;
         public static float StealthReact = 4f;
         public static bool Hive = true;
-        public static float HiveFirst = 150f, HiveTop = 1000f, HiveSpread = 0.25f, HiveForget = 0.03f, HiveSpeed = 1f;
+        public static float HiveFirst = 30f, HiveTop = 400f, HiveSpread = 0.25f, HiveWord = 0.1f, HiveForget = 0.03f, HiveSpeed = 1f;
         public static bool Hunt = true, Reinforce = true;
         public static float ReinforcePressure = 40f, ReinforceEveryMinutes = 20f;
         public static int ReinforceMax = 50;
         public static bool Bosses = true, BossesWild = true, BossesMoon = true, BossesNotes = true;
         public static int BossesRoaming = 3;
-        public static float BossesHealth = 1f, BossesArmour = 600f;
+        public static float BossesHealth = 1f, BossesArmour = 1500f, BossesToughness = 1f, BossesDamage = 2f;
         public static bool Tactics = true;
         public static int TacticsMax = 30;
         public static bool Noisemakers = true;
@@ -384,6 +384,7 @@ namespace Attrition
                     HiveFirst = Mathf.Max(1f, Float(hv, "firstStage", HiveFirst));
                     HiveTop = Mathf.Max(HiveFirst + 1f, Float(hv, "topStage", HiveTop));
                     HiveSpread = Mathf.Clamp01(Float(hv, "spread", HiveSpread));
+                    HiveWord = Mathf.Clamp01(Float(hv, "word", HiveWord));
                     HiveForget = Mathf.Clamp01(Float(hv, "forgetPerDay", HiveForget));
                     HiveSpeed = Mathf.Clamp01(Float(hv, "speed", HiveSpeed));
                 }
@@ -406,6 +407,8 @@ namespace Attrition
                     BossesNotes = AttrBool(bs, "notes", BossesNotes);
                     BossesRoaming = Mathf.Clamp((int)Float(bs, "roaming", BossesRoaming), 0, 20);
                     BossesHealth = Mathf.Max(0.1f, Float(bs, "health", BossesHealth));
+                    BossesToughness = Mathf.Clamp(Float(bs, "toughness", BossesToughness), 0.1f, 10f);
+                    BossesDamage = Mathf.Clamp(Float(bs, "damage", BossesDamage), 0.1f, 10f);
                     BossesArmour = Mathf.Max(1f, Float(bs, "armour", BossesArmour));
                 }
                 XElement tc = root.Element("Tactics");
@@ -421,8 +424,8 @@ namespace Attrition
                 {
                     Bodies = AttrBool(bo, "enabled", Bodies);
                     BodiesCorpses = AttrBool(bo, "corpses", BodiesCorpses);
-                    BodiesCorpseDays = Mathf.Max(0.05f, Float(bo, "corpseDays", BodiesCorpseDays));
-                    BodiesBonesDays = Mathf.Max(0.05f, Float(bo, "bonesDays", BodiesBonesDays));
+                    BodiesCorpseDays = Mathf.Clamp(Float(bo, "corpseDays", BodiesCorpseDays), 0.05f, 20f);
+                    BodiesBonesDays = Mathf.Clamp(Float(bo, "bonesDays", BodiesBonesDays), 0.05f, 20f);
                     BodiesRotHours = Mathf.Max(0.1f, Float(bo, "rotHours", BodiesRotHours));
                     BodiesHalfLifeDays = Mathf.Max(0.1f, Float(bo, "halfLifeDays", BodiesHalfLifeDays));
                     BodiesSmell = Mathf.Max(0f, Float(bo, "smell", BodiesSmell));

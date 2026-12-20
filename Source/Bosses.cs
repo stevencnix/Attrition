@@ -35,6 +35,8 @@ namespace Attrition
             public int Misses;       // how often there was no room for it
             public bool Noted;       // somebody has a note on it, saying it's at NotePos
             public Vector3 NotePos;
+            public bool Marked;      // it's on the map of whoever came near, at MarkPos
+            public Vector3 MarkPos;
             public long Home;        // its district (a roamer's: where it's heading)
             public Vector3 Pos;
             public float Health = 1f;
@@ -42,7 +44,8 @@ namespace Attrition
             public int EntityId = -1, BoostTries, Fled;
             public bool Ready, Bar, Walked;
             public float Full, NextCall, FleeUntil, NextTrail, Blast;
-            public int Phase, Burst, Raised;
+            public int Phase, Burst, Raised, Rage; // Rage: 0 hasn't seen you, 1 fighting, 2 enraged, 3 desperate
+            public float Fought, FightFrom;
             public float NextMove, PhaseEnd, NextOverload, FightAt;
             public Vector3 Way;
             public bool Hit, Alight;
@@ -177,9 +180,11 @@ namespace Attrition
             BossWilds.Pools(w);
             BossWilds.Moon(w, All);
             bool moon = w.aiDirector?.BloodMoonComponent != null && w.aiDirector.BloodMoonComponent.BloodMoonActive;
+            BossMap.Dead(w, All);
             foreach (Record r in All.ToArray())
             {
                 if (r.Dead) continue;
+                if (!r.Test && !r.Moon && (!r.Wild || Settings.BossesWild)) BossMap.Near(w, r, WarnWithin);
                 if (r.EntityId != -1) { Live(w, r); continue; }
                 if (r.Wild && !Settings.BossesWild) continue;
                 if (r.Health < 1f) r.Health = Mathf.Min(1f, r.Health + step / 1200f); // a full rest is 20 minutes
@@ -252,7 +257,7 @@ namespace Attrition
                 long key = ((long)p.entityId << 32) | (uint)r.Id;
                 if (warned.TryGetValue(key, out float t) && Time.time - t < 1200f) continue;
                 warned[key] = Time.time;
-                GameManager.ShowTooltipMP(p, Loc.Format("attritionBossNear", "{0} is near, to the {1}. {2}", Name(r), MovingHerds.Direction(to), Hint(r.Kind)));
+                GameManager.ShowTooltipMP(p, Loc.Format("attritionBossNear", "{0} is near, to the {1}. It's on your map. {2}", Name(r), MovingHerds.Direction(to), Hint(r.Kind)));
                 GameManager.ShowTooltipMP(p, Loc.Format("attritionBossPrize", "It carries: {0}.", Prize(r.Kind)));
             }
         }
@@ -271,12 +276,14 @@ namespace Attrition
             float more = Settings.BossesHealth * (r.City ? 1.6f : r.Roams || r.Moon ? 1.3f : 1f);
             r.Full = e.GetMaxHealth() * more;
             e.Buffs.SetCustomVar("attritionBossHP", more - 1f);
+            e.Buffs.SetCustomVar("attritionBossDmg", Settings.BossesDamage - 1f);
             e.Buffs.AddBuff(Buff);
             r.EntityId = e.entityId;
             r.Ready = r.Bar = false;
             r.BoostTries = r.Fled = 0;
             r.Blast = r.FleeUntil = r.NextMove = r.PhaseEnd = r.NextOverload = 0f;
-            r.Phase = r.Raised = 0;
+            r.Phase = r.Raised = r.Rage = 0;
+            r.Fought = Time.time;
             r.Burst = Mathf.Clamp(Mathf.FloorToInt((1f - r.Health) * 4f), 0, 3); // what came out before doesn't come again
             r.FightAt = Time.time;
             r.Young.Clear();
@@ -320,6 +327,7 @@ namespace Attrition
                 e.PlayOneShot("zombiefemalescoutalert");
                 Hearing.Alert(w, e.position, 80f, "the Caller");
             }
+            BossMight.Tick(w, r, e, prey, now);
             BossMoves.Tick(w, r, e, prey, now);
             BossWilds.Tick(w, r, e, prey, now);
             if (r.Kind == BossKind.Stalker) Stalk(r, e, prey, p, d, now);
@@ -382,6 +390,7 @@ namespace Attrition
                 return;
             }
             if (r.Noted) BossMap.TellDead(r.Kind, r.NotePos);
+            if (r.Marked) BossMap.TellDead(r.Kind, r.MarkPos);
             Hive.Town t = Hive.At(e.position);
             Hive.Drop(t, 2);
             string text = t != null
@@ -389,7 +398,7 @@ namespace Attrition
                 : Loc.Format("attritionBossDead", "{0} is dead, and it isn't coming back.", Name(r));
             foreach (EntityPlayer p in w.GetPlayers())
                 if (p != null && (p.position - e.position).magnitude < 200f) GameManager.ShowTooltipMP(p, text, "quest_master_complete");
-            Log.Out($"[Attrition] Boss {r.Id} {r.Kind} killed");
+            Log.Out($"[Attrition] Boss {r.Id} {r.Kind} killed, {(r.FightFrom > 0f ? Time.time - r.FightFrom : 0f):0} s after it first saw you; {r.Full:0} health");
             if (!r.Roams && !r.Wild) Census.Check(w, Population.AreaAt(w, Contracts.CenterOf(r.Home))); // its district may be the last thing it held
             Registry.Save();
         }
@@ -417,6 +426,14 @@ namespace Attrition
 
         /// <summary>What a hit does to a boss. Works by its class and buffs, so a client's own hits count too.</summary>
         public static int Armour(EntityAlive e, DamageSource s, int strength)
+        {
+            if (strength <= 0 || s == null || !Settings.Bosses || !KindOf(e, out BossKind kind)) return strength;
+            bool open = e.Buffs.HasBuff(BossMoves.Open) || kind == BossKind.Warden && e.Buffs.HasBuff(Broken) || kind == BossKind.Rime && !e.Buffs.HasBuff(BossWilds.Iced);
+            return BossMight.Endure(e, s, Weak(e, s, strength), open);
+        }
+
+        /// <summary>How its kind takes it.</summary>
+        private static int Weak(EntityAlive e, DamageSource s, int strength)
         {
             if (strength <= 0 || s == null || !Settings.Bosses || !KindOf(e, out BossKind kind)) return strength;
             if (kind >= BossKind.Hollow) return BossWilds.Hurt(e, kind, s, strength, live.TryGetValue(e.entityId, out Record wild) ? wild : null);
@@ -454,7 +471,8 @@ namespace Attrition
             new XAttribute("id", r.Id), new XAttribute("kind", (int)r.Kind), new XAttribute("home", r.Home),
             new XAttribute("x", r.Pos.x.ToString("0", CultureInfo.InvariantCulture)), new XAttribute("z", r.Pos.z.ToString("0", CultureInfo.InvariantCulture)),
             new XAttribute("health", r.Health), r.Roams ? new XAttribute("roams", 1) : null, r.City ? new XAttribute("city", 1) : null, r.Dead ? new XAttribute("dead", 1) : null,
-            r.Noted ? new XAttribute("nx", r.NotePos.x.ToString("0", CultureInfo.InvariantCulture)) : null, r.Noted ? new XAttribute("nz", r.NotePos.z.ToString("0", CultureInfo.InvariantCulture)) : null)));
+            r.Noted ? new XAttribute("nx", r.NotePos.x.ToString("0", CultureInfo.InvariantCulture)) : null, r.Noted ? new XAttribute("nz", r.NotePos.z.ToString("0", CultureInfo.InvariantCulture)) : null,
+            r.Marked ? new XAttribute("mx", r.MarkPos.x.ToString("0", CultureInfo.InvariantCulture)) : null, r.Marked ? new XAttribute("mz", r.MarkPos.z.ToString("0", CultureInfo.InvariantCulture)) : null)));
 
         /// <summary>They were dealt again on loading: to be saved, so it happens once.</summary>
         public static bool Dealt { get; private set; }
@@ -478,6 +496,7 @@ namespace Attrition
                     Pos = new Vector3((float)b.Attribute("x"), 0f, (float)b.Attribute("z")), Health = (float?)b.Attribute("health") ?? 1f,
                     Roams = b.Attribute("roams") != null, City = b.Attribute("city") != null, Dead = b.Attribute("dead") != null,
                     Noted = b.Attribute("nx") != null, NotePos = new Vector3((float?)b.Attribute("nx") ?? 0f, 0f, (float?)b.Attribute("nz") ?? 0f),
+                    Marked = b.Attribute("mx") != null, MarkPos = new Vector3((float?)b.Attribute("mx") ?? 0f, 0f, (float?)b.Attribute("mz") ?? 0f),
                 });
             if (Settings.Bosses && Settings.Hive && BossWilds.Populate(All)) Dealt = true;
             if (((int?)el.Attribute("kinds") ?? 3) >= BossPlaces.Kinds && el.Attribute("places") != null) return;
@@ -498,7 +517,7 @@ namespace Attrition
             return true;
         }
 
-        public static void Clear() { BossWilds.Clear(); Dealt = false; All.Clear(); live.Clear(); warned.Clear(); timer = 0f; }
+        public static void Clear() { BossWilds.Clear(); BossMap.Clear(); BossMight.Clear(); Dealt = false; All.Clear(); live.Clear(); warned.Clear(); timer = 0f; }
 
         public static IEnumerable<string> Report(EntityPlayer p)
         {
