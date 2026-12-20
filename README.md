@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="7 Days to Die V3.4 tested" src="https://img.shields.io/badge/7%20Days%20to%20Die-V3.4-tested-8b1e14?style=for-the-badge">
-  <img alt="Version 0.12.1" src="https://img.shields.io/badge/version-0.12.1-3a2a2c?style=for-the-badge">
+  <img alt="Version 0.12.2" src="https://img.shields.io/badge/version-0.12.2-3a2a2c?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c0392b?style=for-the-badge">
   <img alt="Requires EAC off" src="https://img.shields.io/badge/EAC-off-555?style=for-the-badge">
   <img alt="Harmony mod" src="https://img.shields.io/badge/Harmony-C%23%20%2B%20XML-2b4a6b?style=for-the-badge">
@@ -176,7 +176,7 @@ There are **no skill points**: perks and attributes can't be bought, only practi
 * **See it in the game.** In the skills window every perk, attribute and crafting skill has a practice bar and its percentage toward the next level. The info panel shows practice XP against what's needed, and the header shows how much of the county you've reclaimed.
 * **Practice feed.** While you train, a quiet line at the left edge of the screen shows the skill, what you just gained and how close you are to the next level (`Machine Gunner  +480 · 63%`). Repeated gains add up on one line, up to four lines show at once, and they fade a few seconds later. A level up turns its line gold. Set it up or turn it off with `<XPFeed>` in `skills.xml`.
 * **Learning together:** practising near party members gives +25% skill XP each, for up to three partners.
-* **Revenant death** *(on by default)*: you keep everything you've learned, but you come back with nothing. What you carried (backpack, toolbelt and what you wore) gets up as a zombie and **hunts you across the map**: kill it and it all drops as a backpack. The further you'd come, the tougher it is: Feral from 20 perk ranks and attribute levels, Radiated from 60, with up to 6x health and 3x damage. You wake on your bedroll; without one, just outside the nearest trader you've found; without that, somewhere in the pine forest. `atrevenant` lists revenants.
+* **Revenant death** *(on by default)*: you keep everything you've learned, but you come back with nothing. What you carried (backpack, toolbelt and what you wore) gets up as a zombie and **hunts you across the map**: kill it and it all drops as a backpack. The further you'd come, the tougher it is, up to 2x health and 1.5x damage, and Feral from 100 perk ranks and attribute levels. There's only ever one: die again and it takes that pack too, but it's a quarter weaker each time, keeps its wounds, and leaves you alone for 3 minutes after you respawn. You wake on your bedroll; without one, just outside the nearest trader you've found; without that, somewhere in the pine forest. `atrevenant` lists revenants.
 * **Death costs practice** *(optional, off)*: dying loses 20% of the practice banked toward each next level. Levels are never lost.
 * **Semi-hardcore: new person** *(optional, off)*: you come back as someone new. Level, perks, attributes, crafting skills, books and blueprints all start over, but you keep everything you carry.
 * **Hardcore: one life** *(optional, off)*: as above, and everything you carry is lost too. Only your base remains.

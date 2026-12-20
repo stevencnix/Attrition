@@ -263,11 +263,14 @@
 	<DeathMode value="revenant" />
 
 	<!-- The revenant: male/female = the zombie it becomes (its Feral version from feralAt perk ranks and
-	     attribute levels you had, Radiated from radiatedAt). Health x (1 + healthPerRank x ranks) up to maxHealth, damage likewise.
+	     attribute levels you had, Radiated from radiatedAt; 0 = never). Health x (1 + healthPerRank x ranks)
+	     up to maxHealth, damage likewise. You only ever have one: die again and it takes what you carried
+	     then too, but loses weakenPerDeath of its strength each time (down to a quarter) and keeps its wounds.
+	     After you respawn it leaves you alone for grace seconds.
 	     While far away it walks toward you at speed m/s (it never loses your trail), and it's put in the
 	     world once it's within spawnRange m. -->
-	<Revenant male="zombieJoe" female="zombieArlene" feralAt="20" radiatedAt="60" healthPerRank="0.05" maxHealth="6"
-	          damagePerRank="0.02" maxDamage="3" speed="0.6" spawnRange="70" />
+	<Revenant male="zombieJoe" female="zombieArlene" feralAt="100" radiatedAt="0" healthPerRank="0.02" maxHealth="2"
+	          damagePerRank="0.005" maxDamage="1.5" weakenPerDeath="0.25" grace="180" speed="0.6" spawnRange="70" />
 
 	<!-- New Game+: reclaim goalPercent of the county's districts to unlock the next run. Your next
 	     character in a NEW world starts from nothing (no items, levels or recipes) but learns

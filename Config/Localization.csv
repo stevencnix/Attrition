@@ -87,6 +87,7 @@ attritionCrateNoRoom,ui,Text,,,"Your other crates don't have room for this one's
 attritionCrateEmptyFirst,ui,Text,,,Empty the crate before taking it.
 attritionRevenantDeath,ui,Text,,,"You come back with nothing. What you carried got up and walked away, and it's coming for you. Kill it to get your gear back."
 attritionRevenantNear,ui,Text,,,"Something that used to be you is close. It's carrying everything you lost."
+attritionRevenantWeaker,ui,Text,,,"Something that used to be you is close. It's weaker than the last time."
 attritionRevenantKilled,ui,Text,,,"It's down. Everything it carried is in the backpack where it fell."
 attritionNgStart,ui,Text,,,"New Game+ run {0}: you learn {1:0.##}x faster."
 attritionNgUnlocked,ui,Text,,,"New Game+ unlocked: {0:0}% of the county is reclaimed. Start a new world and your next character begins with nothing, but learns {1:0.##}x faster (run {2}). You can keep playing this one."
