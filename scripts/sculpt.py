@@ -494,7 +494,7 @@ def hidden(ob):
     the texture to what shows. Deep only, because the body bends."""
     me = ob.data
     which = np.zeros(len(me.polygons), int); me.attributes["piece"].data.foreach_get("value", which)
-    solid = {i for i, m in enumerate(me.materials) if m.name in ("flesh", "crust", "rock")}  # closed ones: a sheet has no inside
+    solid = {i for i, m in enumerate(me.materials) if m.name in ("flesh", "crust", "rock", "bark", "ash", "grit", "ice", "tumour")}  # closed ones: a sheet has no inside
     co = [v.co.copy() for v in me.vertices]
     groups = {}
     for p in me.polygons:
@@ -532,7 +532,7 @@ def end(out, name, maw_z=1.640, flat_jpg=True):
     bpy.ops.uv.pack_islands(shape_method="CONCAVE", rotate=True, scale=True, margin_method="FRACTION", margin=.0016)
     bpy.ops.object.mode_set(mode="OBJECT")
     ob.data.set_sharp_from_angle(angle=math.radians(72))
-    hard = {i for i, m in enumerate(ob.data.materials) if m.name in ("crystal", "paint", "iron")}
+    hard = {i for i, m in enumerate(ob.data.materials) if m.name in ("crystal", "paint", "iron", "ice")}
     bm = bmesh.new(); bm.from_mesh(ob.data)
     for x in bm.edges:
         if len(x.link_faces) == 2 and x.link_faces[0].material_index in hard and x.calc_face_angle(0) > math.radians(32): x.smooth = False
@@ -658,6 +658,69 @@ def end(out, name, maw_z=1.640, flat_jpg=True):
             col = g.mix(g.step(fib, .40, .68), (.0050, .0042, .0040), (.034, .028, .024))
             col = g.mix(g.math("MULTIPLY", g.step(big, .52, .64), .7), col, g.mix(fine, (.018, .015, .013), (.070, .060, .050)))
             finish(g, m, col, g.num(g.step(g.noise(14, 7, .68), .46, .56), g.num(fib, .88, .62), .22), 0.0, 0.0, g.math("ADD", g.math("MULTIPLY", fib, .7), g.math("MULTIPLY", fine, .25)), 1.0, .009, grime=.3)
+        elif m.name == "bark":  # furrowed, wet in the furrows, and lichen on the weather side
+            z, fine = g.noise(34, 9, .72, (1, 1, .20)), g.noise(170, 8, .75)
+            fur = g.crack(30, .9)
+            col = g.mix(g.step(z, .36, .64), (.030, .020, .013), (.125, .090, .060))
+            col = g.mix(g.step(fur, .05, .0), col, (.012, .008, .005))
+            lich = g.math("MULTIPLY", g.step(g.noise(13, 8, .70), .55, .63), g.step(fine, .40, .58))
+            col = g.mix(g.math("MULTIPLY", lich, .8), col, g.mix(fine, (.085, .100, .060), (.190, .200, .140)))
+            col = g.mix(g.math("MULTIPLY", g.step(g.noise(7, 7, .68), .56, .68), .8), col, g.mix(fine, (.018, .030, .010), (.060, .080, .026)))
+            finish(g, m, col, .90, 0.0, 0.0, g.math("ADD", g.math("MULTIPLY", g.step(fur, .0, .12), .42), g.math("ADD", g.math("MULTIPLY", z, .46), g.math("MULTIPLY", fine, .16))), 1.0, .011, grime=.8)
+        elif m.name == "moss":
+            fine, big = g.noise(190, 8, .78), g.noise(11, 7, .68)
+            col = g.mix(g.step(big, .38, .64), (.020, .028, .010), (.072, .080, .030))
+            col = g.mix(g.math("MULTIPLY", fine, .55), col, (.105, .095, .048))
+            col = g.mix(g.math("MULTIPLY", g.step(g.noise(6, 7, .68), .54, .64), .75), col, (.050, .035, .018))
+            finish(g, m, col, .95, 0.0, 0.0, g.math("ADD", g.math("MULTIPLY", fine, .65), g.math("MULTIPLY", g.noise(44, 8, .72, (1, 1, .3)), .5)), 1.0, .010, grime=.9)
+        elif m.name == "fungus":
+            fine, big = g.noise(120, 7, .72), g.noise(16, 6, .64, (1, 1, 3.0))
+            col = g.mix(g.step(big, .38, .62), (.130, .075, .036), (.330, .255, .165))
+            glow = g.math("MULTIPLY", g.step(big, .56, .70), .10)
+            finish(g, m, col, .58, 0.0, glow, g.math("ADD", g.math("MULTIPLY", big, .5), g.math("MULTIPLY", fine, .3)), 1.0, .004, .04, .8)
+        elif m.name == "ash":  # cold, pale and flaking; under the flakes a little still lives
+            z, fine, mid = g.crack(17, 1.0), g.noise(150, 8, .76), g.noise(32, 9, .74)
+            big = g.noise(8, 8, .68)
+            col = g.mix(g.step(big, .38, .64), (.085, .080, .076), (.270, .258, .244))
+            col = g.mix(g.math("MULTIPLY", g.step(mid, .52, .62), .85), col, (.020, .018, .017))
+            col = g.mix(g.math("MULTIPLY", g.step(fine, .50, .68), .4), col, (.36, .35, .335))
+            col = g.mix(g.step(z, .020, .0), col, (.010, .008, .007))
+            glow = g.math("MULTIPLY", g.math("MULTIPLY", g.step(z, .022, .0), g.step(g.noise(5.5, 5), .57, .68)), .55)
+            finish(g, m, g.mix(glow, col, (.16, .035, .008)), .96, 0.0, glow, g.math("ADD", g.math("MULTIPLY", g.step(z, .0, .08), .34), g.math("ADD", g.math("MULTIPLY", mid, .42), g.math("MULTIPLY", fine, .24))), 1.0, .009, grime=.25)
+        elif m.name == "grit":  # sandstone and dried skin, the one hard to tell from the other
+            bed, fine, mid = g.noise(20, 8, .68, (.4, .4, 2.6)), g.noise(220, 8, .78), g.noise(30, 9, .74)
+            cr = g.crack(15, .9)
+            col = g.mix(g.step(bed, .38, .62), (.130, .085, .048), (.300, .215, .130))
+            col = g.mix(g.math("MULTIPLY", g.step(mid, .54, .68), .7), col, (.085, .050, .029))
+            col = g.mix(g.math("MULTIPLY", fine, .35), col, (.36, .28, .185))
+            col = g.mix(g.step(cr, .020, .0), col, (.030, .016, .009))
+            finish(g, m, col, .95, 0.0, 0.0, g.math("ADD", g.math("MULTIPLY", g.step(cr, .0, .07), .36), g.math("ADD", g.math("MULTIPLY", bed, .34), g.math("ADD", g.math("MULTIPLY", mid, .26), g.math("MULTIPLY", fine, .22)))), 1.0, .010, grime=.7)
+        elif m.name == "ice":  # black a hand's breadth down, white where it has cracked or been breathed on
+            fine, cloud = g.noise(150, 7, .72), g.noise(12, 8, .68)
+            cr = g.math("MAXIMUM", g.step(g.crack(13, 1.2), .018, .0), g.math("MULTIPLY", g.step(g.crack(41, 1.1), .016, .0), .6))
+            rime = g.step(g.math("ADD", g.math("MULTIPLY", g.noise(9, 9, .72), .72), g.math("MULTIPLY", fine, .28)), .545, .630)  # frost: in drifts, not everywhere
+            col = g.mix(g.step(cloud, .40, .62), (.009, .020, .028), (.075, .135, .165))
+            col = g.mix(g.math("MULTIPLY", g.step(g.noise(19, 6), .56, .68), .6), col, (.050, .016, .015))   # what's in it
+            col = g.mix(cr, col, (.36, .43, .46))
+            col = g.mix(g.math("MULTIPLY", rime, .75), col, g.mix(fine, (.24, .30, .33), (.44, .50, .53)))
+            glow = g.math("MULTIPLY", g.math("MULTIPLY", g.step(cloud, .52, .66), g.math("SUBTRACT", 1.0, rime)), .035)
+            finish(g, m, col, g.num(rime, .07, .82), 0.0, glow, g.math("ADD", g.math("MULTIPLY", rime, .34), g.math("ADD", g.math("MULTIPLY", fine, .14), g.math("MULTIPLY", cloud, .34))), 1.0, .005, .05, grime=.30)
+        elif m.name == "suit":  # rubberised cloth, torn by what was in it
+            fine, crease = g.noise(160, 8, .75), g.noise(30, 8, .68, (1, 1, .45))
+            col = g.mix(g.step(g.noise(8, 8, .68), .38, .64), (.085, .038, .011), (.190, .088, .026))
+            col = g.mix(g.math("MULTIPLY", g.step(crease, .55, .66), .6), col, (.245, .140, .060))
+            old = g.step(g.math("ADD", g.math("MULTIPLY", g.noise(6, 8, .66), .62), g.math("MULTIPLY", g.noise(26, 7, .68, (1, 1, .16)), .42)), .52, .56)
+            col = g.mix(old, col, g.mix(fine, (.024, .004, .003), (.060, .016, .008)))
+            finish(g, m, col, g.num(old, .70, .50), 0.0, 0.0, g.math("ADD", g.math("MULTIPLY", crease, .65), g.math("MULTIPLY", fine, .15)), 1.0, .007, grime=1.0)
+        elif m.name == "tumour":  # wet, veined, and lit from in there
+            fine, lump = g.noise(130, 7, .72), g.noise(24, 8, .68)
+            veins = g.math("MAXIMUM", g.step(g.crack(15, 1.1), .034, .0), g.math("MULTIPLY", g.step(g.crack(38, 1.0), .030, .0), .7))
+            sk, sh = dead_skin(g)
+            raw = g.step(g.noise(8, 8, .68), .47, .56)
+            col = g.mix(raw, sk, g.mix(g.step(lump, .38, .62), (.060, .012, .010), (.210, .085, .050)))
+            col = g.mix(veins, col, (.045, .030, .010))
+            glow = g.math("MULTIPLY", g.math("MULTIPLY", g.step(g.crack(15, 1.1), .022, .0), g.step(g.noise(5, 4), .50, .62)), .30)
+            finish(g, m, col, g.num(raw, .55, .20), 0.0, glow, g.math("ADD", g.math("MULTIPLY", veins, .28), g.math("ADD", g.math("MULTIPLY", lump, .45), g.math("MULTIPLY", fine, .2))), 1.0, .007, .05)
         elif m.name in ("shroud", "cloth", "hide"):
             fine = g.noise(150, 8, .74)
             if m.name == "hide":  # tanned, and not from an animal

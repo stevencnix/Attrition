@@ -32,6 +32,7 @@ namespace Attrition
             public float Grey;        // after this much of the colour is gone
             public bool HideHair;
             public float LampRange;   // 0: casts no light
+            public bool Bare;         // the zombie itself isn't there to be seen
         }
 
         private static readonly Dictionary<BossKind, Style> styles = new Dictionary<BossKind, Style>
@@ -46,7 +47,20 @@ namespace Attrition
             [BossKind.Shade] = new Style { Glow = new Color(2.5f, 2.8f, 3.2f, 0.6f), Skin = 0f, Kit = "shade", Tint = new Color(0.075f, 0.07f, 0.068f), Grey = 0.7f },
             [BossKind.Brood] = new Style { Glow = new Color(3.2f, 2.56f, 1.09f, 0.6f), Skin = 0f, Kit = "brood", Tint = new Color(0.88f, 0.82f, 0.74f), Grey = 0.4f, LampRange = 4f },
             [BossKind.Conductor] = new Style { Glow = new Color(0.98f, 1.92f, 3.5f, 0.6f), Skin = 0.06f, Kit = "conductor", Tint = new Color(0.76f, 0.71f, 0.68f), Grey = 0.25f, LampRange = 6f },
+            [BossKind.Hollow] = new Style { Glow = new Color(3.2f, 2.11f, 0.45f, 0.6f), Skin = 0f, Kit = "hollow", Tint = new Color(0.62f, 0.62f, 0.5f), Grey = 0.45f, HideHair = true, LampRange = 4f },
+            [BossKind.Ashen] = new Style { Glow = new Color(3.4f, 1.02f, 0.24f, 0.6f), Skin = 0f, Kit = "ashen", Tint = new Color(0.95f, 0.92f, 0.9f), Grey = 0.85f, HideHair = true, LampRange = 4f },
+            [BossKind.Buried] = new Style { Glow = new Color(3.2f, 2.37f, 0.96f, 0.6f), Skin = 0f, Kit = "buried" },
+            [BossKind.Rime] = new Style { Glow = new Color(1.34f, 2.56f, 3.2f, 0.6f), Skin = 0f, Kit = "rime", Tint = new Color(0.85f, 0.92f, 1f), Grey = 0.1f, LampRange = 5f },
+            [BossKind.Halflife] = new Style { Glow = new Color(1.6f, 3.2f, 0.38f, 0.6f), Skin = 0f, Kit = "halflife", Tint = new Color(0.82f, 0.8f, 0.74f), Grey = 0.25f, LampRange = 6f },
+            [BossKind.Harvest] = new Style { Glow = new Color(3.4f, 0.15f, 0.07f, 0.6f), Skin = 0f, Kit = "harvest", Tint = new Color(0.8f, 0.66f, 0.62f), Grey = 0.2f, HideHair = true, LampRange = 7f },
             [BossKind.Quarryman] = new Style { Glow = new Color(1.34f, 3.2f, 2.37f, 0.6f), Skin = 0f, Kit = "quarryman", Tint = new Color(0.72f, 0.68f, 0.62f), Grey = 0.4f, LampRange = 4f },
+        };
+
+        // What the Ashen falls into: a zombie that only stands there, with nothing to be seen of it but the heap.
+        private static readonly Dictionary<string, Style> heaps = new Dictionary<string, Style>
+        {
+            ["attritionAshHeap"] = new Style { Skin = 0f, Kit = "heap", Bare = true },
+            ["attritionAshHeapLive"] = new Style { Glow = new Color(3.4f, 1.02f, 0.24f, 0.6f), Skin = 0f, Kit = "heap", Bare = true, LampRange = 4f },
         };
 
         private class Lit { public Renderer R; public int Slot; public float Much = 1f; public bool Skin, Spark; }
@@ -55,17 +69,27 @@ namespace Attrition
         private BossKind kind;
         private Style style;
         private Recolour recolour;
-        private float next, level = 1f;
+        private float next, level = 1f, born;
         private Light lamp;
         private readonly List<Lit> lit = new List<Lit>();
         private readonly List<GameObject> plates = new List<GameObject>();
 
-        public static void Dress(EModelBase model, EntityAlive e, BossKind kind)
+        public static bool DressHeap(EModelBase model, EntityAlive e)
+        {
+            if (!EntityClass.list.TryGetValue(e.entityClass, out EntityClass ec) || !heaps.TryGetValue(ec.entityClassName, out Style heap)) return false;
+            Dress(model, e, BossKind.Ashen, heap);
+            return true;
+        }
+
+        public static void Dress(EModelBase model, EntityAlive e, BossKind kind) => Dress(model, e, kind, styles[kind]);
+
+        private static void Dress(EModelBase model, EntityAlive e, BossKind kind, Style style)
         {
             BossLook look = model.gameObject.AddComponent<BossLook>();
             look.entity = e;
             look.kind = kind;
-            Style style = look.style = styles[kind];
+            look.born = Time.time;
+            look.style = style;
             Kit kit = style.Kit != null ? Kit.Get(style.Kit) : null;
             Material skin = null;
             SkinnedMeshRenderer body = null;
@@ -96,6 +120,8 @@ namespace Attrition
             }
             if (kit != null && body != null)
             {
+                if (style.Bare)
+                    foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = true;
                 look.Become(kit, body, skin);
                 if (style.Grey > 0f) look.recolour = Recolour.Of(kind, skin.GetTexture("_Albedo"), style.Tint, style.Grey);
             }
@@ -118,6 +144,73 @@ namespace Attrition
             lamp.color = Color.Lerp(new Color(style.Glow.r / top, style.Glow.g / top, style.Glow.b / top), Color.white, 0.15f);
         }
 
+        // ---- Gone to ground, and a pool of it ----
+
+        private bool gone, melted;
+        private readonly List<Renderer> unseen = new List<Renderer>();
+        private readonly List<Collider> untouched = new List<Collider>();
+        private static Material pattern; // the game's own skin shader, kept for what has no zombie under it
+
+        /// <summary>Under the sand, or in a heap of ash. The Buried can still be hit down there, by a blast.</summary>
+        private void Vanish(bool away)
+        {
+            if (away == gone) return;
+            gone = away;
+            if (away)
+            {
+                foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
+                    if (!r.forceRenderingOff) { r.forceRenderingOff = true; unseen.Add(r); }
+                if (kind == BossKind.Ashen)
+                    foreach (Collider c in GetComponentsInChildren<Collider>(true))
+                        if (c.enabled && !(c is CharacterController)) { c.enabled = false; untouched.Add(c); }
+            }
+            else
+            {
+                foreach (Renderer r in unseen) if (r != null) r.forceRenderingOff = false;
+                foreach (Collider c in untouched) if (c != null) c.enabled = true;
+                unseen.Clear();
+                untouched.Clear();
+            }
+            if (lamp != null) lamp.enabled = !away;
+        }
+
+        /// <summary>The Rime without its ice.</summary>
+        private void Melt(bool bare)
+        {
+            if (bare == melted) return;
+            melted = bare;
+            foreach (Transform t in GetComponentsInChildren<Transform>(true))
+                foreach (string s in new[] { "shards", "crown", "beard", "brow", "drip", "breastplate", "drowned", "hem" })
+                    if (t.name.StartsWith("Attrition_" + s)) { t.gameObject.SetActive(!bare); break; }
+        }
+
+        /// <summary>What the Halflife leaves on the ground. Null if its model isn't there.</summary>
+        public static GameObject Puddle()
+        {
+            Kit kit = Kit.Get("pool");
+            if (kit == null || pattern == null) return null;
+            var go = new GameObject("AttritionPool");
+            if (kit.Puddle == null)
+            {
+                kit.Puddle = new Material(pattern);
+                kit.Puddle.SetTexture("_Albedo", kit.Colour);
+                kit.Puddle.SetTexture("_Normal", kit.Normal);
+                kit.Puddle.SetTexture("_RMOE", kit.Rmoe);
+                kit.Puddle.SetFloat(EmissiveOn, 1f);
+                kit.Puddle.SetColor(Emissive, styles[BossKind.Halflife].Glow);
+            }
+            foreach (Kit.Piece p in kit.Pieces)
+            {
+                if (p.Mesh == null) p.Build(Matrix4x4.identity);
+                var part = new GameObject(p.Name);
+                part.transform.SetParent(go.transform, false);
+                part.transform.localScale = Vector3.one * 1.6f;
+                part.AddComponent<MeshFilter>().sharedMesh = p.Mesh;
+                part.AddComponent<MeshRenderer>().sharedMaterial = kit.Puddle;
+            }
+            return go;
+        }
+
         // ---- What it has become ----
 
         private void Become(Kit kit, SkinnedMeshRenderer body, Material skin)
@@ -128,6 +221,7 @@ namespace Attrition
             mat.SetTexture("_Albedo", kit.Colour);
             mat.SetTexture("_Normal", kit.Normal);
             mat.SetTexture("_RMOE", kit.Rmoe);
+            if (pattern == null) pattern = new Material(skin);
             foreach (Kit.Piece p in kit.Pieces)
             {
                 int b = Array.FindIndex(bones, t => t != null && t.name == p.Bone);
@@ -172,6 +266,11 @@ namespace Attrition
             next = Time.time + 0.1f;
             if (plates.Count > 0 && entity.Buffs != null && entity.Buffs.HasBuff(Broken)) Shed();
             bool dead = entity.IsDead();
+            if (entity.Buffs != null && !style.Bare)
+            {
+                if (kind == BossKind.Ashen || kind == BossKind.Buried) Vanish(!dead && entity.Buffs.HasBuff(BossWilds.Under));
+                if (kind == BossKind.Rime && Time.time > born + 3f) Melt(!dead && !entity.Buffs.HasBuff(BossWilds.Iced));
+            }
             if (dead && level <= 0f) return;
             level = dead ? Mathf.Max(0f, level - 0.05f) : Pulse();
             Shine(level);
@@ -195,6 +294,8 @@ namespace Attrition
             switch (kind)
             {
                 case BossKind.Shade: return 1f;
+                case BossKind.Harvest: return entity.Buffs != null && entity.Buffs.HasBuff(BossMoves.Charged) ? 1.5f * breath : breath;
+                case BossKind.Ashen when style.Bare: return 0.75f + 0.35f * Mathf.Sin(Time.time * 5f);
                 case BossKind.Furnace: return open ? 0.18f * breath : breath * UnityEngine.Random.Range(0.88f, 1.08f);
                 case BossKind.Conductor:
                     if (open) return 0.12f;
@@ -299,7 +400,7 @@ namespace Attrition
         {
             if (GameManager.IsDedicatedServer || !Settings.Bosses) return;
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            string[] names = styles.Values.Select(v => v.Kit).Where(k => k != null).ToArray();
+            string[] names = styles.Values.Select(v => v.Kit).Where(k => k != null).Concat(new[] { "heap", "pool" }).ToArray();
             Kit.Read(names);
             foreach (string name in names) Kit.Get(name);
             Log.Out($"[Attrition] Boss models read in {watch.ElapsedMilliseconds} ms");
@@ -335,6 +436,7 @@ namespace Attrition
 
             public readonly List<Piece> Pieces = new List<Piece>();
             public Texture2D Colour, Normal, Rmoe;
+            public Material Puddle;
             private static readonly Dictionary<string, Kit> kits = new Dictionary<string, Kit>();
             private static readonly Dictionary<string, Task<Kit>> reading = new Dictionary<string, Task<Kit>>();
 
@@ -432,8 +534,8 @@ namespace Attrition
     {
         public static void Postfix(EModelBase __instance, Entity _entity)
         {
-            if (GameManager.IsDedicatedServer || !(_entity is EntityAlive e) || !Bosses.KindOf(e, out BossKind kind)) return;
-            try { BossLook.Dress(__instance, e, kind); }
+            if (GameManager.IsDedicatedServer || !(_entity is EntityAlive e)) return;
+            try { if (Bosses.KindOf(e, out BossKind kind)) BossLook.Dress(__instance, e, kind); else BossLook.DressHeap(__instance, e); }
             catch (Exception x) { Log.Warning($"[Attrition] Couldn't dress a boss: {x.Message}"); }
         }
     }

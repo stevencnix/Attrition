@@ -24,7 +24,7 @@
 			<property name="HandItem" value="meleeHandZombieStrongFeral"/>
 			<property name="ExperienceGain" value="5000"/>
 			<property name="LootDropProb" value="1"/>
-			<property name="LootDropEntityClass" value="EntityLootContainerBoss"/>
+			<property name="LootDropEntityClass" value="attritionBossBagWarden"/>
 			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="3500"/></effect_group>
 		</entity_class>
 		<entity_class name="attritionBossCaller" extends="zombieScreamerFeral">
@@ -39,7 +39,7 @@
 			<property name="PainResistPerHit" value=".9"/>
 			<property name="ExperienceGain" value="5000"/>
 			<property name="LootDropProb" value="1"/>
-			<property name="LootDropEntityClass" value="EntityLootContainerBoss"/>
+			<property name="LootDropEntityClass" value="attritionBossBagCaller"/>
 			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="1800"/></effect_group>
 		</entity_class>
 		<entity_class name="attritionBossStalker" extends="zombieSpiderFeral">
@@ -54,7 +54,7 @@
 			<property name="PainResistPerHit" value=".9"/>
 			<property name="ExperienceGain" value="5000"/>
 			<property name="LootDropProb" value="1"/>
-			<property name="LootDropEntityClass" value="EntityLootContainerBoss"/>
+			<property name="LootDropEntityClass" value="attritionBossBagStalker"/>
 			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="2200"/></effect_group>
 		</entity_class>
 		<entity_class name="attritionBossButcher" extends="zombieLumberjackFeral">
@@ -70,7 +70,7 @@
 			<property name="PainResistPerHit" value=".95"/>
 			<property name="ExperienceGain" value="5000"/>
 			<property name="LootDropProb" value="1"/>
-			<property name="LootDropEntityClass" value="EntityLootContainerBoss"/>
+			<property name="LootDropEntityClass" value="attritionBossBagButcher"/>
 			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="3000"/></effect_group>
 		</entity_class>
 		<entity_class name="attritionBossMatron" extends="zombieNurseFeral">
@@ -83,7 +83,7 @@
 			<property name="PainResistPerHit" value=".9"/>
 			<property name="ExperienceGain" value="5000"/>
 			<property name="LootDropProb" value="1"/>
-			<property name="LootDropEntityClass" value="EntityLootContainerBoss"/>
+			<property name="LootDropEntityClass" value="attritionBossBagMatron"/>
 			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="1800"/></effect_group>
 		</entity_class>
 		<entity_class name="attritionBossFurnace" extends="zombieBurntFeral">
@@ -96,7 +96,7 @@
 			<property name="PainResistPerHit" value=".9"/>
 			<property name="ExperienceGain" value="5000"/>
 			<property name="LootDropProb" value="1"/>
-			<property name="LootDropEntityClass" value="EntityLootContainerBoss"/>
+			<property name="LootDropEntityClass" value="attritionBossBagFurnace"/>
 			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="2200"/>
 				<triggered_effect trigger="onSelfFirstSpawn" action="AttachParticleEffectToEntity" particle="p_twitch_zombie_fire_left" parent_transform="LeftHand"/><triggered_effect trigger="onSelfDied" action="RemoveParticleEffectFromEntity" particle="p_twitch_zombie_fire_left"/>
 				<triggered_effect trigger="onSelfFirstSpawn" action="AttachParticleEffectToEntity" particle="p_twitch_zombie_fire_right" parent_transform="RightHand"/><triggered_effect trigger="onSelfDied" action="RemoveParticleEffectFromEntity" particle="p_twitch_zombie_fire_right"/>
@@ -112,7 +112,7 @@
 			<property name="PainResistPerHit" value=".9"/>
 			<property name="ExperienceGain" value="5000"/>
 			<property name="LootDropProb" value="1"/>
-			<property name="LootDropEntityClass" value="EntityLootContainerBoss"/>
+			<property name="LootDropEntityClass" value="attritionBossBagShade"/>
 			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="1800"/></effect_group>
 		</entity_class>
 		<entity_class name="attritionBossBrood" extends="zombieFemaleFatFeral">
@@ -126,7 +126,7 @@
 			<property name="PainResistPerHit" value=".95"/>
 			<property name="ExperienceGain" value="5000"/>
 			<property name="LootDropProb" value="1"/>
-			<property name="LootDropEntityClass" value="EntityLootContainerBoss"/>
+			<property name="LootDropEntityClass" value="attritionBossBagBrood"/>
 			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="2800"/></effect_group>
 		</entity_class>
 		<entity_class name="attritionBossConductor" extends="zombieUtilityWorkerFeral">
@@ -139,7 +139,7 @@
 			<property name="PainResistPerHit" value=".9"/>
 			<property name="ExperienceGain" value="5000"/>
 			<property name="LootDropProb" value="1"/>
-			<property name="LootDropEntityClass" value="EntityLootContainerBoss"/>
+			<property name="LootDropEntityClass" value="attritionBossBagConductor"/>
 			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="2200"/></effect_group>
 		</entity_class>
 		<entity_class name="attritionBossQuarryman" extends="zombieChuckFeral">
@@ -152,8 +152,113 @@
 			<property name="PainResistPerHit" value=".95"/>
 			<property name="ExperienceGain" value="5000"/>
 			<property name="LootDropProb" value="1"/>
-			<property name="LootDropEntityClass" value="EntityLootContainerBoss"/>
+			<property name="LootDropEntityClass" value="attritionBossBagQuarryman"/>
 			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="2800"/></effect_group>
+		</entity_class>
+		<entity_class name="attritionBossHollow" extends="zombieRancherFeral">
+			<property name="UserSpawnType" value="Menu"/>
+			<property name="Tags" value="entity,zombie,walker,allbiome,feral,boss"/>
+			<!-- The wood has grown through it. Roots take hold where you stand still. -->
+			<property name="MoveSpeedAggro" value=".5, 1.2"/>
+			<property name="SizeScale" value="1.55"/>
+			<property name="DismemberMultiplierHead" value="0"/><property name="DismemberMultiplierArms" value="0"/><property name="DismemberMultiplierLegs" value="0"/>
+			<property name="PainResistPerHit" value=".95"/>
+			<property name="HandItem" value="meleeHandZombieStrongFeral"/>
+			<property name="ExperienceGain" value="8000"/>
+			<property name="LootDropProb" value="1"/>
+			<property name="LootDropEntityClass" value="attritionBossBagHollow"/>
+			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="2600"/></effect_group>
+		</entity_class>
+		<entity_class name="attritionBossAshen" extends="zombieBusinessManFeral">
+			<property name="UserSpawnType" value="Menu"/>
+			<property name="Tags" value="entity,zombie,walker,allbiome,feral,boss"/>
+			<!-- Falls apart into heaps of ash, and rises from one of them. -->
+			<property name="MoveSpeedAggro" value=".55, 1.3"/>
+			<property name="SizeScale" value="1.5"/>
+			<property name="DismemberMultiplierHead" value="0"/><property name="DismemberMultiplierArms" value="0"/><property name="DismemberMultiplierLegs" value="0"/>
+			<property name="PainResistPerHit" value=".95"/>
+			<property name="HandItem" value="meleeHandZombieStrongFeral"/>
+			<property name="ExperienceGain" value="8000"/>
+			<property name="LootDropProb" value="1"/>
+			<property name="LootDropEntityClass" value="attritionBossBagAshen"/>
+			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="2200"/></effect_group>
+		</entity_class>
+		<entity_class name="attritionBossBuried" extends="zombieBusinessManFeral">
+			<property name="UserSpawnType" value="Menu"/>
+			<property name="Tags" value="entity,zombie,walker,allbiome,feral,boss"/>
+			<!-- The sand zombie: in the game's files, worn by nothing. Comes at you from under the ground. -->
+			<property name="Mesh" value="@:Entities/Zombies/Sand/ZSandFeral.prefab"/><property name="AltMats" value=""/>
+			<property name="SoundRandom" value="zombieburntroam"/><property name="SoundAlert" value="zombieburntalert"/><property name="SoundAttack" value="zombieburntattack"/><property name="SoundHurt" value="zombieburntpain"/><property name="SoundDeath" value="zombieburntdeath"/>
+			<property name="MoveSpeedAggro" value=".55, 1.35"/>
+			<property name="SizeScale" value="1.5"/>
+			<property name="DismemberMultiplierHead" value="0"/><property name="DismemberMultiplierArms" value="0"/><property name="DismemberMultiplierLegs" value="0"/>
+			<property name="PainResistPerHit" value=".95"/>
+			<property name="HandItem" value="meleeHandZombieStrongFeral"/>
+			<property name="ExperienceGain" value="8000"/>
+			<property name="LootDropProb" value="1"/>
+			<property name="LootDropEntityClass" value="attritionBossBagBuried"/>
+			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="2600"/></effect_group>
+		</entity_class>
+		<entity_class name="attritionBossRime" extends="zombieBusinessManFeral">
+			<property name="UserSpawnType" value="Menu"/>
+			<property name="Tags" value="entity,zombie,walker,allbiome,feral,boss"/>
+			<!-- The snow zombie: in the game's files, worn by nothing. Its ice has to be burnt off. -->
+			<property name="Mesh" value="@:Entities/Zombies/Snow/ZSnowFeral.prefab"/><property name="AltMats" value=""/>
+			<property name="MoveSpeedAggro" value=".4, .95"/>
+			<property name="SizeScale" value="1.6"/>
+			<property name="DismemberMultiplierHead" value="0"/><property name="DismemberMultiplierArms" value="0"/><property name="DismemberMultiplierLegs" value="0"/>
+			<property name="PainResistPerHit" value=".95"/>
+			<property name="HandItem" value="meleeHandZombieStrongFeral"/>
+			<property name="ExperienceGain" value="8000"/>
+			<property name="LootDropProb" value="1"/>
+			<property name="LootDropEntityClass" value="attritionBossBagRime"/>
+			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="2800"/></effect_group>
+		</entity_class>
+		<entity_class name="attritionBossHalflife" extends="zombieMaleHazmatFeral">
+			<property name="UserSpawnType" value="Menu"/>
+			<property name="Tags" value="entity,zombie,walker,allbiome,feral,boss"/>
+			<!-- Leaves pools that burn you and heal it. -->
+			<property name="MoveSpeedAggro" value=".45, 1.05"/>
+			<property name="SizeScale" value="1.6"/>
+			<property name="DismemberMultiplierHead" value="0"/><property name="DismemberMultiplierArms" value="0"/><property name="DismemberMultiplierLegs" value="0"/>
+			<property name="PainResistPerHit" value=".95"/>
+			<property name="HandItem" value="meleeHandZombieStrongFeral"/>
+			<property name="ExperienceGain" value="8000"/>
+			<property name="LootDropProb" value="1"/>
+			<property name="LootDropEntityClass" value="attritionBossBagHalflife"/>
+			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="3000"/></effect_group>
+		</entity_class>
+		<entity_class name="attritionBossHarvest" extends="zombieBikerFeral">
+			<property name="UserSpawnType" value="Menu"/>
+			<property name="Tags" value="entity,zombie,walker,allbiome,feral,boss"/>
+			<!-- Comes with the blood moon, and feeds on the horde. -->
+			<property name="MoveSpeedAggro" value=".45, 1.15"/>
+			<property name="SizeScale" value="1.85"/>
+			<property name="DismemberMultiplierHead" value="0"/><property name="DismemberMultiplierArms" value="0"/><property name="DismemberMultiplierLegs" value="0"/>
+			<property name="PainResistPerHit" value=".95"/>
+			<property name="HandItem" value="meleeHandZombieStrongFeral"/>
+			<property name="ExperienceGain" value="12000"/>
+			<property name="LootDropProb" value="1"/>
+			<property name="LootDropEntityClass" value="attritionBossBagHarvest"/>
+			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="4500"/></effect_group>
+		</entity_class>
+		<!-- What the Ashen falls into: they only stand there. One of them still glows. -->
+		<entity_class name="attritionAshHeap" extends="zombieBusinessManFeral">
+			<property name="UserSpawnType" value="Menu"/>
+			<!-- no zombie tag: breaking one is no kill, leaves no corpse and teaches nobody -->
+			<property name="Tags" value="entity,allbiome"/>
+			<property name="AITask" value=""/><property name="AITarget" value=""/>
+			<property name="MoveSpeed" value="0"/><property name="MoveSpeedAggro" value="0, 0"/>
+			<property name="SoundRandomTime" value="9999"/><property name="SoundHurt" value="zombieburntpain"/><property name="SoundDeath" value="zombieburntdeath"/>
+			<property name="DismemberMultiplierHead" value="0"/><property name="DismemberMultiplierArms" value="0"/><property name="DismemberMultiplierLegs" value="0"/>
+			<property name="PainResistPerHit" value="1"/>
+			<property name="TimeStayAfterDeath" value="1"/>
+			<property name="ExperienceGain" value="0"/>
+			<property name="LootDropProb" value="0"/>
+			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="60"/></effect_group>
+		</entity_class>
+		<entity_class name="attritionAshHeapLive" extends="attritionAshHeap">
+			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="150"/></effect_group>
 		</entity_class>
 		<entity_class name="attritionBroodling" extends="zombieSteveCrawlerFeral">
 			<property name="UserSpawnType" value="Menu"/>
@@ -162,5 +267,25 @@
 			<property name="LootDropProb" value="0"/>
 			<effect_group name="Base Effects"><passive_effect name="HealthMax" operation="base_set" value="120"/></effect_group>
 		</entity_class>
+	</append>
+	<!-- What they leave: a bag each (Config/loot.xml), and a second one from those that are harder to find or kill. -->
+	<append xpath="/entity_classes">
+		<entity_class name="attritionBossBagWarden" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagWarden"/></entity_class>
+		<entity_class name="attritionBossBagCaller" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagCaller"/></entity_class>
+		<entity_class name="attritionBossBagStalker" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagStalker"/></entity_class>
+		<entity_class name="attritionBossBagButcher" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagButcher"/></entity_class>
+		<entity_class name="attritionBossBagMatron" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagMatron"/></entity_class>
+		<entity_class name="attritionBossBagFurnace" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagFurnace"/></entity_class>
+		<entity_class name="attritionBossBagShade" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagShade"/></entity_class>
+		<entity_class name="attritionBossBagBrood" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagBrood"/></entity_class>
+		<entity_class name="attritionBossBagConductor" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagConductor"/></entity_class>
+		<entity_class name="attritionBossBagQuarryman" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagQuarryman"/></entity_class>
+		<entity_class name="attritionBossBagHollow" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagHollow"/></entity_class>
+		<entity_class name="attritionBossBagAshen" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagAshen"/></entity_class>
+		<entity_class name="attritionBossBagBuried" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagBuried"/></entity_class>
+		<entity_class name="attritionBossBagRime" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagRime"/></entity_class>
+		<entity_class name="attritionBossBagHalflife" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagHalflife"/></entity_class>
+		<entity_class name="attritionBossBagHarvest" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagHarvest"/></entity_class>
+		<entity_class name="attritionBossSpoils" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossSpoils"/></entity_class>
 	</append>
 </configs>

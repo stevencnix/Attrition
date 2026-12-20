@@ -77,4 +77,67 @@
 			</effect_group>
 		</buff>
 	</append>
+	<!-- The six of the biomes and the blood moon (Source/BossWilds.cs). -->
+	<append xpath="/buffs">
+		<!-- Under the sand, or in a heap of ash: not there to be seen. -->
+		<buff name="buffAttritionBossUnder" hidden="true">
+			<stack_type value="replace"/>
+			<duration value="12"/>
+			<effect_group><passive_effect name="RunSpeed" operation="perc_add" value=".35"/></effect_group>
+		</buff>
+		<buff name="buffAttritionBossIced" hidden="true" remove_on_death="false">
+			<stack_type value="ignore"/>
+			<duration value="0"/>
+		</buff>
+		<!-- What they do to you. -->
+		<buff name="buffAttritionRooted" name_key="buffAttritionRooted" description_key="buffAttritionRootedDesc" icon="ui_game_symbol_wood" icon_color="150,180,90">
+			<stack_type value="replace"/>
+			<duration value="3.5"/>
+			<effect_group>
+				<passive_effect name="WalkSpeed" operation="perc_add" value="-.97"/><passive_effect name="RunSpeed" operation="perc_add" value="-.97"/><passive_effect name="CrouchSpeed" operation="perc_add" value="-.97"/>
+				<passive_effect name="JumpStrength" operation="perc_add" value="-1"/>
+				<triggered_effect trigger="onSelfBuffStart" action="ModifyStats" stat="Health" operation="subtract" value="12"/>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionAshBlind" name_key="buffAttritionAshBlind" description_key="buffAttritionAshBlindDesc" icon="ui_game_symbol_stealth" icon_color="190,190,190">
+			<stack_type value="replace"/>
+			<duration value="4"/>
+			<effect_group>
+				<triggered_effect trigger="onSelfBuffStart" action="ModifyScreenEffect" effect_name="Dark" intensity=".75" fade=".3"/>
+				<triggered_effect trigger="onSelfBuffStart" action="ModifyScreenEffect" effect_name="Blur" intensity=".8" fade=".3"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="ModifyScreenEffect" effect_name="Dark" intensity="0" fade="1"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="ModifyScreenEffect" effect_name="Blur" intensity="0" fade="1"/>
+				<triggered_effect trigger="onSelfDied" action="ModifyScreenEffect" effect_name="Dark" intensity="0" fade="0"/>
+				<triggered_effect trigger="onSelfDied" action="ModifyScreenEffect" effect_name="Blur" intensity="0" fade="0"/>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionFrozen" name_key="buffAttritionFrozen" description_key="buffAttritionFrozenDesc" icon="ui_game_symbol_cold" icon_color="150,210,255">
+			<damage_type value="cold"/>
+			<stack_type value="replace"/>
+			<duration value="5"/>
+			<effect_group>
+				<passive_effect name="WalkSpeed" operation="perc_add" value="-.4"/><passive_effect name="RunSpeed" operation="perc_add" value="-.5"/>
+				<passive_effect name="HealthChangeOT" operation="base_subtract" value="3"/>
+			</effect_group>
+		</buff>
+	</append>
+	<!-- Boss trophies: for good, through death too. Each counts once. -->
+	<append xpath="/buffs">
+		<buff name="buffAttritionTrophyWarden" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="GeneralDamageResist" operation="base_add" value="1"/></effect_group></buff>
+		<buff name="buffAttritionTrophyCaller" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="EnemySearchDuration" operation="perc_add" value=".25"/></effect_group></buff>
+		<buff name="buffAttritionTrophyStalker" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="RunSpeed" operation="perc_add" value=".04"/></effect_group></buff>
+		<buff name="buffAttritionTrophyButcher" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="EntityDamage" operation="perc_add" value=".05" tags="melee"/></effect_group></buff>
+		<buff name="buffAttritionTrophyMatron" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="HealthMax" operation="base_add" value="10"/></effect_group></buff>
+		<buff name="buffAttritionTrophyFurnace" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="ElementalDamageResist" operation="base_add" value="15" tags="heat,electrical"/></effect_group></buff>
+		<buff name="buffAttritionTrophyShade" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="NoiseMultiplier" operation="perc_add" value="-.1"/><passive_effect name="LightMultiplier" operation="perc_add" value="-.1"/></effect_group></buff>
+		<buff name="buffAttritionTrophyBrood" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="BuffResistance" operation="base_add" value=".1" tags="buffInfectionCatch,buffLegSprainedCHTrigger,buffArmSprainedCHTrigger,buffInjuryBleeding,buffLaceration,buffInjuryAbrasionCatch"/></effect_group></buff>
+		<buff name="buffAttritionTrophyConductor" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="StaminaMax" operation="base_add" value="10"/></effect_group></buff>
+		<buff name="buffAttritionTrophyQuarryman" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="BlockDamage" operation="perc_add" value=".08" tags="melee"/></effect_group></buff>
+		<buff name="buffAttritionTrophyHollow" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="FoodLossPerStaminaPointGained" operation="perc_add" value="-.08"/><passive_effect name="WaterLossPerStaminaPointGained" operation="perc_add" value="-.08"/></effect_group></buff>
+		<buff name="buffAttritionTrophyAshen" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="HyperthermalResist" operation="base_add" value="15"/><passive_effect name="ElementalDamageResist" operation="base_add" value="10" tags="heat"/></effect_group></buff>
+		<buff name="buffAttritionTrophyBuried" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="HyperthermalResist" operation="base_add" value="15"/><passive_effect name="CarryCapacity" operation="base_add" value="3"/></effect_group></buff>
+		<buff name="buffAttritionTrophyRime" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="HypothermalResist" operation="base_add" value="15"/><passive_effect name="ElementalDamageResist" operation="base_add" value="25" tags="cold"/></effect_group></buff>
+		<buff name="buffAttritionTrophyHalflife" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="StaminaChangeOT" operation="perc_add" value=".08"/></effect_group></buff>
+		<buff name="buffAttritionTrophyHarvest" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="EntityDamage" operation="perc_add" value=".06"/><passive_effect name="HealthMax" operation="base_add" value="15"/></effect_group></buff>
+	</append>
 </configs>

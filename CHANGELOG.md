@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- **A boss for each biome, and one for the blood moon.** Sixteen kinds in all. One lives deep in each biome, far from any district; as you come into its land you're told which way its tracks lead and how far. Saves that already have bosses get these as well. `<Bosses biomes bloodMoon>` in settings.xml.
+  - The **Hollow** (pine forest), a hunter the wood has grown through. When the ground stirs under you, move, or its roots hold you. Axes and fire hurt it most.
+  - The **Ashen** (burnt forest) blinds you with ash, and twice falls apart into five heaps. Break the one that glows before it rises and it's stunned; be too slow and it heals.
+  - The **Buried** (desert) comes at you under the sand and bursts up beneath you. It can't dig through rock, road or floors, and an explosion throws it up stunned.
+  - The **Rime** (snow) is cased in ice that stops most of a blow, and its breath slows you. Fire takes the ice off for 18 seconds.
+  - The **Halflife** (wasteland) leaves pools that burn you and heal it. Draw it away from them.
+  - The **Red Harvest** is out there on every blood moon from the second on, and only then. It doesn't come to your base: it's 400 m or more away and marked on everyone's map. It feeds on zombies that die near it and is hard to hurt in a crowd. Kill it and the rest of the horde drops and the night is over.
+- **Survivors' notes.** Desks, filing cabinets, mailboxes, police cars and zombies' bags can hold a note about a living boss: where it is, how to kill it and what it carries. Reading one marks the boss on your map until it's dead. A roaming boss somebody wrote about stays around there, so the note stays true. Every boss carries a note about another. `<Bosses notes>` in settings.xml.
+- **Bosses are worth hunting.** Each kind always carries its own top-tier weapon or tool, legendary parts and a trophy that gives a small bonus for good, through death too. The warning as you come near a boss names its prize. Roaming, city, biome and blood moon bosses leave a second bag.
 - **Bosses live where they suit.** Wardens hold military districts; Callers, Shades and Conductors downtown; Furnaces and Butchers commercial ones; Matrons and Broods houses; Quarrymen and Butchers the countryside. Stalkers roam. Every kind still turns up before any repeats, where the map has a place for it. A save that already has bosses deals them again, once, and a town's boss may move to another district there. Any you've hurt or killed stay as they are.
 - **The bosses look like they belong in the game.** What has grown on them now matches the game's own zombies: the same dead skin, torn wounds and dried blood, in each zombie's own skin tone, with dirt and wear and as much fine detail. Their clothes keep more of their colour. They are lit only at the eyes and where they're torn or burning, not all over, and the Conductor's sparks flicker instead of hanging in the air.
 - **Seven more bosses, ten in all.** Each has its own body, light and way to be beaten, and the warning tells you how.

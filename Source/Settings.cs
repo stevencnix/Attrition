@@ -85,7 +85,7 @@ namespace Attrition
         public static bool Hunt = true, Reinforce = true;
         public static float ReinforcePressure = 40f, ReinforceEveryMinutes = 20f;
         public static int ReinforceMax = 50;
-        public static bool Bosses = true;
+        public static bool Bosses = true, BossesWild = true, BossesMoon = true, BossesNotes = true;
         public static int BossesRoaming = 3;
         public static float BossesHealth = 1f, BossesArmour = 600f;
         public static bool Tactics = true;
@@ -401,6 +401,9 @@ namespace Attrition
                 if (bs != null)
                 {
                     Bosses = AttrBool(bs, "enabled", Bosses);
+                    BossesWild = AttrBool(bs, "biomes", BossesWild);
+                    BossesMoon = AttrBool(bs, "bloodMoon", BossesMoon);
+                    BossesNotes = AttrBool(bs, "notes", BossesNotes);
                     BossesRoaming = Mathf.Clamp((int)Float(bs, "roaming", BossesRoaming), 0, 20);
                     BossesHealth = Mathf.Max(0.1f, Float(bs, "health", BossesHealth));
                     BossesArmour = Mathf.Max(1f, Float(bs, "armour", BossesArmour));

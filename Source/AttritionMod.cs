@@ -17,6 +17,7 @@ namespace Attrition
             ModEvents.GameUpdate.RegisterHandler(MovementTracker.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(OnServerUpdate);
             ModEvents.GameUpdate.RegisterHandler(PopulationMap.OnUpdate);
+            ModEvents.GameUpdate.RegisterHandler(BossMap.OnUpdate);
             ModEvents.EntityKilled.RegisterHandler(Bodies.OnKilled);
             ModEvents.EntityKilled.RegisterHandler(Hive.OnKilled);
             ModEvents.EntityKilled.RegisterHandler(Hunt.OnKilled);
