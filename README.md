@@ -294,7 +294,7 @@ Set it in `settings.xml` with `<Preset value="LastStand"/>`. Every individual nu
 2. Launch **with EAC off**, because the mod includes a DLL (`Attrition.dll`).
 3. Start a **new game** for the intended experience.
 
-**Multiplayer:** install it on the server **and every client**. Skill progression runs on each player's own game, as vanilla progression does.
+**Multiplayer:** install it on the server **and every client**. Skill progression runs on each player's own game, as vanilla progression does. Use the same version and the same `settings.xml` everywhere: each player's game works out their own hits. A boss's damage limit is shared by everyone fighting it, and rises by half for each extra player within 60 m.
 
 **Existing saves** work. Recipes you'd already unlocked become known blueprints, and areas you've visited keep their state until old timers run out. Visited areas also keep their zombie counts, so when an update raises the counts, only areas you haven't been to yet get the new numbers.
 

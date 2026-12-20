@@ -25,7 +25,7 @@ namespace Attrition
 
         private enum Stage { Come, Hold, Climb, Over }
 
-        private class Member { public EntityAlive Z; public Stage At; public float Since, Aside; }
+        private class Member { public EntityAlive Z; public int Id; public Stage At; public float Since, Aside; }
 
         private class Pile
         {
@@ -43,6 +43,8 @@ namespace Attrition
         private static readonly Dictionary<int, float> rest = new Dictionary<int, float>(); // just been in one: leave it be until then
         private static readonly List<KeyValuePair<Vector3, float>> spent = new List<KeyValuePair<Vector3, float>>(); // no new pile here until then
         private static readonly HashSet<int> rushed = new HashSet<int>(); // players with a crowd after them
+        private static readonly Dictionary<int, float> knew = new Dictionary<int, float>(); // when it last had a player for its target by itself
+        private static readonly Dictionary<int, float> told = new Dictionary<int, float>(); // its target is our doing until then
         private static readonly List<Entity> near = new List<Entity>();
         private static readonly List<EntityAlive> after = new List<EntityAlive>();
         private static float timer, nextWord;
@@ -69,19 +71,44 @@ namespace Attrition
             }
             for (int i = spent.Count - 1; i >= 0; i--) if (now > spent[i].Value) spent.RemoveAt(i);
             if (rest.Count > 200) rest.Clear();
+            if (knew.Count > 600) knew.Clear();
+            if (told.Count > 600) told.Clear();
             foreach (EntityPlayer p in w.GetPlayers())
             {
                 if (p == null || !p.Spawned || p.IsDead()) continue;
                 near.Clear(); after.Clear();
                 w.GetEntitiesInBounds(typeof(EntityAlive), new Bounds(p.position, new Vector3(70f, 40f, 70f)), near);
                 foreach (Entity e in near)
-                    if (e is EntityAlive z && !z.isEntityRemote && !z.IsDead() && z.GetAttackTarget() == p && Zones.IsZombie(z)) after.Add(z);
+                    if (e is EntityAlive z && !z.isEntityRemote && !z.IsDead() && Knows(z, p, now) && Zones.IsZombie(z)) after.Add(z);
                 if (Settings.PilesRush > 0 && after.Count >= Settings.PilesRush) rushed.Add(p.entityId);
                 foreach (Pile pile in piles) if (pile.Player == p) Recruit(pile, now);
                 Look(w, p, now);
             }
             near.Clear(); after.Clear();
             for (int i = piles.Count - 1; i >= 0; i--) Keep(w, piles[i], now);
+        }
+
+        /// <summary>
+        /// It's after them, or was a moment ago: at the foot of a wall it can't see who's up there, and the game makes it
+        /// forget them at once. Only what it noticed by itself counts, so hiding still works.
+        /// </summary>
+        private static bool Knows(EntityAlive z, EntityPlayer p, float now)
+        {
+            EntityAlive target = z.GetAttackTarget();
+            if (Together(p, target))
+            {
+                if (!told.TryGetValue(z.entityId, out float until) || now > until) knew[z.entityId] = now;
+                return true;
+            }
+            return target == null && knew.TryGetValue(z.entityId, out float when) && now - when < 8f
+                && p.position.y - z.position.y > Low && Flat(p.position - z.position) < 20f;
+        }
+
+        /// <summary>In a pile it stays after them, seen or not.</summary>
+        private static void Tell(EntityAlive z, EntityPlayer p)
+        {
+            told[z.entityId] = Time.time + 10.5f;
+            z.SetAttackTarget(p, 200);
         }
 
         /// <summary>One that can climb: no boss, no crawler, on its feet.</summary>
@@ -230,9 +257,10 @@ namespace Attrition
                 float d = Flat(to);
                 if (d > within || Mathf.Abs(to.y) > 1.6f || !Fit(z, now)) continue;
                 if (d > 1f && Hits(z.position + Vector3.up * 0.9f, new Vector3(to.x, 0f, to.z).normalized, d - 0.3f)) continue;
-                pile.In.Add(new Member { Z = z, Since = now, Aside = Random.Range(-0.3f, 0.3f) });
+                pile.In.Add(new Member { Z = z, Id = z.entityId, Since = now, Aside = Random.Range(-0.3f, 0.3f) });
                 pileOf[z.entityId] = pile;
                 pile.Alive = now;
+                if (z.GetAttackTarget() == null) Tell(z, pile.Player);
                 if (z.Jumping) z.Jumping = false;
                 z.moveHelper?.ClearBlocked();
             }
@@ -242,15 +270,24 @@ namespace Attrition
 
         private static void Keep(World w, Pile pile, float now)
         {
+            if (!Here(w, pile.Player)) // dead or left: on to whoever else is up there
+            {
+                pile.Player = null;
+                foreach (EntityPlayer q in w.GetPlayers())
+                    if (Here(w, q) && q.position.y > pile.Foot.y + Low && Flat(q.position - pile.Foot) < 14f) { pile.Player = q; break; }
+            }
+            if (pile.Player != null)
+                foreach (Member m in pile.In)
+                    if (m.Z != null && !m.Z.IsDead() && !Here(w, m.Z.GetAttackTarget())) Tell(m.Z, pile.Player);
             for (int i = pile.In.Count - 1; i >= 0; i--)
             {
                 Member m = pile.In[i];
-                if (m.Z == null || w.GetEntity(m.Z.entityId) != m.Z || !Standing(m.Z) || m.Z.GetAttackTarget() != pile.Player) { Drop(pile, i, 1.5f); continue; }
+                if (m.Z == null || w.GetEntity(m.Z.entityId) != m.Z || !Standing(m.Z) || pile.Player != null && !Together(pile.Player, m.Z.GetAttackTarget())) { Drop(pile, i, 1.5f); continue; }
                 if (m.At == Stage.Come && now - m.Since > 4f) { Drop(pile, i, 3f); continue; } // something is in its way
                 if (m.At >= Stage.Climb && now - m.Since > 6f) Drop(pile, i, 3f);
             }
             EntityPlayer p = pile.Player;
-            if (p == null || !p.Spawned || p.IsDead()) { End(pile, "nobody to reach"); return; }
+            if (p == null) { End(pile, "nobody to reach"); return; }
             if (now > pile.NextLook)
             {
                 pile.NextLook = now + 1f;
@@ -276,14 +313,17 @@ namespace Attrition
             if (now - pile.Alive > 7f || now - pile.Started > 120f || pile.In.Count == 0) End(pile, "no more are coming");
         }
 
+        private static bool Here(World w, EntityAlive a) =>
+            a != null && !a.IsDead() && w.GetEntity(a.entityId) == a && (!(a is EntityPlayer p) || p.Spawned);
+
         private static void Drop(Pile pile, int i, float leave)
         {
             EntityAlive z = pile.In[i].Z;
+            pileOf.Remove(pile.In[i].Id);
             pile.In.RemoveAt(i);
             if (z == null) return;
-            pileOf.Remove(z.entityId);
             rest[z.entityId] = Time.time + leave;
-            if (z.Climbing) z.Climbing = false;
+            Climb(z, false);
             z.fallDistance = 0f;
             z.motion = Vector3.zero;
         }
@@ -371,7 +411,7 @@ namespace Attrition
             z.IsStuck = stuck;
             z.motion = Vector3.zero;
             z.onGround = true;
-            Face(z, climbs || me.At == Stage.Hold ? -pile.Out : go, Mathf.Max(1.2f, go.magnitude / dt), go.y > 0.02f);
+            Face(z, climbs || me.At == Stage.Hold ? -pile.Out : go, Mathf.Max(1.2f, go.magnitude / dt), climbs ? go.y > 0.02f : want.y - at.y > 0.3f);
             return true;
         }
 
@@ -405,10 +445,22 @@ namespace Attrition
             z.speedStrafe = 0f;
             z.SetMovementState();
             z.ReplicateSpeeds();
-            if (z.Climbing != climbs) z.Climbing = climbs;
+            Climb(z, climbs);
         }
 
-        public static void Clear() { piles.Clear(); pileOf.Clear(); rest.Clear(); spent.Clear(); rushed.Clear(); timer = nextWord = 0f; }
+        /// <summary>The game tells the other players' games how a zombie moves, but not that it climbs.</summary>
+        private static void Climb(EntityAlive z, bool on)
+        {
+            if (z.Climbing == on) return;
+            z.Climbing = on;
+            z.world.entityDistributer?.SendPacketToTrackedPlayers(z.entityId, -1, NetPackageManager.GetPackage<NetPackageAttritionClimb>().Setup(z.entityId, on));
+        }
+
+        /// <summary>Players standing together are one crowd's prey: it makes no odds which of them each zombie is after.</summary>
+        private static bool Together(EntityPlayer a, EntityAlive b) =>
+            b is EntityPlayer q && !q.IsDead() && (q == a || Mathf.Abs(q.position.y - a.position.y) < 4f && Flat(q.position - a.position) < 12f);
+
+        public static void Clear() { piles.Clear(); pileOf.Clear(); rest.Clear(); spent.Clear(); knew.Clear(); told.Clear(); rushed.Clear(); timer = nextWord = 0f; }
 
         // ---- To try it ----
 
@@ -436,6 +488,30 @@ namespace Attrition
             string s = $"{piles.Count} piles, {pileOf.Count} zombies in them, {rushed.Count} players rushed";
             foreach (Pile p in piles) s += $"\n  at {p.Foot.x:0},{p.Foot.z:0}: {p.High:0.0} m up, {p.In.Count} in it, {p.Need} to hold it, {p.Went} over";
             return s;
+        }
+    }
+
+    [UnityEngine.Scripting.Preserve]
+    public class NetPackageAttritionClimb : NetPackage
+    {
+        private int id;
+        private bool on;
+
+        public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
+
+        public NetPackageAttritionClimb Setup(int id, bool on) { this.id = id; this.on = on; return this; }
+        public override void read(PooledBinaryReader br) { id = br.ReadInt32(); on = br.ReadBoolean(); }
+
+        public override void write(PooledBinaryWriter bw)
+        {
+            base.write(bw);
+            System.IO.BinaryWriter w = bw;
+            w.Write((int)id); w.Write((bool)on);
+        }
+
+        public override void ProcessPackage(World _world, GameManager _callbacks)
+        {
+            if (_world?.GetEntity(id) is EntityAlive z && z.isEntityRemote) z.Climbing = on;
         }
     }
 

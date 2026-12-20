@@ -47,6 +47,8 @@ namespace Attrition
             public int Phase, Burst, Raised, Rage; // Rage: 0 hasn't seen you, 1 fighting, 2 enraged, 3 desperate
             public float Fought, FightFrom;
             public bool Heals;
+            public int Prey = -1;    // who it's after, and when it last saw them or was hurt
+            public float Saw;
             public float NextMove, PhaseEnd, NextOverload, FightAt;
             public Vector3 Way;
             public bool Hit, Alight;
@@ -287,6 +289,7 @@ namespace Attrition
             r.Phase = r.Raised = r.Rage = 0;
             r.Fought = Time.time;
             r.Heals = false;
+            r.Prey = -1;
             r.Burst = Mathf.Clamp(Mathf.FloorToInt((1f - r.Health) * 4f), 0, 3); // what came out before doesn't come again
             r.FightAt = Time.time;
             r.Young.Clear();
@@ -302,12 +305,15 @@ namespace Attrition
         {
             if (!(w.GetEntity(r.EntityId) is EntityAlive e)) { Away(r); return; }
             if (e.IsDead()) { Killed(w, r, e); return; }
+            float now = Time.time;
+            EntityPlayer prey = Keep(w, r, e, now);
             if (!r.Ready)
             {
-                if (e.GetMaxHealth() < r.Full - 1f && ++r.BoostTries <= 10) return; // its buff hasn't raised the maximum yet
+                if (e.GetMaxHealth() < r.Full * 0.87f && ++r.BoostTries <= 10) return; // its buff hasn't raised the maximum yet (no two are born quite alike)
                 e.Health = Mathf.Max(1, Mathf.RoundToInt(e.GetMaxHealth() * r.Health));
                 r.Ready = true;
             }
+            if (e.Health < r.Health * e.GetMaxHealth() - 1f) r.Saw = now; // hurt
             r.Health = Mathf.Clamp01((float)e.Health / Mathf.Max(1, e.GetMaxHealth()));
             if (r.Roams || r.Moon) r.Pos = e.position;
             EntityPlayer p = Closest(w, e.position, out float d);
@@ -317,8 +323,6 @@ namespace Attrition
                 w.RemoveEntity(e.entityId, EnumRemoveEntityReason.Despawned);
                 return;
             }
-            float now = Time.time;
-            EntityPlayer prey = e.GetAttackTarget() as EntityPlayer;
             if (!r.Bar && prey != null) // the fight is on: show its health bar
             {
                 r.Bar = true;
@@ -340,6 +344,29 @@ namespace Attrition
                 e.SetInvestigatePosition(new Vector3(c.x + Random.Range(-15f, 15f), e.position.y, c.z + Random.Range(-15f, 15f)), 900, false);
             }
         }
+
+        /// <summary>The game makes it forget whoever it can't see, such as somebody on the roof above it. A boss doesn't let go so easily.</summary>
+        private static EntityPlayer Keep(World w, Record r, EntityAlive e, float now)
+        {
+            EntityAlive target = e.GetAttackTarget();
+            if (target is EntityPlayer prey)
+            {
+                if (r.Prey != prey.entityId || e.CanSee(prey)) r.Saw = now;
+                r.Prey = prey.entityId;
+                if (Holds(e)) e.SetAttackTarget(prey, 200);
+                return prey;
+            }
+            if (target != null || r.Prey == -1) return null;
+            if (!Holds(e)) { r.Prey = -1; return null; }
+            EntityPlayer p = (EntityPlayer)w.GetEntity(r.Prey);
+            e.SetAttackTarget(p, 200);
+            return p;
+        }
+
+        /// <summary>It still knows where its prey is.</summary>
+        public static bool Holds(EntityAlive e) =>
+            live.TryGetValue(e.entityId, out Record r) && r.Prey != -1 && Time.time - r.Saw < 20f && !e.IsDead()
+            && e.world.GetEntity(r.Prey) is EntityPlayer p && p.Spawned && !p.IsDead() && (p.position - e.position).magnitude < 45f;
 
         private static void Stalk(Record r, EntityAlive e, EntityPlayer prey, EntityPlayer near, float dist, float now)
         {
@@ -419,6 +446,7 @@ namespace Attrition
             if (task.relocateTicks > 0 || task.entityTarget == null || task.isTargetToEat || !e.CanNavigatePath()) return true;
             Vector3 away = e.position - task.entityTarget.position;
             away.y = 0f;
+            if (StandOff(task, e, r, away, out skip)) return true;
             bool run = r.Kind == BossKind.Caller && away.magnitude < 16f || r.Kind == BossKind.Matron && away.magnitude < 12f || r.FleeUntil > Time.time;
             if (!run || away.sqrMagnitude < 0.01f) return true;
             away.Normalize();
@@ -427,12 +455,41 @@ namespace Attrition
             return true; // cornered: it fights
         }
 
+        /// <summary>Up where it can't reach you, one that shoots backs off to where it sees you, for a while; then it comes for the walls again.</summary>
+        private static bool StandOff(EAIApproachAndAttackTarget task, EntityAlive e, Record r, Vector3 away, out bool stay)
+        {
+            stay = false;
+            if (!Settings.BossesRanged || !BossShots.Shoots(r.Kind) || !(task.entityTarget is EntityPlayer p) || p.position.y - e.position.y < 3f) return false;
+            if (Mathf.Repeat(Time.time + e.entityId * 7f, 30f) > 17f) return false;
+            float far = away.magnitude;
+            if (far > 26f) return false;
+            if (far > 10f && e.CanSee(p))
+            {
+                e.navigator.clearPath();
+                e.moveHelper.Stop();
+                e.RotateTo(p, 30f, 30f);
+                return stay = true;
+            }
+            away = far > 0.1f ? away / far : e.GetForwardVector();
+            foreach (float turn in new[] { 0f, 30f, -30f, 60f, -60f, 100f, -100f })
+                if (Tactics.Go(task, e.world, e.position + Quaternion.Euler(0f, turn, 0f) * away * 8f, 40)) return true;
+            return false; // no room to
+        }
+
         /// <summary>What a hit does to a boss. Works by its class and buffs, so a client's own hits count too.</summary>
         public static int Armour(EntityAlive e, DamageSource s, int strength)
         {
             if (strength <= 0 || s == null || !Settings.Bosses || !KindOf(e, out BossKind kind)) return strength;
-            bool open = e.Buffs.HasBuff(BossMoves.Open) || kind == BossKind.Warden && e.Buffs.HasBuff(Broken) || kind == BossKind.Rime && !e.Buffs.HasBuff(BossWilds.Iced);
-            return BossMight.Endure(e, s, Weak(e, s, strength), open);
+            return BossMight.Endure(e, s, Weak(e, s, strength), IsOpen(e, kind));
+        }
+
+        private static bool IsOpen(EntityAlive e, BossKind kind) =>
+            e.Buffs.HasBuff(BossMoves.Open) || kind == BossKind.Warden && e.Buffs.HasBuff(Broken) || kind == BossKind.Rime && !e.Buffs.HasBuff(BossWilds.Iced);
+
+        /// <summary>Server: a hit from another player's game, already worked out there by Armour.</summary>
+        public static void FromAfar(EntityAlive e, ref DamageResponse hit)
+        {
+            if (Settings.Bosses && Is(e) && KindOf(e, out BossKind kind) && e.world.GetEntity(hit.Source?.getEntityId() ?? -1) is EntityPlayer) BossMight.Share(e, ref hit, IsOpen(e, kind));
         }
 
         /// <summary>How its kind takes it.</summary>
@@ -537,6 +594,22 @@ namespace Attrition
     {
         public static void Prefix(EntityHuman __instance, DamageSource _damageSource, ref int _strength) =>
             _strength = Bosses.Armour(__instance, _damageSource, _strength);
+    }
+
+    [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.SetAttackTarget))]
+    public static class Patch_BossKeeps
+    {
+        public static bool Prefix(EntityAlive __instance, EntityAlive _attackTarget) => _attackTarget != null || __instance.isEntityRemote || !Bosses.Holds(__instance);
+    }
+
+    /// <summary>The game only comes here with a hit another player's game has sent.</summary>
+    [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.ProcessDamageResponse))]
+    public static class Patch_BossSharedLimit
+    {
+        public static void Prefix(EntityAlive __instance, ref DamageResponse _dmResponse)
+        {
+            if (!__instance.isEntityRemote && !__instance.world.IsRemote()) Bosses.FromAfar(__instance, ref _dmResponse);
+        }
     }
 
     [HarmonyPatch(typeof(EntityHuman), nameof(EntityHuman.OnEntityDeath))]

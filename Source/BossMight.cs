@@ -9,7 +9,9 @@ namespace Attrition
     /// it counts for more than the gun. Shots from far off do little. At two thirds and one third of its health
     /// it roars: nearly nothing hurts it for 4 s, whoever is near is struck with terror, the neighbourhood comes
     /// running, and it's faster and stronger from then on. Run from it and it heals, all of it in a minute and a half.
-    /// Endure runs wherever the hit is worked out; the rest is server side.
+    /// Endure runs wherever the hit is worked out: each player's own game keeps its own hits within the limit, and the
+    /// server holds all of them together to one (Share), half as high again for each more player in the fight.
+    /// The rest is server side.
     /// </summary>
     public static class BossMight
     {
@@ -32,13 +34,37 @@ namespace Attrition
             if (from != null) hit *= Mathf.Lerp(1f, 0.3f, Mathf.InverseLerp(20f, 45f, (from.position - e.position).magnitude));
             if (e.Buffs.HasBuff(Roaring)) hit *= 0.1f;
 
+            return Spend(e, hit, open);
+        }
+
+        private static int Spend(EntityAlive e, float hit, bool open)
+        {
             float now = Time.time, rate = e.GetMaxHealth() * (open ? PerSecondOpen : PerSecond) / Settings.BossesToughness;
+            if (!e.world.IsRemote()) rate *= 1f + 0.5f * Mathf.Max(0, Fighters(e) - 1);
             if (!worn.TryGetValue(e.entityId, out Wear w)) worn[e.entityId] = w = new Wear { At = now };
             w.Used = Mathf.Max(0f, w.Used - (now - w.At) * rate);
             w.At = now;
             float full = Mathf.Min(hit, Mathf.Max(0f, rate * Saved - w.Used));
             w.Used += full;
             return Mathf.Max(1, Mathf.RoundToInt(full + (hit - full) * Beyond));
+        }
+
+        private static int Fighters(EntityAlive e)
+        {
+            int n = 0;
+            foreach (EntityPlayer p in e.world.GetPlayers())
+                if (p != null && p.Spawned && !p.IsDead() && (p.position - e.position).sqrMagnitude < 60f * 60f) n++;
+            return n;
+        }
+
+        /// <summary>Server: a hit another player's game has worked out. It comes out of the same limit as everybody else's.</summary>
+        public static void Share(EntityAlive e, ref DamageResponse hit, bool open)
+        {
+            if (hit.Strength <= 0) return;
+            // Their game may have it nearly dead when others have just hit it, or it has just healed.
+            if (hit.Fatal && e.Health <= e.GetMaxHealth() * 0.1f / Mathf.Min(1f, Settings.BossesToughness)) return;
+            hit.Strength = Spend(e, hit.Strength, open);
+            hit.Fatal = hit.Strength >= e.Health;
         }
 
         /// <summary>Each second while it's in the world.</summary>

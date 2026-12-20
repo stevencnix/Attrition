@@ -207,7 +207,13 @@ namespace Attrition
                     Vector3 was = r.Marked ? r.MarkPos : r.Noted ? r.NotePos : r.Pos;
                     r.Marked = true;
                     r.MarkPos = Flat(r.Pos);
-                    foreach (EntityPlayer q in w.GetPlayers()) if (q != null) Send(q, 4, r.Kind, r.MarkPos, was); // whoever had it already
+                    foreach (EntityPlayer q in w.GetPlayers()) // whoever had it already
+                    {
+                        if (q == null || !q.Spawned) continue;
+                        Send(q, 4, r.Kind, r.MarkPos, was);
+                        long theirs = ((long)q.entityId << 32) | (uint)r.Id;
+                        if (shown.ContainsKey(theirs)) shown[theirs] = r.MarkPos;
+                    }
                 }
                 if (shown.TryGetValue(key, out Vector3 at) && at == r.MarkPos) continue;
                 shown[key] = r.MarkPos;
@@ -217,15 +223,22 @@ namespace Attrition
 
         private static Vector3 Flat(Vector3 v) => new Vector3(Mathf.Round(v.x), 0f, Mathf.Round(v.z));
 
-        /// <summary>Server: somebody who was away when one died still has its marker.</summary>
+        /// <summary>Server: somebody who was away when one died, or moved on, still has its old marker.</summary>
         public static void Dead(World w, List<Bosses.Record> all)
         {
+            met.RemoveWhere(id => w.GetEntity(id) == null); // left: told again when they're back
             foreach (EntityPlayer p in w.GetPlayers())
             {
                 if (p == null || !p.Spawned || !met.Add(p.entityId)) continue;
                 foreach (Bosses.Record r in all)
                 {
-                    if (!r.Dead || r.Test) continue;
+                    if (r.Test) continue;
+                    if (shown.TryGetValue(((long)p.entityId << 32) | (uint)r.Id, out Vector3 had) && had != r.MarkPos)
+                    {
+                        Send(p, 4, r.Kind, r.MarkPos, had);
+                        shown[((long)p.entityId << 32) | (uint)r.Id] = r.MarkPos;
+                    }
+                    if (!r.Dead) continue;
                     if (r.Noted) Send(p, 2, r.Kind, r.NotePos, r.NotePos);
                     if (r.Marked) Send(p, 2, r.Kind, r.MarkPos, r.MarkPos);
                 }
