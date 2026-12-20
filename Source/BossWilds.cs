@@ -403,6 +403,16 @@ namespace Attrition
             if (InPool(e.position, 3.4f)) e.Health = Mathf.Min(e.GetMaxHealth(), e.Health + Mathf.Max(1, Mathf.RoundToInt(e.GetMaxHealth() * 0.012f)));
         }
 
+        /// <summary>A pool where its spit came down.</summary>
+        public static void Spill(Vector3 at)
+        {
+            if (!Physics.Raycast(at + Vector3.up * 0.3f - Origin.position, Vector3.down, out RaycastHit floor, 6f, BossShots.Solid)) return;
+            at = floor.point + Origin.position;
+            if (InPool(at, 3f)) return;
+            pools.Add(new Pool { Pos = at, Until = Time.time + 18f });
+            BossPool.Send(at, 18f);
+        }
+
         private static bool InPool(Vector3 at, float within)
         {
             foreach (Pool p in pools) if (Mathf.Abs(p.Pos.y - at.y) < 2f && new Vector2(p.Pos.x - at.x, p.Pos.z - at.z).magnitude < within) return true;
@@ -549,7 +559,7 @@ namespace Attrition
         private static bool Alive(EntityPlayer p) => p != null && p.Spawned && !p.IsDead();
 
         /// <summary>One of the game's own effects for a block breaking: over in a moment, and it clears up after itself.</summary>
-        private static void Burst(World w, string name, Vector3 at, Color color)
+        public static void Burst(World w, string name, Vector3 at, Color color)
         {
             if (!ParticleEffect.IsAvailable(name) && !GameManager.IsDedicatedServer) return;
             GameManager.Instance.SpawnParticleEffectServer(new ParticleEffect(name, at, Quaternion.identity, 1f, color), -1, false, true);

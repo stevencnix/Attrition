@@ -157,7 +157,7 @@
 			<property name="SizeScale" value="1.45"/>
 			<property name="DismemberMultiplierHead" value="0"/><property name="DismemberMultiplierArms" value="0"/><property name="DismemberMultiplierLegs" value="0"/>
 			<property name="PainResistPerHit" value=".95"/>
-			<property name="HandItem" value="meleeHandZombieStrongFeral"/>
+			<property name="HandItem" value="meleeHandZombieChuckFeral"/>
 			<property name="ExperienceGain" value="5000"/>
 			<property name="LootDropProb" value="1"/>
 			<property name="LootDropEntityClass" value="attritionBossBagQuarryman"/>

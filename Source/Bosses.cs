@@ -46,6 +46,7 @@ namespace Attrition
             public float Full, NextCall, FleeUntil, NextTrail, Blast;
             public int Phase, Burst, Raised, Rage; // Rage: 0 hasn't seen you, 1 fighting, 2 enraged, 3 desperate
             public float Fought, FightFrom;
+            public bool Heals;
             public float NextMove, PhaseEnd, NextOverload, FightAt;
             public Vector3 Way;
             public bool Hit, Alight;
@@ -178,6 +179,7 @@ namespace Attrition
             float step = timer;
             timer = 0f;
             BossWilds.Pools(w);
+            BossTraders.Tick(w, All);
             BossWilds.Moon(w, All);
             bool moon = w.aiDirector?.BloodMoonComponent != null && w.aiDirector.BloodMoonComponent.BloodMoonActive;
             BossMap.Dead(w, All);
@@ -187,7 +189,7 @@ namespace Attrition
                 if (!r.Test && !r.Moon && (!r.Wild || Settings.BossesWild)) BossMap.Near(w, r, WarnWithin);
                 if (r.EntityId != -1) { Live(w, r); continue; }
                 if (r.Wild && !Settings.BossesWild) continue;
-                if (r.Health < 1f) r.Health = Mathf.Min(1f, r.Health + step / 1200f); // a full rest is 20 minutes
+                if (r.Health < 1f) r.Health = Mathf.Min(1f, r.Health + step * Settings.BossesHeal / BossMight.FullHeal); // out of sight it heals as fast
                 if (r.Roams) Walk(r, step);
                 EntityPlayer p = Closest(w, r.Pos, out float d);
                 if (p == null) continue;
@@ -284,6 +286,7 @@ namespace Attrition
             r.Blast = r.FleeUntil = r.NextMove = r.PhaseEnd = r.NextOverload = 0f;
             r.Phase = r.Raised = r.Rage = 0;
             r.Fought = Time.time;
+            r.Heals = false;
             r.Burst = Mathf.Clamp(Mathf.FloorToInt((1f - r.Health) * 4f), 0, 3); // what came out before doesn't come again
             r.FightAt = Time.time;
             r.Young.Clear();
@@ -517,7 +520,7 @@ namespace Attrition
             return true;
         }
 
-        public static void Clear() { BossWilds.Clear(); BossMap.Clear(); BossMight.Clear(); Dealt = false; All.Clear(); live.Clear(); warned.Clear(); timer = 0f; }
+        public static void Clear() { BossWilds.Clear(); BossMap.Clear(); BossMight.Clear(); BossShots.Clear(); BossTraders.Clear(); Dealt = false; All.Clear(); live.Clear(); warned.Clear(); timer = 0f; }
 
         public static IEnumerable<string> Report(EntityPlayer p)
         {

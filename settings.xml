@@ -114,9 +114,11 @@
 	     night. notes: notes in the loot tell where a boss is and how to kill it. health multiplies theirs (9000 to 22500 by
 	     kind; cities x1.6, roamers x1.3). toughness: a boss can only be worn down so fast, about 0.5% of
 	     its health a second, or 1.8% while its weak point is open; 2 = half that, 0.5 = twice. damage multiplies
-	     their blows. armour: explosive damage that breaks a Warden's front. Console: atboss;
+	     their blows. heal: get 45 m away, or lose it, for 8 s and it heals, from nothing to full in 90 s; 2 = twice as
+	     fast, 0 = never. ranged: some have an attack from a distance. shutTraders: a trader with a boss within
+	     60 m, or a hunting one within 120 m, closes and puts you out. armour: explosive damage that breaks a Warden's front. Console: atboss;
 	     atboss spawn butcher (or any other kind) puts one near you to try, not saved; atboss note drops a note; atboss moon sends out the Red Harvest. -->
-	<Bosses enabled="true" roaming="3" biomes="true" bloodMoon="true" notes="true" health="1" toughness="1" damage="2" armour="1500" />
+	<Bosses enabled="true" roaming="3" biomes="true" bloodMoon="true" notes="true" health="1" toughness="1" damage="2" heal="1" ranged="true" shutTraders="true" armour="1500" />
 
 	<!-- How a learned town fights (needs Hive). Guns learned: zombies you aim at zigzag, then run for cover on
 	     the way to you, or when you hit them. Melee learned: they sidestep your blade, then hang back until three can rush you

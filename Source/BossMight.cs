@@ -8,7 +8,7 @@ namespace Attrition
     /// little of each hit is lost, and far more gets through while its weak point is open, so knowing how to beat
     /// it counts for more than the gun. Shots from far off do little. At two thirds and one third of its health
     /// it roars: nearly nothing hurts it for 4 s, whoever is near is struck with terror, the neighbourhood comes
-    /// running, and it's faster and stronger from then on. Left alone, it heals.
+    /// running, and it's faster and stronger from then on. Run from it and it heals, all of it in a minute and a half.
     /// Endure runs wherever the hit is worked out; the rest is server side.
     /// </summary>
     public static class BossMight
@@ -17,6 +17,9 @@ namespace Attrition
         private const float PerSecond = 0.005f, PerSecondOpen = 0.018f; // share of its full health
         private const float Saved = 5f;   // seconds' worth a burst can use up at once
         private const float Beyond = 0.04f; // of a hit past the limit
+
+        private const float Reach = 45f, HealAfter = 8f; // nobody this close for this long, or it has lost you: it heals
+        public const float FullHeal = 90f; // seconds, from next to nothing
 
         private class Wear { public float Used, At; }
         private static readonly Dictionary<int, Wear> worn = new Dictionary<int, Wear>();
@@ -42,15 +45,29 @@ namespace Attrition
         public static void Tick(World w, Bosses.Record r, EntityAlive e, EntityPlayer prey, float now)
         {
             if (!r.Ready) return;
+            float gap = float.MaxValue;
+            foreach (EntityPlayer p in w.GetPlayers())
+                if (p != null && p.Spawned && !p.IsDead()) gap = Mathf.Min(gap, (p.position - e.position).magnitude);
             if (prey != null)
             {
-                r.Fought = now;
+                if (gap < Reach) r.Fought = now;
                 foreach (EntityPlayer p in w.GetPlayers())
                     if (p != null && p.Spawned && !p.IsDead() && (p.position - e.position).sqrMagnitude < 22f * 22f) p.Buffs.AddBuff(Dread);
                 if (r.Rage == 0) { r.Rage = 1; r.FightFrom = now; Roar(w, e, false); }
             }
-            else if (r.Health < 1f && now - r.Fought > 20f && !r.Test)
-                e.Health = Mathf.Min(e.GetMaxHealth(), e.Health + Mathf.Max(1, e.GetMaxHealth() / 60));
+            if (now - r.Fought > HealAfter && r.Health < 1f && Settings.BossesHeal > 0f)
+            {
+                if (!r.Heals) { r.Heals = true; BossMoves.Tell(w, e, Loc.Format("attritionBossHeals", "{0} is healing. Get back in the fight, or it starts over.", Bosses.Name(r)), 160f); }
+                e.Health = Mathf.Min(e.GetMaxHealth(), e.Health + Mathf.Max(1, Mathf.RoundToInt(e.GetMaxHealth() * Settings.BossesHeal / FullHeal)));
+                if (r.Rage > 1 && r.Health > 0.95f) // rested: calm again, and it can rage again
+                {
+                    r.Rage = 1;
+                    e.Buffs.RemoveBuff("buffAttritionBossRage1");
+                    e.Buffs.RemoveBuff("buffAttritionBossRage2");
+                }
+                return;
+            }
+            r.Heals = false;
 
             if (r.Rage < 1 || r.Rage > 2 || r.Health > (r.Rage == 1 ? 0.66f : 0.33f)) return;
             e.Buffs.AddBuff(r.Rage == 1 ? "buffAttritionBossRage1" : "buffAttritionBossRage2");

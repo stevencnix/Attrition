@@ -85,9 +85,9 @@ namespace Attrition
         public static bool Hunt = true, Reinforce = true;
         public static float ReinforcePressure = 40f, ReinforceEveryMinutes = 20f;
         public static int ReinforceMax = 50;
-        public static bool Bosses = true, BossesWild = true, BossesMoon = true, BossesNotes = true;
+        public static bool Bosses = true, BossesWild = true, BossesMoon = true, BossesNotes = true, BossesRanged = true, BossesTraders = true;
         public static int BossesRoaming = 3;
-        public static float BossesHealth = 1f, BossesArmour = 1500f, BossesToughness = 1f, BossesDamage = 2f;
+        public static float BossesHealth = 1f, BossesArmour = 1500f, BossesToughness = 1f, BossesDamage = 2f, BossesHeal = 1f;
         public static bool Tactics = true;
         public static int TacticsMax = 30;
         public static bool Noisemakers = true;
@@ -404,9 +404,12 @@ namespace Attrition
                     Bosses = AttrBool(bs, "enabled", Bosses);
                     BossesWild = AttrBool(bs, "biomes", BossesWild);
                     BossesMoon = AttrBool(bs, "bloodMoon", BossesMoon);
+                    BossesRanged = AttrBool(bs, "ranged", BossesRanged);
+                    BossesTraders = AttrBool(bs, "shutTraders", BossesTraders);
                     BossesNotes = AttrBool(bs, "notes", BossesNotes);
                     BossesRoaming = Mathf.Clamp((int)Float(bs, "roaming", BossesRoaming), 0, 20);
                     BossesHealth = Mathf.Max(0.1f, Float(bs, "health", BossesHealth));
+                    BossesHeal = Mathf.Clamp(Float(bs, "heal", BossesHeal), 0f, 20f);
                     BossesToughness = Mathf.Clamp(Float(bs, "toughness", BossesToughness), 0.1f, 10f);
                     BossesDamage = Mathf.Clamp(Float(bs, "damage", BossesDamage), 0.1f, 10f);
                     BossesArmour = Mathf.Max(1f, Float(bs, "armour", BossesArmour));
