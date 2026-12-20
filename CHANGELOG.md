@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.1
 - **Fix: the mod didn't finish starting for players who join a server.** It looked for the items, skills and recipes before the server had sent them, gave up with an error in the log, and skipped the rest of its setup on that player's side. It now waits for them.
 - **Joining a server no longer freezes the game while the boss models load** (17 seconds on one PC). They're read one at a time during the loading screen.
 
