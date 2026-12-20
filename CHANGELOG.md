@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.3
 - **Everyone on a server shares one map.** Skull and house markers used to show only what you'd scouted yourself since joining, and were gone when you left. Now districts anyone has walked near or glassed are on every player's map, kept with the world. Districts already reclaimed are added the first time the world loads. `<Census shareMap>` in settings.xml.
 - **Fix: "Cleared" markers for buildings never appeared on a dedicated server.** Only someone hosting from inside the game got them. Now everybody does, buildings cleared earlier included.
 - **Starter kit.** New characters start in primitive armor, with a stone axe, wooden club, bow and 40 arrows, a bedroll, a cooking pot, 3 bandages, food, water and wood, on top of what the game gives. `<StarterKit>` in settings.xml.
