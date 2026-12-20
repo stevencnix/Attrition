@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.12.4 (not released yet)
+## 0.12.4
 - **Downed, not dead.** With a teammate within 60 m, a killing blow puts you down instead of killing you. You crawl, can't use weapons, and have 30 seconds; each hit you take while down costs 3 of them. A teammate who crouches beside you for 5 seconds gets you up with 30% health. Go down again within 2 minutes, or with nobody near, and you die as before. `<Downed>` in settings.xml.
 - **Teammate markers.** When a party member or land claim ally goes down or dies, the rest of the team gets a message saying where and what got them, and a marker on the map and compass. A death marker lasts 20 minutes or until you reach it.
 - **Boss loot for everyone.** Each player who fought a boss gets their own bag of its loot, instead of one bag for the group.
