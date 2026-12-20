@@ -36,19 +36,20 @@ namespace Attrition
 
         private static readonly Dictionary<BossKind, Style> styles = new Dictionary<BossKind, Style>
         {
-            [BossKind.Warden] = new Style { Glow = new Color(3.2f, 0.35f, 0.03f, 0.6f), Kit = "warden", LampRange = 6f },
-            [BossKind.Caller] = new Style { Glow = new Color(1.3f, 0.12f, 3f, 0.6f), LampRange = 5f },
-            [BossKind.Stalker] = new Style { Glow = new Color(2.2f, 0.01f, 0.06f, 0.4f) }, // you have to spot it by its eyes
-            [BossKind.Butcher] = new Style { Glow = new Color(3.2f, 1.66f, 0.1f, 0.6f), Skin = 0.45f, Kit = "butcher", Tint = new Color(0.75f, 0.42f, 0.38f), Grey = 0.35f, HideHair = true, LampRange = 5f },
-            [BossKind.Matron] = new Style { Glow = new Color(3f, 1.86f, 0.9f, 0.6f), Skin = 0.18f, Kit = "matron", Tint = new Color(0.62f, 0.56f, 0.52f), Grey = 0.8f, HideHair = true, LampRange = 5f },
-            [BossKind.Furnace] = new Style { Glow = new Color(3.5f, 0.7f, 0.06f, 0.6f), Skin = 0.85f, Kit = "furnace", Tint = new Color(0.42f, 0.36f, 0.34f), Grey = 0.4f, LampRange = 8f },
-            [BossKind.Shade] = new Style { Glow = new Color(2.3f, 2.75f, 3.2f, 0.6f), Skin = 0f, Kit = "shade", Tint = new Color(0.035f, 0.036f, 0.045f), Grey = 1f },
-            [BossKind.Brood] = new Style { Glow = new Color(2.2f, 2.7f, 0.32f, 0.6f), Skin = 0f, Kit = "brood", Tint = new Color(1.05f, 0.98f, 0.9f), Grey = 0.8f, LampRange = 5f },
-            [BossKind.Conductor] = new Style { Glow = new Color(0.35f, 1.45f, 3.5f, 0.6f), Skin = 0.85f, Kit = "conductor", Tint = new Color(0.55f, 0.52f, 0.52f), Grey = 0.45f, LampRange = 7f },
-            [BossKind.Quarryman] = new Style { Glow = new Color(0.1f, 3.2f, 2.3f, 0.6f), Skin = 0f, Kit = "quarryman", Tint = new Color(0.5f, 0.48f, 0.45f), Grey = 0.75f, LampRange = 5f },
+            [BossKind.Warden] = new Style { Glow = new Color(3.2f, 0.35f, 0.03f, 0.6f), Skin = 0.17f, Kit = "warden", LampRange = 6f },
+            [BossKind.Caller] = new Style { Glow = new Color(1.3f, 0.12f, 3f, 0.6f), Skin = 0.3f, LampRange = 5f },
+            [BossKind.Stalker] = new Style { Glow = new Color(2.2f, 0.01f, 0.06f, 0.4f), Skin = 0.15f }, // you have to spot it by its eyes
+            // These were zombies, and should still pass for the game's own: worn colours, light only where they are torn.
+            [BossKind.Butcher] = new Style { Glow = new Color(3.2f, 1.34f, 0.19f, 0.6f), Skin = 0f, Kit = "butcher", Tint = new Color(0.8f, 0.68f, 0.62f), Grey = 0.25f, HideHair = true, LampRange = 4f },
+            [BossKind.Matron] = new Style { Glow = new Color(3f, 1.86f, 0.9f, 0.6f), Skin = 0f, Kit = "matron", Tint = new Color(0.78f, 0.72f, 0.66f), Grey = 0.5f, HideHair = true, LampRange = 4f },
+            [BossKind.Furnace] = new Style { Glow = new Color(3.5f, 0.77f, 0.1f, 0.6f), Skin = 0.28f, Kit = "furnace", Tint = new Color(0.72f, 0.62f, 0.58f), Grey = 0.15f, LampRange = 7f },
+            [BossKind.Shade] = new Style { Glow = new Color(2.5f, 2.8f, 3.2f, 0.6f), Skin = 0f, Kit = "shade", Tint = new Color(0.075f, 0.07f, 0.068f), Grey = 0.7f },
+            [BossKind.Brood] = new Style { Glow = new Color(3.2f, 2.56f, 1.09f, 0.6f), Skin = 0f, Kit = "brood", Tint = new Color(0.88f, 0.82f, 0.74f), Grey = 0.4f, LampRange = 4f },
+            [BossKind.Conductor] = new Style { Glow = new Color(0.98f, 1.92f, 3.5f, 0.6f), Skin = 0.06f, Kit = "conductor", Tint = new Color(0.76f, 0.71f, 0.68f), Grey = 0.25f, LampRange = 6f },
+            [BossKind.Quarryman] = new Style { Glow = new Color(1.34f, 3.2f, 2.37f, 0.6f), Skin = 0f, Kit = "quarryman", Tint = new Color(0.72f, 0.68f, 0.62f), Grey = 0.4f, LampRange = 4f },
         };
 
-        private class Lit { public Renderer R; public int Slot; public float Much = 1f; public bool Skin; }
+        private class Lit { public Renderer R; public int Slot; public float Much = 1f; public bool Skin, Spark; }
 
         private EntityAlive entity;
         private BossKind kind;
@@ -138,7 +139,7 @@ namespace Attrition
                 MeshRenderer r = go.AddComponent<MeshRenderer>();
                 r.sharedMaterial = mat;
                 if (p.IsPlate) plates.Add(go);
-                else lit.Add(new Lit { R = r });
+                else lit.Add(new Lit { R = r, Spark = p.Name.StartsWith("arcs") });
             }
         }
 
@@ -204,9 +205,11 @@ namespace Attrition
 
         private void Shine(float k)
         {
+            float sparks = k < 0.2f ? 0f : k > 1.2f ? 0.6f : 0.07f; // how likely each is to be there, this instant
             foreach (Lit l in lit)
             {
                 if (l.R == null) continue;
+                if (l.Spark) l.R.enabled = UnityEngine.Random.value < sparks;
                 // Asked for each time: fading a zombie in gives its renderers new copies.
                 Material[] mats = l.R.sharedMaterials;
                 if (l.Slot >= mats.Length || mats[l.Slot] == null) continue;
@@ -216,7 +219,7 @@ namespace Attrition
                 if (m.HasProperty(Emissive)) { m.SetFloat(EmissiveOn, l.Much > 0f ? 1f : 0f); m.SetColor(Emissive, c); }
                 else if (m.HasProperty(Emission)) m.SetColor(Emission, c);
             }
-            if (lamp != null) lamp.intensity = 1.6f * k;
+            if (lamp != null) lamp.intensity = 1.1f * k;
         }
 
         private void OnDestroy()

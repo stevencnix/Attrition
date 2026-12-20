@@ -6,8 +6,6 @@ game's zombies. The Warden has its own script; the Caller and the Stalker need n
     butcher ZLumberjackFeral   matron ZNurseFeral   furnace ZBurntFeral   shade ZWightFeral
     brood ZBigMamaFeral        conductor ZWorkerFeral   quarryman ZChuckFeral
 
-Then gzip the .obj files: the mod reads either.
-
 The zombies share a skeleton: shoulders at (+-.17, .07, 1.47), elbows (+-.357, .07, 1.283), wrists
 (+-.555, .07, 1.085), head joint (0, .035, 1.675), hips 1.03, knees .547. The tools are in sculpt.py.
 """
@@ -52,7 +50,7 @@ def refit(first, scale, dy=0.0, dz=0.0):
 def at_height(f, dz): return lambda X, Y, Z: f(X, Y, Z - dz)
 
 
-def glint(bone, at, r, mat="light"): blob("eyes", bone, [(*at, r)], 60, rough=0, voxel=r / 4, mat=mat)
+def glint(bone, at, r, mat="eye"): blob("eyes", bone, [(*at, r)], 160, rough=0, voxel=r / 6, mat=mat)
 
 
 # ---- The Butcher: a bull's skull over its head, a back like one, hooks and chain, an apron of skin ----
@@ -321,18 +319,20 @@ def conductor():
         prof += [(ln - .05, .017), (ln - .04, .024), (ln - .01, .022), (ln, .010)]
         lathe("insulators", "Spine3", at, d, prof, "porcelain", seg=18)
         tip = at + d * (ln + .010); tips.append(tip)
-        blob("insulators", "Spine3", [(*tip, .0225)], 120, rough=0, voxel=.005, mat="light")
+        blob("insulators", "Spine3", [(*tip, .0185)], 120, rough=.004, voxel=.004, mat="iron")
         blob("growth", "Spine3", [(*(at + d * .03), .046), (*(at + d * .015 + Vector((.02, .02, 0))), .04)], 320, rough=.014, seed=20 + i)
-    for i, (a, b) in enumerate(((0, 2), (2, 3), (3, 1), (0, 2), (2, 3), (3, 1), (2, 3))): arc("arcs", "Spine3", tips[a], tips[b], .0034 if i < 3 else .0019, 11, .15 + .05 * (i > 2), seed=i)
+    for i in range(9):  # sparks: BossLook shows one or two at a time, for an instant
+        a, c = ((0, 2), (2, 3), (3, 1))[i % 3]
+        arc(f"arcs{i}", "Spine3", tips[a], tips[c], .0013, 17, .075, seed=i)
     for s, w in SIDES:  # and down the arms
-        for i in range(6):
+        for i in range(4):
             p = [Vector((s * x, .07, z)) for x, z in ((.19, 1.45), (.30, 1.34), (.40, 1.24), (.50, 1.14))]
             rr = random.Random(i * 7 + s)
             q = []
             for k in p:
                 a = rr.uniform(0, 6.28); hit, n = stick_on(k, (math.cos(a) * .7, math.sin(a), math.cos(a) * .7), .25); q.append(hit + n * .011)
-            arc("arcsArm", w + "Arm", q[0], q[1], .0022, 9, .12, seed=i)
-            arc("arcsFore", w + "ForeArm", q[2], q[3], .0024, 9, .14, seed=i + 9)
+            arc(f"arcs{i}", w + "Arm", q[0], q[1], .0011, 15, .07, seed=i)
+            arc(f"arcs{i}", w + "ForeArm", q[2], q[3], .0011, 15, .07, seed=i + 9)
         blob("growthArm", w + "Arm", [(s * .20, .07, 1.465, .088), (s * .25, .075, 1.415, .080), (s * .30, .07, 1.355, .066)], 900, rough=.020, seed=3 + s)
         fore = blob("growthForearm", w + "ForeArm", [(s * .39, .07, 1.25, .066), (s * .43, .07, 1.21, .076), (s * .475, .07, 1.165, .072), (s * .51, .07, 1.13, .058)], 1100, rough=.020, seed=6 + s)
         a, b = Vector((s * .375, .07, 1.265)), Vector((s * .525, .07, 1.115))  # wound round like a coil
@@ -343,7 +343,6 @@ def conductor():
             pts = [o, o + Vector((s * .05, (1 - i) * .06, -.04)), o + Vector((s * (.05 + ln * .30), (1 - i) * .08, -ln * .55)), o + Vector((s * (ln * .5 + r.uniform(0, .05)), (1 - i) * .10, -ln * .85))]
             sweep("cables", w + "ForeArm", pts, .0105, .0100, "rubber", seg=8)
             for k in range(5): sweep("cables", w + "ForeArm", [pts[-1], pts[-1] + Vector((r.uniform(-.015, .015), r.uniform(-.015, .015), -.03)), pts[-1] + Vector((r.uniform(-.04, .04), r.uniform(-.04, .04), -.05 - r.uniform(0, .02)))], .0030, .0012, "copper", seg=5, rings=6)
-            glint(w + "ForeArm", pts[-1] + Vector((0, 0, -.035)), .009)
     for i in range(12):  # cables, in at the chest and out at the back
         x, z = r.uniform(-.12, .12), r.uniform(1.16, 1.42)
         hit, n = stick_on((x, 0, z), (0, -1, 0)); s = 1 if x > 0 else -1
@@ -360,8 +359,6 @@ def conductor():
     blob("throat", "Head", [(x, -.064, z, .021) for x in (-.026, 0, .026) for z in (1.600, 1.628, 1.655)], 400, rough=.004, seed=12, voxel=.005, mat="maw")
     for s, _ in SIDES:
         glint("Head", (s * .0375, -.068, 1.721), .0125)
-        for k in range(4): arc("arcsFace", "Head", (s * .0375, -.085, 1.721), (s * r.uniform(.07, .10), r.uniform(-.07, .03), 1.721 + r.uniform(-.05, .10)), .0017, 7, .2, seed=k + s)
-        for k in range(2): arc("arcsFace", "Head", (s * r.uniform(.005, .03), -.095, 1.668), (s * r.uniform(-.02, .03), -.088, 1.585), .0019, 7, .2, seed=k + 5 + s)
     for i in range(7):  # drips of it
         a = math.radians(-105 + 35 * i); p = Vector((math.sin(a) * .100, .03 - math.cos(a) * .114, 1.798))
         sweep("hat", "Head", [p + Vector((-math.sin(a) * .030, math.cos(a) * .030, .022)), p, p + Vector((math.sin(a) * .006, -math.cos(a) * .006, -r.uniform(.02, .06)))], .016, .005, "plastic", seg=8, rough=.1, seed=i)
@@ -412,9 +409,11 @@ def quarryman():
     for s, _ in SIDES: glint("Head", (s * .038, -.070, 1.7195 + up), .0125)
 
 
+# Each zombie's own skin as the game has it, under the tint BossLook gives it.
+SKINS = dict(butcher=(.098, .050, .041), matron=(.088, .056, .046), furnace=(.10, .062, .050), shade=(.10, .075, .058), brood=(.105, .060, .042), conductor=(.076, .044, .027), quarryman=(.105, .080, .062))
 BODIES = dict(butcher=butcher, matron=matron, furnace=furnace, shade=shade, brood=brood, conductor=conductor, quarryman=quarryman)
 who, body_path, out = sys.argv[sys.argv.index("--") + 1:][:3]
 os.makedirs(out, exist_ok=True)
-tree = begin(body_path, 7)
+tree = begin(body_path, 7, skin_colour=SKINS[who])
 BODIES[who]()
 end(out, who, maw_z=1.628 + (.047 if who == "quarryman" else 0))

@@ -16,13 +16,15 @@ from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
 BONES, pieces = [], []
-tree = scene = None
+tree = scene = body = None
 lying = False
+SKIN = (.12, .066, .050)  # the zombie's own, in daylight: what grows on it should match
 
 
-def begin(body_path, seed, lies=False):
+def begin(body_path, seed, lies=False, skin_colour=None):
     """Loads the body and stands it up: facing -Y, Z up, its left at +X. lies: its mesh is kept lying down."""
-    global tree, scene, lying
+    global tree, scene, lying, body, SKIN
+    SKIN = skin_colour or SKIN
     lying = lies
     random.seed(seed)
     BONES.clear(); pieces.clear(); outs.clear()
@@ -442,15 +444,77 @@ class Net:
 
 
 outs = {}
-def finish(g, m, col, rough, metal, glow, height, bump=.5, dist=.006, ao_dist=.08):
+def finish(g, m, col, rough, metal, glow, height, bump=1.0, dist=.006, ao_dist=.06, grime=.6):
     ao = g.n("ShaderNodeAmbientOcclusion", {"Distance": ao_dist}, samples=16).outputs[1]
-    col = g.mix(g.step(ao, .15, .85), g.mix(.82, col, (.012, .006, .004)), col)
-    b = g.n("ShaderNodeBump", {"Strength": bump, "Distance": dist, "Height": height}).outputs[0]
+    # Dirt and old blood gather where things meet, and lie about everywhere else.
+    low = g.math("SUBTRACT", 1.0, g.step(g.math("ADD", ao, g.math("MULTIPLY", g.math("SUBTRACT", g.noise(38, 7, .7), .5), .55)), .25, .80))
+    col = g.mix(g.math("MULTIPLY", g.step(g.noise(6.5, 8, .72), .50, .70), grime * .55), col, g.mix(.5, g.mix(.75, col, (.030, .023, .016)), (.045, .034, .023)))
+    col = g.mix(low, col, g.mix(.86, col, (.014, .005, .003)))
+    b = g.n("ShaderNodeBump", {"Strength": bump, "Distance": dist * 1.8, "Height": height}).outputs[0]
     bsdf = g.n("ShaderNodeBsdfDiffuse", {"Normal": b})
     rmo = g.n("ShaderNodeCombineColor", {0: rough, 1: metal, 2: ao}).outputs[0]
     e = {k: g.n("ShaderNodeEmission", {0: v}).outputs[0] for k, v in (("col", col), ("rmo", rmo), ("glow", g.n("ShaderNodeCombineColor", {0: glow, 1: glow, 2: glow}).outputs[0]))}
     e["n"] = bsdf.outputs[0]
     outs[m.name] = (g, e, g.n("ShaderNodeOutputMaterial"), g.n("ShaderNodeTexImage"))
+
+
+def tone(k, red=0.0):
+    """The zombie's skin, lighter or darker, and redder."""
+    return tuple(min(1, c * k * f) for c, f in zip(SKIN, (.96 + red * .5, 1.10 - red * .35, 1.04 - red * .35)))
+
+
+def meat(g, fib):
+    """Open flesh: dark, wet, stringy."""
+    c = g.mix(g.step(fib, .36, .66), (.020, .0030, .0022), (.135, .020, .013))
+    return g.mix(g.step(g.noise(48, 6), .58, .70), c, (.16, .085, .048))  # fat
+
+
+def torn(g, scale, much):
+    """Where skin has come off. Returns the hole and the lip round it, both with ragged edges."""
+    k = g.math("ADD", g.math("MULTIPLY", g.noise(scale, 9, .62), .86), g.math("MULTIPLY", g.noise(scale * 7, 6, .7), .14))
+    return g.step(k, .5 + much, .512 + much), g.math("MULTIPLY", g.step(k, .455 + much, .495 + much), g.math("SUBTRACT", 1.0, g.step(k, .5 + much, .512 + much)))
+
+
+def dead_skin(g):
+    """Colour and height of skin weeks dead: blotched, veined, dry, pored."""
+    pores, big = g.noise(210, 5, .75), g.noise(9, 8, .65)
+    wr = g.noise(52, 7, .68, (1, 1, 2.6))
+    col = g.mix(g.step(big, .36, .64), tone(.72), tone(1.22))
+    col = g.mix(g.math("MULTIPLY", g.step(g.noise(13, 7, .65), .50, .66), .62), col, g.mix(.5, tone(.5, .9), (.050, .026, .034)))   # bruised
+    col = g.mix(g.math("MULTIPLY", g.step(g.noise(17, 6, .65), .54, .68), .50), col, g.mix(.45, tone(1.1), (.105, .100, .050)))      # gone off
+    vein = g.math("MULTIPLY", g.step(g.crack(19, 1.1), .030, .0), g.step(g.noise(7, 3), .46, .60))
+    col = g.mix(g.math("MULTIPLY", vein, .55), col, g.mix(.6, tone(.4), (.030, .020, .032)))
+    col = g.mix(g.math("MULTIPLY", g.step(g.math("ADD", g.math("MULTIPLY", wr, .6), g.math("MULTIPLY", pores, .4)), .50, .34), .60), col, tone(.36, .3))
+    h = g.math("ADD", g.math("MULTIPLY", wr, .62), g.math("ADD", g.math("MULTIPLY", pores, .22), g.math("MULTIPLY", vein, .06)))
+    return col, h
+
+
+def hidden(ob):
+    """Drops what nobody can see: faces well inside the body, or inside a solid piece on the same bone. It leaves
+    the texture to what shows. Deep only, because the body bends."""
+    me = ob.data
+    which = np.zeros(len(me.polygons), int); me.attributes["piece"].data.foreach_get("value", which)
+    solid = {i for i, m in enumerate(me.materials) if m.name in ("flesh", "crust", "rock")}  # closed ones: a sheet has no inside
+    co = [v.co.copy() for v in me.vertices]
+    groups = {}
+    for p in me.polygons:
+        if p.material_index in solid: groups.setdefault(which[p.index], []).append(tuple(p.vertices))
+    lump = {k: BVHTree.FromPolygons(co, f) for k, f in groups.items() if len(f) > 250}
+    def within(t, p, deep):
+        hit = t.find_nearest(p)
+        return hit[0] is not None and deep < hit[3] < .16 and (p - hit[0]).dot(hit[1]) < -deep * .6
+    out = {}
+    def buried(i, k):
+        key = (i, k)
+        if key not in out:
+            bone = BONES[k].split("@")[1]
+            out[key] = within(tree, co[i], .020) or any(q != k and BONES[q].endswith("@" + bone) and within(t, co[i], .012) for q, t in lump.items())
+        return out[key]
+    gone = [p.index for p in me.polygons if all(buried(i, which[p.index]) for i in p.vertices)]
+    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in gone], context="FACES")
+    bm.to_mesh(me); bm.free()
+    print("hidden faces dropped:", len(gone), "of", len(which))
 
 
 def end(out, name, maw_z=1.640, flat_jpg=True):
@@ -460,157 +524,193 @@ def end(out, name, maw_z=1.640, flat_jpg=True):
     bpy.context.view_layer.objects.active = pieces[0]
     bpy.ops.object.join()
     ob = bpy.context.view_layer.objects.active
+    hidden(ob)
     bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.mesh.quads_convert_to_tris()
-    bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.0025, margin_method="FRACTION")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(72), island_margin=.001, margin_method="FRACTION")
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.uv.pack_islands(shape_method="CONCAVE", rotate=True, scale=True, margin_method="FRACTION", margin=.0016)
     bpy.ops.object.mode_set(mode="OBJECT")
-    ob.data.set_sharp_from_angle(angle=math.radians(50))
+    ob.data.set_sharp_from_angle(angle=math.radians(72))
+    hard = {i for i, m in enumerate(ob.data.materials) if m.name in ("crystal", "paint", "iron")}
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    for x in bm.edges:
+        if len(x.link_faces) == 2 and x.link_faces[0].material_index in hard and x.calc_face_angle(0) > math.radians(32): x.smooth = False
+    bm.to_mesh(ob.data); bm.free()
 
 
     for m in ob.data.materials:
         g = Net(m)
         point = g.pos.outputs["Pointiness"]
         if m.name == "paint":
-            big, fine = g.noise(7), g.noise(60, 8, .7)
+            big, fine = g.noise(7, 7), g.noise(90, 8, .72)
             col = g.mix(g.step(big, .42, .58), (.105, .092, .058), (.062, .066, .038))
-            col = g.mix(g.step(g.noise(11, 3), .60, .66), col, (.032, .030, .022))
+            col = g.mix(g.step(g.noise(11, 5), .60, .66), col, (.032, .030, .022))
             col = g.mix(g.math("MULTIPLY", g.step(fine, .4, .75), .5), col, (.155, .135, .095))
-            chip = g.math("ADD", g.step(g.math("ADD", point, g.math("MULTIPLY", g.math("SUBTRACT", fine, .38), .22)), .535, .575), g.step(g.math("SUBTRACT", g.noise(24, 8, .72), g.math("MULTIPLY", big, .12)), .56, .60))
+            chip = g.math("ADD", g.step(g.math("ADD", point, g.math("MULTIPLY", g.math("SUBTRACT", fine, .38), .22)), .535, .575), g.step(g.math("SUBTRACT", g.noise(24, 9, .74), g.math("MULTIPLY", big, .12)), .56, .585))
             rust = g.step(g.noise(40, 8, .7), .42, .6)
-            col = g.mix(chip, col, g.mix(rust, (.16, .155, .15), (.095, .034, .013)))
-            drip = g.step(g.math("ADD", g.math("MULTIPLY", g.noise(6, 4), .62), g.math("MULTIPLY", g.noise(30, 5, .6, (1, 1, .16)), .42)), .545, .60)
-            col = g.mix(drip, col, (.052, .005, .004))
-            cr = g.step(g.crack(9), .028, .0)
-            cr = g.math("MULTIPLY", cr, g.step(g.noise(5, 2), .52, .60))
-            rough = g.num(drip, g.num(chip, .82, g.num(rust, .42, .9)), .34)
+            col = g.mix(chip, col, g.mix(rust, (.12, .115, .11), g.mix(fine, (.045, .017, .008), (.13, .050, .020))))
+            drip = g.step(g.math("ADD", g.math("MULTIPLY", g.noise(6, 4), .62), g.math("MULTIPLY", g.noise(30, 6, .65, (1, 1, .16)), .42)), .545, .575)
+            col = g.mix(drip, col, (.034, .004, .003))
+            rough = g.num(drip, g.num(chip, .82, g.num(rust, .42, .9)), .36)
             metal = g.math("MULTIPLY", g.math("SUBTRACT", chip, rust), .9)
-            h = g.math("SUBTRACT", g.math("ADD", g.math("MULTIPLY", fine, .25), .55), g.math("ADD", g.math("MULTIPLY", chip, .28), g.math("MULTIPLY", cr, .5)))
-            finish(g, m, g.mix(cr, col, (.01, .006, .005)), rough, metal, g.math("MULTIPLY", cr, .0), h, .8, .004)
-        elif m.name in ("flesh", "ember", "maw", "maw_belly", "coal"):
-            hot = m.name in ("ember", "coal")
-            fib, big = g.noise(34, 8, .65, (1, 1, .28)), g.noise(8, 5)
-            col = g.mix(g.step(big, .38, .62), (.088, .022, .017), (.125, .070, .052))
-            col = g.mix(g.step(g.noise(13, 5), .55, .68), col, (.040, .026, .030))
-            col = g.mix(g.step(fib, .50, .72), col, (.21, .035, .025))
-            where = g.step(g.noise(5.5, 3), .47, .66)
-            vein = g.math("MAXIMUM", g.step(g.crack(15, .8), g.num(where, .004, .034), .0), g.math("MULTIPLY", g.step(g.crack(34, .8), .05, .0), .55))
-            under = g.math("MULTIPLY", g.step(g.crack(15, .8), .22, .0), .16)  # light through the skin beside it
-            glow = g.math("MULTIPLY", g.math("ADD", vein, under), where)
-            if hot:
-                glow = g.math("MAXIMUM", g.num(g.step(g.noise(45, 5), .38, .66), .80, .10), g.math("MULTIPLY", vein, .2))
-                glow = g.math("SUBTRACT", glow, g.math("MULTIPLY", g.step(g.crack(30, .7), .09, .0), .8))
-                col = g.mix(glow, (.03, .008, .005), (.30, .045, .012))
-            if m.name == "coal":  # a bed of them: ash, and fire between
-                z = g.crack(17, .6)
-                glow = g.math("MAXIMUM", g.num(g.step(z, .01, .13), .85, .03), g.math("MULTIPLY", g.step(g.noise(9, 5), .56, .68), .6))
-                col = g.mix(glow, g.mix(g.step(fib, .45, .65), (.012, .010, .010), (.15, .14, .13)), (.50, .12, .02))
-            if m.name == "maw_belly":
-                glow = g.math("MULTIPLY", g.math("ADD", g.math("MULTIPLY", g.step(g.crack(26, .8), .10, .0), .42), .05), 1.0)
-                col = g.mix(g.step(fib, .4, .7), (.045, .008, .007), (.14, .018, .014))
+            scratch = g.step(g.noise(16, 4, .6, (6, 1, .5)), .66, .70)
+            h = g.math("SUBTRACT", g.math("ADD", g.math("MULTIPLY", fine, .4), .5), g.math("ADD", g.math("MULTIPLY", chip, .30), g.math("MULTIPLY", scratch, .25)))
+            finish(g, m, g.mix(g.math("MULTIPLY", scratch, .6), col, (.10, .095, .085)), rough, metal, 0.0, h, 1.0, .0018)
+        elif m.name in ("flesh", "ember"):  # skin, where it hasn't split; ember: it has, and something is lit underneath
+            sore = m.name == "ember"
+            fib = g.noise(70, 9, .70, (1, 1, .30))
+            sk, sh = dead_skin(g)
+            hole, lip = torn(g, 15 if sore else 8.5, .02 if sore else .075)
+            col = g.mix(lip, sk, g.mix(g.noise(60, 5), (.050, .007, .005), tone(.8, 1.4)))
+            col = g.mix(hole, col, meat(g, fib))
+            deep = g.math("MULTIPLY", hole, g.step(g.crack(34, .9), .07, .0))
+            glow = g.math("MULTIPLY", g.math("MULTIPLY", deep, g.step(g.noise(22, 5), .42, .62)), .36) if sore else g.math("MULTIPLY", g.math("MULTIPLY", deep, g.step(g.noise(5, 3), .52, .64)), .22)
+            run = g.math("MULTIPLY", g.step(g.math("ADD", g.math("MULTIPLY", g.noise(7, 4), .60), g.math("MULTIPLY", g.noise(34, 6, .65, (1, 1, .14)), .42)), .555, .575), g.math("SUBTRACT", 1.0, hole))
+            col = g.mix(run, col, (.030, .0035, .0028))
+            h = g.num(hole, g.math("ADD", g.math("ADD", sh, g.math("MULTIPLY", lip, .22)), .12), g.math("MULTIPLY", fib, .55))
+            finish(g, m, col, g.num(hole, g.num(run, .64, .30), g.num(fib, .42, .16)), 0.0, glow, h, 1.0, .0058)
+        elif m.name in ("maw", "maw_belly"):
+            fib = g.noise(80, 8, .68, (1, 1, .30))
+            col = g.mix(.35, meat(g, fib), (.020, .003, .002))
+            glow = g.math("MULTIPLY", g.step(g.crack(38, .9), .07, .0), .07)
             if m.name == "maw":
                 z = g.n("ShaderNodeSeparateXYZ", {0: g.pos.outputs["Position"]}).outputs
-                mid = g.math("MULTIPLY", g.step(g.n("ShaderNodeMath", {0: z[0]}, operation="ABSOLUTE").outputs[0], .034, .006), g.step(g.n("ShaderNodeMath", {0: z[2], 1: maw_z}, operation="COMPARE").outputs[0], -1.0, 1.0))
-                glow = g.math("MULTIPLY", g.math("ADD", g.math("MULTIPLY", g.step(g.crack(60, .8), .10, .0), .75), .10), mid)
-                col = g.mix(g.step(fib, .4, .7), (.045, .008, .007), (.14, .018, .014))
-            col = g.mix(g.math("MULTIPLY", glow, .6), col, (.30, .05, .015))
-            h = g.math("ADD", g.math("MULTIPLY", fib, .55), g.math("SUBTRACT", g.math("MULTIPLY", big, .3), g.math("MULTIPLY", vein, .25)))
-            finish(g, m, col, g.num(g.step(fib, .4, .65), .52, .26), 0.0, glow, h, .9, .007)
-        elif m.name == "face":
-            gr, fib = g.noise(60, 7, .65), g.noise(90, 7, .65, (1, 1, .35))
-            bone = g.mix(g.step(gr, .34, .64), (.17, .105, .058), (.46, .385, .27))
-            meat = g.mix(g.step(fib, .42, .66), (.060, .012, .010), (.21, .040, .028))
-            meat = g.mix(g.step(g.noise(28, 5), .52, .66), meat, (.115, .078, .060))
-            k = g.math("ADD", g.math("MULTIPLY", g.noise(21, 6, .6), .8), g.math("MULTIPLY", g.noise(70, 4), .2))
-            on = g.step(k, .485, .515)
-            rim = g.math("MULTIPLY", g.step(k, .440, .488), g.math("SUBTRACT", 1.0, on))
-            cr = g.math("MULTIPLY", g.step(g.crack(52), .03, .0), g.math("SUBTRACT", 1.0, on))
-            col = g.mix(on, g.mix(g.math("MULTIPLY", rim, .85), bone, (.10, .012, .008)), meat)
-            col = g.mix(cr, col, (.04, .012, .008))
-            h = g.math("ADD", g.math("MULTIPLY", on, .45), g.math("SUBTRACT", g.math("MULTIPLY", g.num(on, gr, fib), .45), g.math("MULTIPLY", cr, .4)))
-            finish(g, m, col, g.num(on, .55, .28), 0.0, 0.0, h, .9, .0035, .035)
+                mid = g.math("MULTIPLY", g.step(g.n("ShaderNodeMath", {0: z[0]}, operation="ABSOLUTE").outputs[0], .030, .006), g.step(g.n("ShaderNodeMath", {0: g.n("ShaderNodeMath", {0: z[2], 1: maw_z}, operation="SUBTRACT").outputs[0]}, operation="ABSOLUTE").outputs[0], .026, .004))
+                glow = g.math("MULTIPLY", g.math("ADD", g.math("MULTIPLY", g.step(g.crack(60, .8), .09, .0), .09), .035), mid)
+            finish(g, m, col, g.num(fib, .34, .12), 0.0, glow, fib, 1.0, .006)
+        elif m.name == "coal":  # ash over fire
+            z, fine = g.crack(24, .9), g.noise(120, 8, .72)
+            hot = g.step(g.noise(8, 6, .65), .40, .62)
+            glow = g.math("MULTIPLY", g.step(z, g.num(hot, .012, .075), .0), g.num(hot, .16, .62))
+            glow = g.math("ADD", glow, g.math("MULTIPLY", g.math("MULTIPLY", g.step(fine, .50, .72), hot), .10))
+            col = g.mix(g.step(g.noise(26, 8, .7), .40, .64), (.010, .0085, .008), (.125, .115, .105))
+            finish(g, m, g.mix(glow, col, (.20, .045, .010)), .93, 0.0, glow, g.math("ADD", g.math("MULTIPLY", g.step(z, .0, .16), .6), g.math("MULTIPLY", fine, .4)), 1.0, .010, grime=.2)
+        elif m.name == "face":  # bone, with what's left on it
+            fib, gr, fine = g.noise(110, 8, .68, (1, 1, .35)), g.noise(34, 9, .72), g.noise(230, 4, .75)
+            bone = g.mix(g.step(gr, .36, .64), (.125, .074, .038), (.40, .325, .215))
+            bone = g.mix(g.math("MULTIPLY", g.step(fine, .52, .40), .5), bone, (.085, .050, .026))
+            bone = g.mix(g.math("MULTIPLY", g.step(g.noise(19, 7, .7), .52, .64), .75), bone, (.085, .030, .016))
+            k = g.math("ADD", g.math("MULTIPLY", g.noise(19, 9, .62), .84), g.math("MULTIPLY", g.noise(120, 5, .7), .16))
+            on = g.step(k, .480, .492)
+            sk, sh = dead_skin(g)
+            skin_ = g.math("MULTIPLY", g.step(k, .535, .545), 1.0)
+            rim = g.math("MULTIPLY", g.step(k, .435, .482), g.math("SUBTRACT", 1.0, on))
+            cr = g.math("MULTIPLY", g.step(g.crack(44, .8), .022, .0), g.math("SUBTRACT", 1.0, on))
+            col = g.mix(on, g.mix(g.math("MULTIPLY", rim, .85), bone, (.050, .006, .004)), meat(g, fib))
+            col = g.mix(skin_, col, sk)
+            col = g.mix(cr, col, (.022, .010, .006))
+            h = g.math("ADD", g.math("ADD", g.math("MULTIPLY", on, .20), g.math("MULTIPLY", skin_, .22)), g.math("SUBTRACT", g.math("MULTIPLY", g.num(on, g.num(.35, gr, fine), g.num(skin_, fib, sh)), .50), g.math("MULTIPLY", cr, .3)))
+            finish(g, m, col, g.num(skin_, g.num(on, .62, .22), .60), 0.0, 0.0, h, 1.0, .0060, .032)
         elif m.name == "bone":
-            gr = g.noise(26, 7, .65, (1, 1, .3))
-            col = g.mix(g.step(gr, .36, .62), (.15, .095, .052), (.43, .36, .255))
-            col = g.mix(g.step(g.noise(10, 5), .50, .64), col, (.085, .018, .011))
-            cr = g.step(g.crack(30), .035, .0)
-            finish(g, m, g.mix(cr, col, (.05, .02, .012)), .58, 0.0, 0.0, g.math("SUBTRACT", g.math("MULTIPLY", gr, .7), g.math("MULTIPLY", cr, .5)), .7, .004, .05)
-        elif m.name == "crust":  # burnt black, lit in the cracks
-            big, fine = g.noise(9, 6), g.noise(55, 8, .7)
-            cr = g.crack(13, .7)
-            where = g.step(g.noise(6.5, 4), .50, .68)
-            glow = g.math("MULTIPLY", g.math("ADD", g.step(cr, g.num(where, .010, .050), .0), g.math("MULTIPLY", g.step(cr, .22, .0), .10)), g.num(where, .04, .85))
-            col = g.mix(g.step(big, .40, .62), (.010, .009, .009), (.032, .028, .026))
-            col = g.mix(g.math("MULTIPLY", g.step(fine, .55, .72), .6), col, (.13, .12, .115))
-            finish(g, m, g.mix(glow, col, (.40, .10, .02)), .82, 0.0, glow, g.math("ADD", g.math("MULTIPLY", fine, .4), g.math("MULTIPLY", g.step(cr, .0, .12), .6)), .9, .008)
+            gr, fine = g.noise(30, 9, .72, (1, 1, .22)), g.noise(230, 4, .75)
+            col = g.mix(g.step(gr, .36, .64), (.095, .055, .028), (.345, .275, .180))
+            col = g.mix(g.math("MULTIPLY", g.step(fine, .52, .40), .5), col, (.070, .040, .020))
+            col = g.mix(g.step(g.noise(8, 8, .7), .50, .60), col, g.mix(fine, (.030, .006, .004), (.095, .022, .012)))
+            cr = g.step(g.crack(26, .9), .016, .0)
+            finish(g, m, g.mix(cr, col, (.020, .010, .006)), .66, 0.0, 0.0, g.math("SUBTRACT", g.math("ADD", g.math("MULTIPLY", gr, .7), g.math("MULTIPLY", fine, .25)), g.math("MULTIPLY", cr, .3)), 1.0, .0060, .05, .9)
+        elif m.name == "crust":  # burnt through, still hot in a few of the cracks
+            big, fine, mid = g.noise(9, 8, .68), g.noise(130, 8, .74), g.noise(34, 8, .7)
+            cr = g.crack(21, .9)
+            where = g.step(g.noise(5.5, 5), .54, .68)
+            glow = g.math("MULTIPLY", g.step(cr, g.num(where, .001, .032), .0), g.num(where, .0, .62))
+            col = g.mix(g.step(big, .40, .62), (.0085, .0075, .007), (.030, .024, .020))
+            col = g.mix(g.math("MULTIPLY", g.step(mid, .56, .68), .75), col, (.105, .096, .088))                      # ash
+            col = g.mix(g.math("MULTIPLY", g.step(g.noise(15, 7, .7), .56, .64), .8), col, g.mix(fine, (.060, .012, .006), (.17, .045, .020)))  # raw, under the char
+            finish(g, m, g.mix(glow, col, (.16, .035, .008)), g.num(g.step(g.noise(12, 6), .52, .60), .88, .40), 0.0, glow, g.math("ADD", g.math("MULTIPLY", g.step(cr, .0, .10), .42), g.math("ADD", g.math("MULTIPLY", mid, .34), g.math("MULTIPLY", fine, .24))), 1.0, .010, grime=.2)
         elif m.name == "rock":
-            big, fine = g.noise(6, 7), g.noise(70, 9, .72)
-            bed = g.noise(16, 5, .6, (.35, .35, 2.2))
-            col = g.mix(g.step(big, .36, .64), (.085, .080, .074), (.205, .190, .168))
-            col = g.mix(g.math("MULTIPLY", g.step(bed, .50, .62), .55), col, (.060, .052, .046))
-            col = g.mix(g.math("MULTIPLY", g.step(fine, .56, .70), .6), col, (.30, .28, .25))
-            col = g.mix(g.step(g.noise(9, 6, .65), .60, .68), col, (.075, .016, .011))
-            cr = g.step(g.crack(11, .6), .022, .0)
-            ore = g.math("MULTIPLY", g.step(g.crack(7, .9), .020, .0), g.step(g.noise(5, 3), .52, .62))
-            finish(g, m, g.mix(ore, g.mix(cr, col, (.02, .016, .013)), (.05, .30, .28)), .88, 0.0, ore, g.math("SUBTRACT", g.math("ADD", g.math("MULTIPLY", fine, .35), g.math("MULTIPLY", bed, .35)), g.math("MULTIPLY", cr, .5)), .95, .008)
-        elif m.name == "crystal":
-            st = g.noise(30, 6, .6, (1, 1, .25))
-            lit = g.num(g.step(g.noise(9, 4), .36, .66), .10, .62)
-            col = g.mix(g.step(st, .4, .65), (.012, .085, .090), (.10, .36, .34))
-            finish(g, m, col, .14, 0.0, g.math("MULTIPLY", lit, g.num(g.step(st, .35, .65), .6, 1.0)), st, .25, .002, .04)
+            big, mid, fine = g.noise(6, 9, .70), g.noise(30, 9, .74), g.noise(170, 8, .75)
+            bed = g.noise(15, 8, .68, (.35, .35, 2.4))
+            col = g.mix(g.step(big, .36, .64), (.060, .053, .045), (.165, .148, .124))
+            col = g.mix(g.math("MULTIPLY", g.step(bed, .50, .58), .55), col, (.048, .038, .030))
+            col = g.mix(g.math("MULTIPLY", g.step(mid, .55, .70), .6), col, (.235, .215, .185))
+            col = g.mix(g.math("MULTIPLY", g.step(g.noise(11, 8, .72), .52, .64), .75), col, g.mix(fine, (.050, .034, .020), (.125, .082, .046)))   # mud
+            col = g.mix(g.step(g.noise(8, 8, .68), .62, .66), col, (.036, .006, .004))
+            cr = g.step(g.crack(10, .9), .014, .0)
+            ore = g.math("MULTIPLY", g.step(g.crack(7, 1.1), .010, .0), g.step(g.noise(5, 5), .56, .66))
+            finish(g, m, g.mix(ore, g.mix(cr, col, (.013, .010, .008)), (.07, .16, .13)), .92, 0.0, g.math("MULTIPLY", ore, .30), g.math("SUBTRACT", g.math("ADD", g.math("ADD", g.math("MULTIPLY", mid, .42), g.math("MULTIPLY", fine, .20)), g.math("MULTIPLY", bed, .34)), g.math("MULTIPLY", cr, .35)), 1.0, .014, grime=1.0)
+        elif m.name == "crystal":  # cloudy, chipped, and half of it still dirt
+            st, fine = g.noise(26, 8, .68, (1, 1, .25)), g.noise(120, 7, .72)
+            cloud = g.step(g.noise(13, 8, .68), .38, .64)
+            dirt = g.step(g.math("ADD", g.math("MULTIPLY", g.noise(9, 8, .7), .7), g.math("MULTIPLY", fine, .3)), .485, .530)
+            col = g.mix(cloud, g.mix(g.step(st, .4, .65), (.030, .040, .035), (.085, .110, .094)), (.195, .205, .180))
+            col = g.mix(dirt, col, g.mix(fine, (.045, .034, .022), (.130, .104, .074)))
+            lit = g.math("MULTIPLY", g.math("SUBTRACT", 1.0, dirt), g.math("MULTIPLY", g.step(g.noise(8, 4), .42, .68), .065))
+            finish(g, m, col, g.num(dirt, g.num(cloud, .16, .42), .92), 0.0, lit, g.math("ADD", g.math("MULTIPLY", st, .4), g.math("ADD", g.math("MULTIPLY", dirt, .25), g.math("MULTIPLY", fine, .2))), 1.0, .0045, .06, .8)
         elif m.name == "iron":
-            fine = g.noise(60, 8, .7)
-            rust = g.step(g.noise(22, 8, .7), .40, .58)
-            wet = g.step(g.noise(10, 5), .56, .64)
-            col = g.mix(wet, g.mix(rust, (.15, .145, .14), g.mix(fine, (.055, .020, .009), (.17, .062, .022))), (.055, .005, .004))
-            finish(g, m, col, g.num(wet, g.num(rust, .42, .9), .3), g.math("MULTIPLY", g.math("SUBTRACT", 1.0, rust), .9), 0.0, fine, .7, .003, .04)
+            fine = g.noise(110, 8, .74)
+            rust = g.step(g.noise(22, 9, .74), .36, .50)
+            wet = g.step(g.noise(10, 7, .68), .57, .61)
+            col = g.mix(wet, g.mix(rust, (.095, .090, .085), g.mix(fine, (.032, .013, .007), (.115, .044, .018))), (.034, .004, .003))
+            finish(g, m, col, g.num(wet, g.num(rust, .45, .92), .34), g.math("MULTIPLY", g.math("SUBTRACT", 1.0, g.math("MAXIMUM", rust, wet)), .9), 0.0, g.math("ADD", g.math("MULTIPLY", fine, .6), g.math("MULTIPLY", rust, .3)), 1.0, .004, .04)
         elif m.name == "sac":  # skin stretched thin over something alive
-            veins = g.step(g.crack(20, .9), .05, .0)
-            dark = g.step(g.noise(17, 3), .48, .60)  # what's inside
-            glow = g.math("MULTIPLY", g.num(dark, .20, .015), g.math("SUBTRACT", 1.0, g.math("MULTIPLY", veins, .8)))
-            col = g.mix(veins, g.mix(dark, (.36, .27, .15), (.10, .045, .030)), (.13, .018, .015))
-            finish(g, m, col, .13, 0.0, glow, g.math("ADD", g.math("MULTIPLY", veins, .5), g.math("MULTIPLY", g.noise(30, 4), .25)), .6, .004, .05)
-        elif m.name == "black":  # neither flesh nor cloth
-            fib = g.noise(30, 8, .68, (1, 1, .22))
-            col = g.mix(g.step(fib, .42, .68), (.0035, .0035, .0045), (.020, .021, .027))
-            finish(g, m, col, g.num(g.step(fib, .4, .65), .62, .24), 0.0, 0.0, fib, 1.0, .010)
-        elif m.name == "shroud":
-            wv = g.n("ShaderNodeTexChecker", {"Vector": g.pos.outputs["Position"], "Scale": 420.0}).outputs[1]
-            col = g.mix(g.step(g.noise(8, 7, .65), .36, .64), (.30, .27, .22), (.115, .092, .066))
-            col = g.mix(g.step(g.math("ADD", g.math("MULTIPLY", g.noise(6, 5), .6), g.math("MULTIPLY", g.noise(26, 5, .6, (1, 1, .16)), .42)), .52, .60), col, (.075, .009, .007))
-            finish(g, m, col, .92, 0.0, 0.0, g.math("ADD", g.math("MULTIPLY", wv, .25), g.math("MULTIPLY", g.noise(30, 5), .5)), .5, .002)
-        elif m.name == "hide":  # tanned, and not from an animal
-            fine = g.noise(50, 8, .7)
-            col = g.mix(g.step(g.noise(7, 6), .38, .62), (.20, .115, .066), (.105, .050, .030))
-            col = g.mix(g.step(g.math("ADD", g.math("MULTIPLY", g.noise(5, 5), .6), g.math("MULTIPLY", g.noise(24, 5, .6, (1, 1, .16)), .42)), .48, .56), col, (.060, .006, .004))
-            cr = g.step(g.crack(26), .03, .0)
-            finish(g, m, g.mix(cr, col, (.03, .010, .007)), .55, 0.0, 0.0, g.math("SUBTRACT", fine, g.math("MULTIPLY", cr, .5)), .8, .003)
-        elif m.name == "porcelain":
-            chip = g.step(g.noise(20, 7, .7), .58, .62)
-            col = g.mix(chip, g.mix(g.step(g.noise(12, 5), .5, .7), (.20, .085, .045), (.075, .028, .016)), (.36, .32, .27))
-            finish(g, m, col, g.num(chip, .12, .85), 0.0, 0.0, g.math("SUBTRACT", .5, g.math("MULTIPLY", chip, .4)), .5, .002, .03)
+            fine = g.noise(120, 6, .72)
+            veins = g.math("MAXIMUM", g.step(g.crack(17, 1.1), .030, .0), g.math("MULTIPLY", g.step(g.crack(42, 1.0), .028, .0), .6))
+            dark = g.step(g.noise(19, 6, .62), .44, .60)  # what's inside
+            milky = g.step(g.noise(10, 8, .7), .50, .66)
+            col = g.mix(dark, (.200, .140, .078), (.070, .036, .022))
+            col = g.mix(g.math("MULTIPLY", milky, .7), col, g.mix(.5, tone(1.5), (.30, .245, .165)))
+            col = g.mix(veins, col, (.060, .010, .010))
+            glow = g.math("MULTIPLY", g.num(dark, .026, .002), g.math("SUBTRACT", 1.0, g.math("MAXIMUM", veins, milky)))
+            finish(g, m, col, g.num(milky, .16, .46), 0.0, glow, g.math("ADD", g.math("MULTIPLY", veins, .30), g.math("ADD", g.math("MULTIPLY", fine, .18), g.math("MULTIPLY", g.noise(40, 7, .65), .42))), 1.0, .0045, .05)
+        elif m.name == "black":  # rotted to tar
+            fib, fine, big = g.noise(44, 9, .72, (1, 1, .22)), g.noise(160, 7, .74), g.noise(9, 8, .68)
+            col = g.mix(g.step(fib, .40, .68), (.0050, .0042, .0040), (.034, .028, .024))
+            col = g.mix(g.math("MULTIPLY", g.step(big, .52, .64), .7), col, g.mix(fine, (.018, .015, .013), (.070, .060, .050)))
+            finish(g, m, col, g.num(g.step(g.noise(14, 7, .68), .46, .56), g.num(fib, .88, .62), .22), 0.0, 0.0, g.math("ADD", g.math("MULTIPLY", fib, .7), g.math("MULTIPLY", fine, .25)), 1.0, .009, grime=.3)
+        elif m.name in ("shroud", "cloth", "hide"):
+            fine = g.noise(150, 8, .74)
+            if m.name == "hide":  # tanned, and not from an animal
+                col = g.mix(g.step(g.noise(7, 8, .68), .38, .62), tone(.95, .2), g.mix(.5, tone(.5), (.070, .036, .020)))
+                cr = g.step(g.crack(34, .8), .022, .0)
+                h = g.math("SUBTRACT", g.math("ADD", g.math("MULTIPLY", fine, .30), g.math("MULTIPLY", g.noise(40, 8, .7), .55)), g.math("MULTIPLY", cr, .30))
+                col = g.mix(cr, col, (.018, .008, .005))
+            else:
+                xyz = g.n("ShaderNodeSeparateXYZ", {0: g.pos.outputs["Position"]}).outputs
+                wv = g.math("MULTIPLY", g.math("ADD", g.math("MULTIPLY", g.n("ShaderNodeMath", {0: g.n("ShaderNodeMath", {0: g.n("ShaderNodeMath", {0: xyz[0], 1: xyz[1]}, operation="ADD").outputs[0], 1: 1500.0}, operation="MULTIPLY").outputs[0]}, operation="SINE").outputs[0], .5), .5), g.math("ADD", g.math("MULTIPLY", g.n("ShaderNodeMath", {0: g.n("ShaderNodeMath", {0: xyz[2], 1: 1500.0}, operation="MULTIPLY").outputs[0]}, operation="SINE").outputs[0], .5), .5))
+                a, b_ = ((.215, .185, .138), (.085, .066, .044)) if m.name == "shroud" else ((.105, .085, .057), (.047, .037, .025))
+                col = g.mix(g.step(g.noise(8, 9, .70), .38, .62), a, b_)
+                col = g.mix(g.math("MULTIPLY", fine, .4), col, (.040, .030, .020))
+                h = g.math("ADD", g.math("MULTIPLY", wv, .16), g.math("ADD", g.math("MULTIPLY", g.noise(26, 8, .68), .62), g.math("MULTIPLY", fine, .16)))
+            old = g.step(g.math("ADD", g.math("MULTIPLY", g.noise(6, 8, .66), .62), g.math("MULTIPLY", g.noise(26, 7, .68, (1, 1, .16)), .42)), .525, .560)
+            col = g.mix(old, col, g.mix(fine, (.026, .0035, .0026), (.066, .011, .007)))
+            finish(g, m, col, g.num(old, .60 if m.name == "hide" else .92, .55), 0.0, 0.0, h, 1.0, .0060, grime=1.0)
+        elif m.name == "porcelain":  # years on a pole
+            fine = g.noise(120, 8, .74)
+            chip = g.step(g.noise(24, 9, .74), .57, .59)
+            col = g.mix(g.step(g.noise(9, 8, .68), .46, .66), (.085, .040, .024), (.040, .020, .013))
+            col = g.mix(g.math("MULTIPLY", g.step(g.noise(15, 8, .72), .46, .60), .8), col, g.mix(fine, (.034, .026, .018), (.105, .088, .066)))
+            finish(g, m, g.mix(chip, col, (.22, .19, .15)), g.num(chip, g.num(g.step(g.noise(15, 8, .72), .46, .60), .24, .85), .92), 0.0, 0.0, g.math("ADD", g.math("MULTIPLY", fine, .25), g.math("SUBTRACT", .6, g.math("MULTIPLY", chip, .4))), 1.0, .003, .03, .9)
         elif m.name == "copper":
-            g1 = g.step(g.noise(30, 6), .50, .62)
-            finish(g, m, g.mix(g1, (.46, .16, .065), (.07, .16, .12)), g.num(g1, .30, .8), g.num(g1, .95, .1), 0.0, g.noise(80, 5), .4, .001, .03)
+            fine = g.noise(120, 7, .72)
+            old = g.step(g.noise(26, 8, .7), .36, .52)
+            col = g.mix(old, (.23, .085, .038), g.mix(g.step(g.noise(14, 6), .52, .62), (.050, .026, .016), (.060, .098, .075)))
+            finish(g, m, col, g.num(old, .42, .86), g.num(old, .9, .15), 0.0, fine, 1.0, .002, .03)
         elif m.name == "plastic":
-            g1 = g.step(g.noise(14, 7, .7), .46, .60)
-            finish(g, m, g.mix(g1, (.17, .165, .15), (.035, .028, .022)), .5, 0.0, 0.0, g.noise(40, 6), .5, .003, .03)
+            fine = g.noise(120, 8, .74)
+            g1 = g.step(g.noise(14, 9, .72), .44, .56)
+            finish(g, m, g.mix(g1, (.125, .112, .088), g.mix(fine, (.018, .014, .011), (.055, .040, .027))), g.num(g1, .58, .88), 0.0, 0.0, g.math("ADD", g.math("MULTIPLY", fine, .4), g.math("MULTIPLY", g.noise(36, 7), .5)), 1.0, .004, .03)
         elif m.name == "rubber":
-            cut = g.step(g.noise(18, 6, .7), .62, .66)
-            finish(g, m, g.mix(cut, (.012, .012, .013), (.36, .13, .045)), g.num(cut, .5, .3), g.math("MULTIPLY", cut, .9), 0.0, g.noise(40, 5), .5, .002, .03)
-        elif m.name == "light":
-            finish(g, m, (.9, .9, .9), .5, 0.0, 1.0, 0.5, 0.0, .001, .01)
-        else:
-            wv = g.n("ShaderNodeTexChecker", {"Vector": g.pos.outputs["Position"], "Scale": 420.0}).outputs[1]
-            col = g.mix(g.step(g.noise(9, 6), .4, .62), (.115, .094, .064), (.055, .044, .030))
-            col = g.mix(g.step(g.noise(7, 6, .65), .53, .62), col, (.060, .007, .005))
-            finish(g, m, col, .93, 0.0, 0.0, g.math("ADD", g.math("MULTIPLY", wv, .3), g.math("MULTIPLY", g.noise(30, 5), .5)), .5, .002)
+            fine = g.noise(130, 7, .72)
+            cut = g.step(g.noise(20, 8, .74), .64, .66)
+            dust = g.step(g.noise(12, 8, .7), .44, .64)
+            finish(g, m, g.mix(cut, g.mix(dust, (.010, .010, .010), (.052, .043, .034)), (.17, .064, .030)), g.num(cut, g.num(dust, .55, .92), .45), g.math("MULTIPLY", cut, .8), 0.0, g.math("SUBTRACT", g.math("ADD", g.math("MULTIPLY", fine, .4), .4), g.math("MULTIPLY", cut, .3)), 1.0, .003, .03)
+        elif m.name == "eye":  # blind, bloodshot, lit from behind
+            to = g.n("ShaderNodeSeparateXYZ", {0: g.pos.outputs["Normal"]}).outputs[1]
+            front = g.n("ShaderNodeMath", {0: to, 1: -1.0}, operation="MULTIPLY").outputs[0]
+            iris, hot = g.step(front, .74, .86), g.step(front, .90, .985)
+            veins = g.step(g.crack(330, .9), .10, .0)
+            col = g.mix(g.math("MULTIPLY", veins, .8), (.21, .155, .105), (.10, .012, .008))
+            finish(g, m, g.mix(iris, col, (.055, .040, .030)), .10, 0.0, g.math("ADD", g.math("MULTIPLY", iris, .20), g.math("MULTIPLY", hot, .55)), 0.5, 0.0, .001, .01, 0.0)
+        else:  # a spark
+            finish(g, m, (.9, .9, .9), .5, 0.0, 1.0, 0.5, 0.0, .001, .01, 0.0)
 
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 12
     scene.render.bake.margin = 12
     scene.view_settings.view_transform = "Standard"
-    SIZE = 2048
-    for o in scene.objects: o.hide_render = o is not ob
+    SIZE = 2560  # with the packing above, as many pixels to the centimetre as the game's own
+    for o in scene.objects: o.hide_render = o is not ob and o is not body  # the body shades what grows on it
     for what in ("col", "rmo", "glow", "n"):
         im = bpy.data.images.new(name + "_" + what, SIZE, SIZE, alpha=False)
         im.colorspace_settings.name = "sRGB" if what == "col" else "Non-Color"
