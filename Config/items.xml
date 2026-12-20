@@ -467,4 +467,12 @@
 			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyHarvest"/></effect_group>
 		</item>
 	</append>
+	<!-- The simple foods a new character can make are worth cooking (vanilla: 10 each). The big meals stay as they are. -->
+	<set xpath="/items/item[@name='foodCharredMeat']//triggered_effect[@cvar='$foodAmountAdd' and @operation='add']/@value">15</set>
+	<set xpath="/items/item[@name='foodEggBoiled']//triggered_effect[@cvar='$foodAmountAdd' and @operation='add']/@value">15</set>
+	<set xpath="/items/item[@name='foodBakedPotato']//triggered_effect[@cvar='$foodAmountAdd' and @operation='add']/@value">15</set>
+	<set xpath="/items/item[@name='foodCornOnTheCob']//triggered_effect[@cvar='$foodAmountAdd' and @operation='add']/@value">15</set>
+	<set xpath="/items/item[@name='foodCornBread']//triggered_effect[@cvar='$foodAmountAdd' and @operation='add']/@value">15</set>
+	<set xpath="/items/item[@name='foodGrilledMeat']//triggered_effect[@cvar='$foodAmountAdd' and @operation='add']/@value">20</set>
+	<set xpath="/items/item[@name='foodBoiledMeat']//triggered_effect[@cvar='$foodAmountAdd' and @operation='add']/@value">20</set>
 </configs>

@@ -1,5 +1,6 @@
 using System;
 using HarmonyLib;
+using UnityEngine;
 
 namespace Attrition
 {
@@ -34,7 +35,7 @@ namespace Attrition
             {
                 ItemStack stack = Make(s);
                 if (stack == null) continue;
-                if ((stack.itemValue.HasQuality && p.inventory.AddItem(stack, 1, p.inventory.Length, out _)) || p.bag.AddItem(stack)) given++;
+                if ((stack.itemValue.HasQuality && stack.itemValue.ItemClass.Actions?[0] != null && p.inventory.AddItem(stack, 1, p.inventory.Length, out _)) || p.bag.AddItem(stack)) given++;
             }
             return given;
         }
@@ -50,6 +51,31 @@ namespace Attrition
             ItemValue iv = found.HasQuality ? new ItemValue(found.type, Settings.StarterQuality, Settings.StarterQuality) : found.Clone();
             iv.Meta = iv.ItemClass.GetInitialMetadata(iv);
             return new ItemStack(iv, count);
+        }
+    }
+
+    /// <summary>
+    /// Hunger and thirst come slower to a new character: less by EarlyHungerLess at first, fading to
+    /// nothing over EarlyHungerHours of play. The buffs.xml effects read the cvar. Player's own game.
+    /// </summary>
+    public static class EarlyHunger
+    {
+        public const string Cvar = "attritionEarlyHunger";
+        private static float timer;
+
+        /// <summary>The share taken off hunger and thirst after this many minutes of play.</summary>
+        public static float Less(float minutes) =>
+            Settings.EarlyHungerHours <= 0f ? 0f : Settings.EarlyHungerLess * Mathf.Clamp01(1f - minutes / 60f / Settings.EarlyHungerHours);
+
+        public static void OnUpdate(ref ModEvents.SGameUpdateData _data)
+        {
+            timer += Time.deltaTime;
+            if (timer < 10f) return;
+            timer = 0f;
+            EntityPlayerLocal p = GameManager.Instance?.World?.GetPrimaryPlayer();
+            if (p?.Buffs == null || !p.Spawned) return;
+            float now = -Less(p.totalTimePlayed);
+            if (Mathf.Abs(p.Buffs.GetCustomVar(Cvar) - now) > 0.001f) p.Buffs.SetCustomVar(Cvar, now, _netSync: false);
         }
     }
 }

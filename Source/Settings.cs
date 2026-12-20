@@ -113,7 +113,10 @@ namespace Attrition
         public static int StarterQuality = 2;
         public static string StarterWear = "armorPrimitiveHelmet,armorPrimitiveOutfit,armorPrimitiveGloves,armorPrimitiveBoots";
         public static string StarterItems = "meleeToolRepairT0StoneAxe,meleeWpnClubT0WoodenClub,gunBowT0PrimitiveBow,ammoArrowStone=40," +
-            "bedrollBlockVariantHelper,medicalFirstAidBandage=3,drinkJarBoiledWater=4,foodCanChili=3,resourceWood=100";
+            "bedrollBlockVariantHelper,medicalFirstAidBandage=3,toolCookingPot,drinkJarBoiledWater=4,foodCanChili=3,resourceWood=100";
+
+        // Hunger and thirst of a new character: this share less, fading out over these hours of play
+        public static float EarlyHungerLess = 0.5f, EarlyHungerHours = 6f;
 
         // Census
         public static bool Census = true, ClearedMarkers = true, PopulationMap = true, QuietMapLabels = true, ShareMap = true;
@@ -502,6 +505,12 @@ namespace Attrition
                     StarterQuality = Mathf.Clamp((int)Float(kit, "quality", StarterQuality), 1, 6);
                     StarterWear = (string)kit.Attribute("wear") ?? StarterWear;
                     StarterItems = (string)kit.Attribute("items") ?? StarterItems;
+                }
+                XElement eh = root.Element("EarlyHunger");
+                if (eh != null)
+                {
+                    EarlyHungerLess = Mathf.Clamp(Float(eh, "less", EarlyHungerLess), 0f, 0.9f);
+                    EarlyHungerHours = Float(eh, "hours", EarlyHungerHours);
                 }
                 XElement cen = root.Element("Census");
                 if (cen != null)

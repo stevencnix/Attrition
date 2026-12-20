@@ -9,6 +9,13 @@
 			<passive_effect name="HarvestCount" operation="perc_add" value=".5" tags="cropHarvest,wildCropsHarvest"/>
 			<passive_effect name="HarvestCount" operation="perc_add" value=".25" tags="salvageHarvest"/>
 		</effect_group>
+		<!-- A new character gets hungry and thirsty more slowly for the first hours (Source/StarterKit.cs sets the cvar: -.5 fading to 0). -->
+		<effect_group>
+			<passive_effect name="FoodChangeOT" operation="perc_add" value="@attritionEarlyHunger"/>
+			<passive_effect name="WaterChangeOT" operation="perc_add" value="@attritionEarlyHunger"/>
+			<passive_effect name="FoodLossPerStaminaPointGained" operation="perc_add" value="@attritionEarlyHunger"/>
+			<passive_effect name="WaterLossPerStaminaPointGained" operation="perc_add" value="@attritionEarlyHunger"/>
+		</effect_group>
 	</append>
 	<!-- Bosses (Source/Bosses.cs): health by where they live, the mark of a Warden whose armour is gone, and what they do in a fight. -->
 	<append xpath="/buffs">

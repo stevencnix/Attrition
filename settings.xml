@@ -278,7 +278,11 @@
 	     first enters a world, not after a death. -->
 	<StarterKit enabled="true" quality="2"
 	            wear="armorPrimitiveHelmet,armorPrimitiveOutfit,armorPrimitiveGloves,armorPrimitiveBoots"
-	            items="meleeToolRepairT0StoneAxe,meleeWpnClubT0WoodenClub,gunBowT0PrimitiveBow,ammoArrowStone=40,bedrollBlockVariantHelper,medicalFirstAidBandage=3,drinkJarBoiledWater=4,foodCanChili=3,resourceWood=100" />
+	            items="meleeToolRepairT0StoneAxe,meleeWpnClubT0WoodenClub,gunBowT0PrimitiveBow,ammoArrowStone=40,bedrollBlockVariantHelper,medicalFirstAidBandage=3,toolCookingPot,drinkJarBoiledWater=4,foodCanChili=3,resourceWood=100" />
+
+	<!-- Hunger and thirst come slower to a new character: "less" of them at first (0.5 = half), fading back
+	     to normal over this many hours of play. hours="0" turns it off. -->
+	<EarlyHunger less="0.5" hours="6" />
 
 	<!-- New Game+: reclaim goalPercent of the county's districts to unlock the next run. Your next
 	     character in a NEW world starts from nothing (no items, levels or recipes) but learns
