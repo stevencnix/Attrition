@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="7 Days to Die V3.4 tested" src="https://img.shields.io/badge/7%20Days%20to%20Die-V3.4-tested-8b1e14?style=for-the-badge">
-  <img alt="Version 0.11.6" src="https://img.shields.io/badge/version-0.11.6-3a2a2c?style=for-the-badge">
+  <img alt="Version 0.12.0" src="https://img.shields.io/badge/version-0.12.0-3a2a2c?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c0392b?style=for-the-badge">
   <img alt="Requires EAC off" src="https://img.shields.io/badge/EAC-off-555?style=for-the-badge">
   <img alt="Harmony mod" src="https://img.shields.io/badge/Harmony-C%23%20%2B%20XML-2b4a6b?style=for-the-badge">
@@ -362,6 +362,6 @@ For developers: `dotnet build Source -c Release` does the same thing (`-p:GamePa
 
 ## Status
 
-**Alpha.** Smoke-tested on a V 3.4.0 dedicated server: it loads cleanly, every XML patch applies, and all commands register. It has not had a full playtest yet. The pacing numbers (XP costs, counts, bonuses) are first estimates. Bug reports and balance feedback are very welcome in [Issues](https://github.com/stevencnix/Attrition/issues).
+**Alpha.** Smoke-tested on a V 3.4.0 dedicated server: it loads cleanly, every XML patch applies, and all commands register. The main systems have been played in single player. Zombie piles, the bosses' ranged attacks and traders shutting have only run on a test server so far, and multiplayer hasn't been tried with real players yet. The pacing numbers (XP costs, counts, bonuses) are first estimates. Bug reports and balance feedback are very welcome in [Issues](https://github.com/stevencnix/Attrition/issues).
 
 <p align="center"><sub>Attrition is a fan-made mod and is not affiliated with The Fun Pimps.</sub></p>
