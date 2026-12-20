@@ -6,7 +6,7 @@ namespace Attrition
 {
     /// <summary>
     /// The population map and entry hints for the local player, from AreaCache (works for hosts and
-    /// multiplayer clients alike). Markers appear as you scout and update as districts thin out:
+    /// multiplayer clients alike). Markers appear as you or anyone on the server scouts (SharedMap) and update as districts thin out:
     /// red skull = dense, orange skull = moderate, green house = reclaimed.
     /// </summary>
     public static class PopulationMap
@@ -23,8 +23,9 @@ namespace Attrition
         {
             World w = GameManager.Instance?.World;
             EntityPlayerLocal p = w?.GetPrimaryPlayer();
-            if (p == null || !p.Spawned || !Settings.Census || !Settings.PopulationMap) return;
-            if (w != lastWorld) { marks.Clear(); hinted.Clear(); AreaCache.Clear(); Scouting.Clear(); lastWorld = w; lastArea = long.MinValue; }
+            if (p == null || !p.Spawned || !Settings.Census) return;
+            if (w != lastWorld) { marks.Clear(); hinted.Clear(); AreaCache.Clear(); Scouting.Clear(); lastWorld = w; lastArea = long.MinValue; SharedMap.Ask(p); }
+            if (!Settings.PopulationMap) return;
 
             EntryHint(p);
             int glassed = Scouting.Glassed.Count;
@@ -37,7 +38,7 @@ namespace Attrition
 
             foreach (AreaInfo a in AreaCache.Areas.Values)
             {
-                if (new Vector2(a.X - p.position.x, a.Z - p.position.z).magnitude > Settings.ScoutRadius && !Scouting.Glassed.Contains(a.Key)) continue;
+                if (new Vector2(a.X - p.position.x, a.Z - p.position.z).magnitude > Settings.ScoutRadius && !AreaCache.Shared.Contains(a.Key) && !Scouting.Glassed.Contains(a.Key)) continue;
                 string cls = a.Reclaimed ? "attrition_reclaimed"
                     : a.Remaining >= Settings.DenseThreshold ? "attrition_dense"
                     : a.Remaining >= Settings.ModerateThreshold ? "attrition_moderate" : null;
