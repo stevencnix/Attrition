@@ -362,7 +362,7 @@ namespace Attrition
             World w = GameManager.Instance?.World;
             if (te == null || w == null) return true;
             Appliances.Info info = Appliances.Get(w.GetBlock(te.ToWorldPos()).Block);
-            if (info.Watts <= 0 || info.Tools == null) return true;
+            if (info.Tools == null) return true; // appliances, and the camp's electric stove
 
             EntityPlayerLocal player = xui.playerUI.entityPlayer;
             float t = EffectManager.GetValue(PassiveEffects.CraftingTime, null, _recipe.craftingTime, player, _recipe, _recipe.tags);

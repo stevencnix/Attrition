@@ -418,6 +418,46 @@
 			<property name="CanPickup" value="false" />
 			<property name="StabilityIgnore" value="true" />
 		</block>
+		<!-- The electric levels: the mod's appliances, run by the substation instead of an outlet (AttritionWatts 0). -->
+		<block name="attritionCampStove">
+			<property name="Extends" value="attritionElectricStove" />
+			<property name="Class" value="Attrition.AttritionCampWorkstation, Attrition" />
+			<property name="WorkstationWindow" value="workstation_cementMixer" />
+			<property class="Workstation">
+				<property name="CraftingAreaRecipes" value="campfire" />
+			</property>
+			<property name="AttritionWatts" value="0" />
+			<property name="CreativeMode" value="Dev" />
+			<property name="MaxDamage" value="1000000" />
+			<property name="CanPickup" value="false" />
+			<property name="StabilityIgnore" value="true" />
+		</block>
+		<block name="attritionCampElectricForge">
+			<property name="Extends" value="attritionElectricForge" />
+			<property name="Class" value="Attrition.AttritionCampForge, Attrition" />
+			<property name="WorkstationWindow" value="workstation_attritionElectricForge" />
+			<property class="Workstation">
+				<property name="CraftingAreaRecipes" value="forge" />
+			</property>
+			<property name="AttritionWatts" value="0" />
+			<property name="CreativeMode" value="Dev" />
+			<property name="MaxDamage" value="1000000" />
+			<property name="CanPickup" value="false" />
+			<property name="StabilityIgnore" value="true" />
+		</block>
+		<block name="attritionCampElectricChemistry">
+			<property name="Extends" value="attritionElectricChemistryStation" />
+			<property name="Class" value="Attrition.AttritionCampWorkstation, Attrition" />
+			<property name="WorkstationWindow" value="workstation_cementMixer" />
+			<property class="Workstation">
+				<property name="CraftingAreaRecipes" value="chemistryStation" />
+			</property>
+			<property name="AttritionWatts" value="0" />
+			<property name="CreativeMode" value="Dev" />
+			<property name="MaxDamage" value="1000000" />
+			<property name="CanPickup" value="false" />
+			<property name="StabilityIgnore" value="true" />
+		</block>
 		<!-- The substation: powers everything in the camp without wires once it's repaired. -->
 		<block name="attritionCampSubstation">
 			<property name="Extends" value="generatorbank" />

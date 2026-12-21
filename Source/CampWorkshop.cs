@@ -31,6 +31,16 @@ namespace Attrition
             public readonly List<bool> Electric = new List<bool>();
             public readonly List<List<(string item, int n)>> Costs = new List<List<(string, int)>>();
             public readonly List<string[]> Tools = new List<string[]>();      // tools put in its slots at a level (slot order)
+            public readonly List<string> LevelBlock = new List<string>();     // the block it becomes at a level (the electric stove...), or null
+            /// <summary>The block the station is at a level: the last level's own block up to it, else the broken station's.</summary>
+            public string BlockFor(int level)
+            {
+                for (int l = Mathf.Min(level, Max); l >= 1; l--) if (!string.IsNullOrEmpty(LevelBlock[l - 1])) return LevelBlock[l - 1];
+                return Block;
+            }
+            public bool Has(string block) => block == Block || LevelBlock.Contains(block);
+            /// <summary>True for a block that is an electric level's own block (no fuel: it runs on the substation or not at all).</summary>
+            public bool ElectricBlock(string block) { for (int i = 0; i < Max; i++) if (Electric[i] && LevelBlock[i] == block) return true; return false; }
             public int Max => Names.Count;
             public string Name(int level) => level <= 0 ? Broken : Names[Mathf.Min(level, Max) - 1];
         }
@@ -52,7 +62,7 @@ namespace Attrition
         private static bool loaded;
         private static void Ensure() { if (!loaded && ItemClass.list != null) { loaded = true; LoadDefs(); } }
         public static Def DefOf(string kind) { Ensure(); return Defs.FirstOrDefault(d => d.Kind == kind); }
-        public static Def DefOfBlock(Block b) { Ensure(); return b == null ? null : Defs.FirstOrDefault(d => d.Block == b.GetBlockName()); }
+        public static Def DefOfBlock(Block b) { Ensure(); return b == null ? null : Defs.FirstOrDefault(d => d.Has(b.GetBlockName())); }
         public static int Level(string kind) => View.Kinds.TryGetValue(kind ?? "", out KindView k) ? k.Level : 0;
 
         // ------------------------------------------------------------ costs file
@@ -76,6 +86,9 @@ namespace Attrition
                         d.Watts.Add(int.TryParse((string)l.Attribute("watts") ?? "0", out int wt) ? wt : 0);
                         d.Electric.Add((string)l.Attribute("electric") == "true");
                         d.Tools.Add(((string)l.Attribute("tools") ?? "").Split(new[] { ',' }, StringSplitOptions.None));
+                        string lb = (string)l.Attribute("block");
+                        if (!string.IsNullOrEmpty(lb) && Block.GetBlockValue(lb).isair) { Log.Warning($"[Attrition] Extraction: camp_upgrades.xml: unknown block {lb} for {d.Kind}"); lb = null; }
+                        d.LevelBlock.Add(lb);
                         var cost = new List<(string, int)>();
                         foreach (XElement c in l.Elements("cost"))
                             if (ItemClass.GetItem((string)c.Attribute("item")).type != 0 && int.TryParse((string)c.Attribute("count"), out int n)) cost.Add(((string)c.Attribute("item"), n));
@@ -191,10 +204,11 @@ namespace Attrition
             else CabinRect = new RectInt(r.x + r.width / 2 - 6, r.y + r.height / 2 - 5, 12, 10);
 
             // The stations: inside the cabin if they fit, else in front of it; the substation beside it.
-            foreach (Def d in Defs.OrderByDescending(d => Block.GetBlockValue(d.Block).Block?.isMultiBlock == true ? Block.GetBlockValue(d.Block).Block.multiBlockPos.Length : 1))
+            string BlockNow(Def d) => d.BlockFor(Levels.TryGetValue(d.Kind, out int lv) ? lv : 0);
+            foreach (Def d in Defs.OrderByDescending(d => Block.GetBlockValue(BlockNow(d)).Block?.isMultiBlock == true ? Block.GetBlockValue(BlockNow(d)).Block.multiBlockPos.Length : 1))
             {
-                BlockValue bv = Block.GetBlockValue(d.Block);
-                if (bv.isair) { Log.Warning("[Attrition] Extraction: no block " + d.Block); continue; }
+                BlockValue bv = Block.GetBlockValue(BlockNow(d));
+                if (bv.isair) { Log.Warning("[Attrition] Extraction: no block " + BlockNow(d)); continue; }
                 bool inside = d.Kind != Substation;
                 if (!Spot(w, bv, level, inside, out Vector3i at, out int rot) && !(inside && Spot(w, bv, level, false, out at, out rot)))
                 {
@@ -342,6 +356,7 @@ namespace Attrition
             Def d = DefOf(kind);
             if (d == null || level <= 0 || !Placed.TryGetValue(kind, out var pl)) return;
             if (!(w.GetTileEntity(pl.at) is TileEntityWorkstation te) || te.Tools == null) return;
+            if (Appliances.Get(w.GetBlock(pl.at).Block).Tools != null) return; // the electric stove: pot and grill built in
             string[] names = d.Tools[level - 1];
             ItemStack[] tools = ItemStack.Clone(te.Tools);
             bool changed = false;
@@ -355,6 +370,73 @@ namespace Attrition
             if (changed) te.Tools = tools;
         }
 
+        // ------------------------------------------------------------ changing the station's block
+
+        private static readonly Dictionary<Vector3i, List<ItemStack>> carry = new Dictionary<Vector3i, List<ItemStack>>();
+
+        /// <summary>
+        /// Server: a station whose level has its own block (the grill that becomes the electric stove, the forge that
+        /// becomes the electric forge) is swapped for it, turned the same way. What was in it goes into the new one
+        /// where it fits (output, input, queue, tools), the rest is dropped beside it. Waits while someone has it open.
+        /// </summary>
+        public static void Swap(World w)
+        {
+            if (!Built) return;
+            foreach (Def d in Defs)
+            {
+                if (!Placed.TryGetValue(d.Kind, out var pl) || w.GetChunkFromWorldPos(pl.at) == null) continue;
+                BlockValue cur = w.GetBlock(pl.at);
+                string want = d.BlockFor(Levels.TryGetValue(d.Kind, out int l) ? l : 0);
+                string have = cur.Block?.GetBlockName();
+                if (have == want || (!cur.isair && !d.Has(have))) continue;
+                BlockValue nb = Block.GetBlockValue(want);
+                if (nb.isair) continue;
+                var te = w.GetTileEntity(pl.at) as TileEntityWorkstation;
+                if (te != null && te.IsUserAccessing()) continue;
+
+                var items = new List<ItemStack>();
+                RecipeQueueItem[] queue = null;
+                if (te != null)
+                {
+                    bool builtInTools = Appliances.Get(nb.Block).Tools != null; // the stove has the pot and grill built in: its given tools go
+                    foreach (var arr in new[] { te.Output, te.Input, te.Fuel, builtInTools ? null : te.Tools })
+                        if (arr != null) foreach (ItemStack st in arr) if (st != null && !st.IsEmpty()) items.Add(st.Clone());
+                    if (te.hasRecipeInQueue()) queue = te.Queue;
+                }
+                nb.rotation = (byte)pl.rot;
+                w.SetBlockRPC(pl.at, nb);
+                Log.Out($"[Attrition] Extraction: workshop {d.Kind} is now {want}");
+                if (items.Count > 0) carry[pl.at] = items;
+                if (queue != null && w.GetTileEntity(pl.at) is TileEntityWorkstation nt && nt.Queue != null && nt.Queue.Length == queue.Length) { nt.Queue = queue; nt.setModified(); }
+            }
+            foreach (Vector3i at in carry.Keys.ToList())
+            {
+                if (!(w.GetTileEntity(at) is TileEntityWorkstation nt)) continue;
+                List<ItemStack> left = carry[at];
+                carry.Remove(at);
+                ItemStack[] output = nt.Output != null ? ItemStack.Clone(nt.Output) : new ItemStack[0];
+                ItemStack[] tools = nt.Tools != null ? ItemStack.Clone(nt.Tools) : new ItemStack[0];
+                ItemStack[] input = nt.Input != null ? ItemStack.Clone(nt.Input) : new ItemStack[0];
+                int rawSlots = input.Length - (nt.materialNames?.Length ?? 0);
+                foreach (ItemStack st in left.ToList())
+                {
+                    ItemClass ic = st.itemValue.ItemClass;
+                    bool tool = ic != null && ic.GetItemName().StartsWith("tool"); // bellows, anvil, crucible...
+                    ItemStack[] into = tool ? tools : output;
+                    int n = tool ? tools.Length : output.Length;
+                    for (int i = 0; i < n; i++) if (into[i].IsEmpty()) { into[i] = st; left.Remove(st); break; }
+                }
+                foreach (ItemStack st in left.ToList()) // raw ore the forge hadn't melted yet
+                    for (int i = 0; i < rawSlots; i++) if (input[i].IsEmpty()) { input[i] = st; left.Remove(st); break; }
+                if (nt.Output != null) nt.Output = output;
+                if (nt.Tools != null && nt.Tools.Length > 0) nt.Tools = tools;
+                if (nt.Input != null) nt.Input = input;
+                foreach (ItemStack st in left)
+                    GameManager.Instance.ItemDropServer(st, at.ToVector3() + new Vector3(0.5f, 1.5f, 0.5f), Vector3.zero, -1, 3600f);
+                nt.setModified();
+            }
+        }
+
         /// <summary>Admin: atraid workshop [rebuild | level &lt;kind&gt; &lt;n&gt;].</summary>
         public static string Admin(World w, List<string> a)
         {
@@ -364,6 +446,7 @@ namespace Attrition
             {
                 Levels[d.Kind] = Mathf.Clamp(n, 0, d.Max);
                 if (Handed.TryGetValue(d.Kind, out var h)) h.Clear();
+                Swap(w);
                 for (int l = 1; l <= Levels[d.Kind]; l++) GiveTools(w, d.Kind, l);
                 Extraction.SaveNow(); Power(w); Push();
                 return $"{d.Kind} is now level {Levels[d.Kind]} ({d.Name(Levels[d.Kind])})";
@@ -405,6 +488,7 @@ namespace Attrition
             {
                 Levels[kind] = lvl + 1;
                 h.Clear();
+                Swap(w);
                 GiveTools(w, kind, lvl + 1);
                 string msg = lvl == 0
                     ? string.Format(Loc.Get("attritionCampRepaired", "[60ff60]Camp:[-] {0} repaired the {1}."), p.EntityName, d.Name(1))
@@ -474,6 +558,7 @@ namespace Attrition
             {
                 powerTick = 0f;
                 int o = Output, dr = Draw, er = ElectricRunning.Count;
+                Swap(w);
                 Power(w);
                 pushTick += 1f;
                 if (o != Output || dr != Draw || er != ElectricRunning.Count || pushTick >= 10f) { pushTick = 0f; Push(); }
@@ -582,7 +667,7 @@ namespace Attrition
         {
             if (OpenKind == null || p == null || !Extraction.On || (p.position - OpenAt).sqrMagnitude > 64f) return 1f;
             if (!View.Kinds.TryGetValue(OpenKind, out KindView k) || k.Level <= 0) return 1f;
-            if (k.Electric && !k.Running && k.Level > 1)
+            if (k.Electric && !k.Running && k.Level > 1 && !(DefOf(OpenKind)?.ElectricBlock(DefOf(OpenKind).BlockFor(k.Level)) ?? false))
             {
                 Def d = DefOf(OpenKind);
                 return d != null && k.Level >= 2 ? d.Speed[k.Level - 2] : 1f; // no power: works like the level below
@@ -657,17 +742,47 @@ namespace Attrition
         }
     }
 
-    /// <summary>Electric forge and oven: no fuel needed while the substation has power for them.</summary>
+    /// <summary>
+    /// Electric stations. The electric stove, forge and chemistry station have no fuel: they run while the substation
+    /// has power for them and stand still without it (their clock is held, as for the mod's own appliances). An
+    /// electric level that keeps its fuelled station needs no fuel while powered.
+    /// </summary>
     [HarmonyPatch(typeof(TileEntityWorkstation), nameof(TileEntityWorkstation.UpdateTick))]
     public static class Patch_CampElectricFuel
     {
         public static void Prefix(TileEntityWorkstation __instance, World world)
         {
-            if (!Extraction.On || CampWorkshop.ElectricRunning.Count == 0 || world == null) return;
-            CampWorkshop.Def d = CampWorkshop.DefOfBlock(world.GetBlock(__instance.ToWorldPos()).Block);
-            if (d == null || !CampWorkshop.ElectricRunning.Contains(d.Kind)) return;
+            if (!Extraction.On || world == null) return;
+            Block b = world.GetBlock(__instance.ToWorldPos()).Block;
+            CampWorkshop.Def d = CampWorkshop.DefOfBlock(b);
+            if (d == null) return;
+            bool on = CampWorkshop.ElectricRunning.Contains(d.Kind);
+            if (d.ElectricBlock(b.GetBlockName()))
+            {
+                bool working = on && Appliances.HasWork(__instance);
+                if (working != __instance.isBurning) __instance.IsBurning = working;
+                if (!on) __instance.lastTickTime = GameTimer.Instance.ticks;
+                return;
+            }
+            if (!on) return;
             if (__instance.currentBurnTimeLeft < 30f) __instance.currentBurnTimeLeft = 30f;
             if (__instance.hasRecipeInQueue() || !__instance.InputIsEmpty()) __instance.isBurning = true;
+        }
+    }
+
+    /// <summary>With the window open the window crafts the queue: halt it while an electric station has no power.</summary>
+    [HarmonyPatch(typeof(XUiC_WorkstationWindowGroup), nameof(XUiC_WorkstationWindowGroup.Update))]
+    public static class Patch_CampElectricWindow
+    {
+        public static void Postfix(XUiC_WorkstationWindowGroup __instance)
+        {
+            TileEntityWorkstation te = __instance.WorkstationData?.TileEntity;
+            World w = GameManager.Instance?.World;
+            if (!Extraction.On || te == null || w == null || __instance.craftingQueue == null) return;
+            Block b = w.GetBlock(te.ToWorldPos()).Block;
+            CampWorkshop.Def d = CampWorkshop.DefOfBlock(b);
+            if (d == null || !d.ElectricBlock(b.GetBlockName()) || CampWorkshop.ElectricRunning.Contains(d.Kind)) return;
+            if (__instance.craftingQueue.IsCrafting()) __instance.craftingQueue.HaltCrafting();
         }
     }
 
@@ -733,7 +848,7 @@ namespace Attrition
                 case "level":
                     if (k == null) { _value = ""; return true; }
                     string speed = k.Level > 0 && k.Speed < 1f ? string.Format(Loc.Get("attritionCampFaster", ", crafts {0}% faster"), Mathf.RoundToInt((1f - k.Speed) * 100f)) : "";
-                    string elec = k.Electric ? (k.Running ? Loc.Get("attritionCampPowered", ", powered: no fuel needed") : Loc.Get("attritionCampUnpowered", ", [ff8040]no power: works like the level below[-]")) : "";
+                    string elec = k.Electric ? (k.Running ? Loc.Get("attritionCampPowered", ", powered: no fuel needed") : Loc.Get("attritionCampUnpowered", ", [ff8040]no power: stopped until the substation has power for it[-]")) : "";
                     _value = k.Kind == CampWorkshop.Substation
                         ? string.Format(Loc.Get("attritionCampSubLine", "Level {0} of {1}. Gives {2} W, {3} W in use. Powers everything in the camp, no wires."), k.Level, k.Max, CampWorkshop.View.Output, CampWorkshop.View.Draw)
                         : string.Format(Loc.Get("attritionCampLevelLine", "Level {0} of {1}"), k.Level, k.Max) + speed + elec;
