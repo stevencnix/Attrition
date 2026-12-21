@@ -983,8 +983,10 @@ namespace Attrition
                 {
                     if (a.Count < 2) return "atraid boardstyle <" + string.Join("|", RaidCamp.Styles.Keys) + "|any prefab name> [turns 0-3]. Now: " + BoardStyle + " turned " + BoardTurn;
                     if (Walls.width == 0 || !CampBuilt) return "only for a walled camp that's been built";
+                    string style = a[1];
                     int turn = a.Count > 2 && int.TryParse(a[2], out int t) ? ((t % 4) + 4) % 4 : 0;
-                    string done = RaidCamp.PlaceBoard(w, a[1], turn, Level);
+                    if (int.TryParse(a[1], out int only)) { style = BoardStyle; turn = ((only % 4) + 4) % 4; } // just a turn: same style
+                    string done = RaidCamp.PlaceBoard(w, style, turn, Level);
                     Save();
                     return done;
                 }
