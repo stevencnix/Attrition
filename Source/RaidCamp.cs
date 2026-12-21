@@ -377,25 +377,112 @@ namespace Attrition
             gm.SetBlocksRPC(line);
             yield return null;
 
-            // The raid board on its stand in the plaza.
-            Vector3i g = new Vector3i(Extraction.BoardAt.x, level, Extraction.BoardAt.z);
-            BlockValue post = Block.GetBlockValue(RaidLayout.PostBlock);
-            var stand = new List<BlockChangeInfo>();
-            for (int y = 1; y <= 3; y++)
-            {
-                stand.Add(new BlockChangeInfo(new Vector3i(g.x - 2, g.y + y, g.z), post, MarchingCubes.DensityAir));
-                stand.Add(new BlockChangeInfo(new Vector3i(g.x + 1, g.y + y, g.z), post, MarchingCubes.DensityAir));
-            }
-            stand.Add(new BlockChangeInfo(g + Vector3i.up, post, MarchingCubes.DensityAir));
-            stand.Add(new BlockChangeInfo(g + new Vector3i(-1, 1, 0), post, MarchingCubes.DensityAir));
-            gm.SetBlocksRPC(stand);
-            BlockValue board = Block.GetBlockValue(BlockAttritionRaidBoard.Name);
-            board.rotation = 0;
-            Extraction.BoardAt = g + new Vector3i(0, 2, 0);
-            w.SetBlockRPC(Extraction.BoardAt, board);
-            Extraction.BoardPlaced = true;
+            // The raid board in the plaza, in a vanilla structure so it's seen across the camp.
+            PlaceBoard(w, Extraction.BoardStyle, Extraction.BoardTurn, level);
 
             Log.Out($"[Attrition] Extraction: camp built at level {level}: {Extraction.Pieces.Count(p => p.Pasted)} trader buildings, wall {r.width} x {r.height}, board at {Extraction.BoardAt}");
+        }
+
+        /// <summary>The structures the raid board can stand in (atraid boardstyle). Any other prefab name works too.</summary>
+        public static readonly Dictionary<string, string> Styles = new Dictionary<string, string>
+        {
+            ["busstop"] = "part_bus_stop_04", ["busstop2"] = "part_bus_stop_03", ["departure"] = "part_departure_sign_01",
+            ["coffee"] = "part_coffee_stand", ["campsite"] = "part_campsite_01", ["stand"] = "",
+        };
+
+        /// <summary>
+        /// Server: (re)place the raid board in the middle of the plaza: the chosen vanilla structure (turned a quarter
+        /// turn at a time), and the board itself under its roof or in front of it. Takes down what was there before.
+        /// </summary>
+        public static string PlaceBoard(World w, string style, int turn, int level)
+        {
+            GameManager gm = GameManager.Instance;
+            bool physics = GameManager.bPhysicsActive;
+            GameManager.bPhysicsActive = false;
+            try
+            {
+                // Take down the old one: the board, its stand, and the structure it was in.
+                var clear = new List<BlockChangeInfo>();
+                BoundsInt old = Extraction.BoardPart;
+                if (old.size.x > 0)
+                    for (int x = old.xMin; x < old.xMax; x++)
+                        for (int y = old.yMin; y < old.yMax; y++)
+                            for (int z = old.zMin; z < old.zMax; z++)
+                                if (y > level && !w.GetBlock(x, y, z).isair) clear.Add(new BlockChangeInfo(new Vector3i(x, y, z), BlockValue.Air, MarchingCubes.DensityAir));
+                if (Extraction.BoardPlaced)
+                    for (int x = -3; x <= 3; x++)
+                        for (int y = -3; y <= 3; y++)
+                        {
+                            Vector3i q = Extraction.BoardAt + new Vector3i(x, y, 0);
+                            string n = w.GetBlock(q).Block.GetBlockName();
+                            if (n == BlockAttritionRaidBoard.Name || n == RaidLayout.PostBlock) clear.Add(new BlockChangeInfo(q, BlockValue.Air, MarchingCubes.DensityAir));
+                        }
+                if (clear.Count > 0) gm.SetBlocksRPC(clear);
+
+                int cx = Extraction.Walls.width > 0 ? Extraction.Walls.x + Extraction.Walls.width / 2 : Extraction.BoardAt.x;
+                int cz = Extraction.Walls.width > 0 ? Extraction.BuildArea.yMax + Plaza / 2 + 1 : Extraction.BoardAt.z;
+                string name = Styles.TryGetValue(style ?? "", out string n2) ? n2 : style;
+                Vector3i spot;
+                var pf = new Prefab();
+                if (!string.IsNullOrEmpty(name) && pf.Load(name))
+                {
+                    if (turn % 4 != 0) pf.RotateY(false, turn % 4);
+                    var at = new Vector3i(cx - pf.size.x / 2, level + 1 + pf.yOffset, cz - pf.size.z / 2);
+                    pf.CopyIntoRPC(gm, at, true);
+                    Extraction.BoardPart = new BoundsInt(at.x, at.y, at.z, pf.size.x, pf.size.y, pf.size.z);
+                    spot = Spot(w, Extraction.BoardPart, level);
+                }
+                else
+                {
+                    // No structure: the board on a post stand.
+                    Extraction.BoardPart = new BoundsInt();
+                    Vector3i g = new Vector3i(cx, level, cz);
+                    BlockValue post = Block.GetBlockValue(RaidLayout.PostBlock);
+                    var stand = new List<BlockChangeInfo>();
+                    for (int y = 1; y <= 3; y++)
+                    {
+                        stand.Add(new BlockChangeInfo(new Vector3i(g.x - 2, g.y + y, g.z), post, MarchingCubes.DensityAir));
+                        stand.Add(new BlockChangeInfo(new Vector3i(g.x + 1, g.y + y, g.z), post, MarchingCubes.DensityAir));
+                    }
+                    stand.Add(new BlockChangeInfo(g + Vector3i.up, post, MarchingCubes.DensityAir));
+                    stand.Add(new BlockChangeInfo(g + new Vector3i(-1, 1, 0), post, MarchingCubes.DensityAir));
+                    gm.SetBlocksRPC(stand);
+                    spot = g + new Vector3i(0, 2, 0);
+                    name = "post stand";
+                }
+                BlockValue board = Block.GetBlockValue(BlockAttritionRaidBoard.Name);
+                board.rotation = (byte)(turn % 4);
+                w.SetBlockRPC(spot, board);
+                Extraction.BoardAt = spot;
+                Extraction.BoardPlaced = true;
+                Extraction.BoardStyle = style; Extraction.BoardTurn = turn % 4;
+                var si = new StabilityInitializer(w);
+                RectInt area = new RectInt(cx - 12, cz - 12, 24, 24);
+                foreach (Chunk c in Chunks(w, area)) c?.ResetStability();
+                foreach (Chunk c in Chunks(w, area)) if (c != null) si.DistributeStability(c);
+                return $"raid board in {name} at {spot}";
+            }
+            finally { GameManager.bPhysicsActive = physics; }
+        }
+
+        /// <summary>Where the board goes in a structure: two free cells side by side at standing height, under its roof if it has one, nearest its middle.</summary>
+        private static Vector3i Spot(World w, BoundsInt b, int level)
+        {
+            Vector3 mid = new Vector3(b.center.x, 0f, b.center.z);
+            Vector3i best = new Vector3i(Mathf.RoundToInt(b.center.x), level + 1, b.zMin - 2);
+            float bestScore = float.MaxValue;
+            for (int x = b.xMin - 2; x <= b.xMax + 2; x++)
+                for (int z = b.zMin - 2; z <= b.zMax + 2; z++)
+                    for (int y = level + 1; y <= level + 2; y++)
+                    {
+                        if (!w.GetBlock(x, y, z).isair || !w.GetBlock(x - 1, y, z).isair || !w.GetBlock(x, y + 1, z).isair || !w.GetBlock(x - 1, y + 1, z).isair) continue;
+                        if (y == level + 2 && w.GetBlock(x, y - 1, z).isair && w.GetBlock(x - 1, y - 1, z).isair) continue; // not floating
+                        bool roof = false;
+                        for (int up = 2; up <= 5 && !roof; up++) roof = !w.GetBlock(x, y + up, z).isair;
+                        float score = Extraction.Flat(new Vector3(x, 0, z) - mid) + (roof ? 0f : 30f);
+                        if (score < bestScore) { bestScore = score; best = new Vector3i(x, y, z); }
+                    }
+            return best;
         }
 
         private static IEnumerable<Vector2Int> Perimeter(RectInt r)

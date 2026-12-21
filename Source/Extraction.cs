@@ -72,6 +72,9 @@ namespace Attrition
         public static BoundsInt Compound;
         public static readonly List<CampPiece> Pieces = new List<CampPiece>();
         public static RectInt Walls, Workshop;
+        public static string BoardStyle = "busstop";
+        public static int BoardTurn;
+        public static BoundsInt BoardPart;
         public static int Level;
         public static RectInt BuildArea;
         public static bool CampPlanned, CampBuilt;
@@ -198,6 +201,7 @@ namespace Attrition
         private static void Load()
         {
             Zones.Clear(); HasCamp = false; CampRadius = Settings.CampRadius;
+            BoardStyle = "busstop"; BoardTurn = 0; BoardPart = new BoundsInt();
             BoardPlaced = TradersPlaced = hand = CampPlanned = CampBuilt = false; Pieces.Clear(); BuildArea = Walls = Workshop = default; Level = 0; OldBoards.Clear(); Compound = new BoundsInt(); layoutVersion = 0; BoardAt = Vector3i.zero;
             if (file == null || !File.Exists(file)) return;
             try
@@ -222,6 +226,10 @@ namespace Attrition
                     RectInt R(string a) { Vector3 v0 = P((string)camp.Attribute(a)), v1 = P((string)camp.Attribute(a + "Size")); return new RectInt(Mathf.RoundToInt(v0.x), Mathf.RoundToInt(v0.z), Mathf.RoundToInt(v1.x), Mathf.RoundToInt(v1.z)); }
                     Walls = R("walls"); Workshop = R("workshop");
                     int.TryParse((string)camp.Attribute("level") ?? "0", out Level);
+                    BoardStyle = (string)camp.Attribute("boardStyle") ?? "stand";
+                    int.TryParse((string)camp.Attribute("boardTurn") ?? "0", out BoardTurn);
+                    Vector3 bp0 = P((string)camp.Attribute("boardPart")), bp1 = P((string)camp.Attribute("boardPartSize"));
+                    BoardPart = new BoundsInt(Mathf.RoundToInt(bp0.x), Mathf.RoundToInt(bp0.y), Mathf.RoundToInt(bp0.z), Mathf.RoundToInt(bp1.x), Mathf.RoundToInt(bp1.y), Mathf.RoundToInt(bp1.z));
                     int.TryParse((string)camp.Attribute("buildVersion") ?? "0", out int bv);
                     if (bv < BuildVersion && Walls.width > 0 && CampBuilt) { CampBuilt = false; rebuilt = true; } // built by an older version: again, in the same place
                     foreach (XElement pe in camp.Elements("piece"))
@@ -271,6 +279,8 @@ namespace Attrition
                 new XAttribute("walls", V(new Vector3(Walls.x, 0, Walls.y))), new XAttribute("wallsSize", V(new Vector3(Walls.width, 0, Walls.height))),
                 new XAttribute("workshop", V(new Vector3(Workshop.x, 0, Workshop.y))), new XAttribute("workshopSize", V(new Vector3(Workshop.width, 0, Workshop.height))),
                 new XAttribute("level", Level), new XAttribute("buildVersion", BuildVersion),
+                new XAttribute("boardStyle", BoardStyle ?? "stand"), new XAttribute("boardTurn", BoardTurn),
+                new XAttribute("boardPart", V(BoardPart.position)), new XAttribute("boardPartSize", V(BoardPart.size)),
                 Pieces.Select(h => new XElement("piece", new XAttribute("trader", h.Trader), new XAttribute("prefab", h.Prefab), new XAttribute("at", V(h.At.ToVector3())),
                     new XAttribute("crop", V(new Vector3(h.Crop.x, 0, h.Crop.y))), new XAttribute("cropSize", V(new Vector3(h.Crop.width, 0, h.Crop.height))),
                     new XAttribute("yOffset", h.YOffset), new XAttribute("pasted", h.Pasted ? "true" : "false"))),
@@ -951,6 +961,15 @@ namespace Attrition
                     Save();
                     return done + ". The raid board goes up once someone is near the camp.";
                 }
+                case "boardstyle":
+                {
+                    if (a.Count < 2) return "atraid boardstyle <" + string.Join("|", RaidCamp.Styles.Keys) + "|any prefab name> [turns 0-3]. Now: " + BoardStyle + " turned " + BoardTurn;
+                    if (Walls.width == 0 || !CampBuilt) return "only for a walled camp that's been built";
+                    int turn = a.Count > 2 && int.TryParse(a[2], out int t) ? ((t % 4) + 4) % 4 : 0;
+                    string done = RaidCamp.PlaceBoard(w, a[1], turn, Level);
+                    Save();
+                    return done;
+                }
                 case "board":
                 {
                     Vector3 at = At(1);
@@ -965,7 +984,7 @@ namespace Attrition
                 case "wipe": { RaidZone z = Zone(1); return $"{z.Name}: {Wipe(w, z)} chunks will be regenerated once nobody is near (at the next save)"; }
                 case "remove": { RaidZone z = Zone(1); Zones.Remove(z); Save(); return "removed " + z.Name; }
                 case "reset": { RaidZone z = Zone(1); GameManager.Instance.StartCoroutine(Reset(w, z, o => GameManager.Instance.StartCoroutine(Drop(w, o)))); return "resetting " + z.Name; }
-                default: return "atraid [status] | auto [zones] | camp [x z] [radius] | board [x z] | zone <name> [x z] <radius> <tier> | entry <zone> [x z] | exfil <zone> [x z|clear] | remove <zone> | reset <zone> | wipe <zone>";
+                default: return "atraid [status] | auto [zones] | camp [x z] [radius] | board [x z] | boardstyle <style> [turns] | zone <name> [x z] <radius> <tier> | entry <zone> [x z] | exfil <zone> [x z|clear] | remove <zone> | reset <zone> | wipe <zone>";
             }
         }
 
