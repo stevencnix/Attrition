@@ -21,8 +21,8 @@ namespace Attrition
     /// <summary>
     /// The extraction camp: one walled compound, made once on a world. Across the north the five traders' own
     /// buildings, cut out of their vanilla compounds; a plaza with the raid board; and behind a low fence the players'
-    /// section: a build yard (the only place in camp anyone can build) and a workshop strip kept clear for the
-    /// repairable cabins. The wall can't be broken, and everything in camp but the build yard is protected like a
+    /// section: a build yard (the only place in camp anyone can build) and a workshop strip where the
+    /// repairable stations stand. The wall can't be broken, and everything in camp but the build yard is protected like a
     /// trader's compound.
     /// </summary>
     public static class RaidCamp
