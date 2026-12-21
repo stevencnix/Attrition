@@ -1,29 +1,35 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
 namespace Attrition
 {
-    /// <summary>A trader's own house in camp.</summary>
-    public class TraderHut
+    /// <summary>One trader's main building, cut out of their vanilla compound and placed in the camp.</summary>
+    public class CampPiece
     {
         public string Trader;     // entity class, e.g. npcTraderBob
-        public Vector3i Origin;   // lowest corner of the footprint; y = floor level
-        public int Door;          // 0 +x, 1 -x, 2 +z, 3 -z
-        public bool Built;
-        public const int Size = 7;
-        public Vector3 Middle => new Vector3(Origin.x + Size / 2 + 0.5f, Origin.y + 1.05f, Origin.z + Size / 2 + 0.5f);
-        public RectInt Rect => new RectInt(Origin.x, Origin.z, Size, Size);
+        public string Prefab;     // e.g. trader_bob
+        public RectInt Crop;      // the part of the prefab taken (prefab x, z)
+        public int YOffset;
+        public Vector3i At;       // world position of the cut piece's corner, layer 0
+        public bool Pasted;
+        public Vector3 Middle => new Vector3(At.x + Crop.width / 2f, At.y - YOffset + 1f, At.z + Crop.height / 2f);
     }
 
     /// <summary>
-    /// Extraction camp, built once its ground is loaded: every trader the compound lacks gets a house of its own
-    /// round the compound, and there's a fenced build yard with lanterns, the only place in camp players can build.
+    /// The extraction camp: one walled compound, made once on a world. Across the north the five traders' own
+    /// buildings, cut out of their vanilla compounds; a plaza with the raid board; and behind a low fence the players'
+    /// section: a build yard (the only place in camp anyone can build) and a workshop strip kept clear for the
+    /// repairable cabins. The wall can't be broken, and everything in camp but the build yard is protected like a
+    /// trader's compound.
     /// </summary>
     public static class RaidCamp
     {
-        public const string WallBlock = "attritionHutWall", FenceBlock = "attritionFenceWall", PoleBlock = "attritionFencePole", Lantern = "lanternDecorLightYellow";
+        public const string WallBlock = "attritionCampWall", FenceBlock = "attritionFenceWall", PoleBlock = "attritionFencePole", Lantern = "lanternDecorLightYellow";
+        public static readonly string[] Order = { "trader_rekt", "trader_joel", "trader_bob", "trader_hugh", "trader_jen" };
+        private const int Gap = 6, Margin = 6, Plaza = 24, WallHigh = 6;
 
         private static bool Clearable(BlockValue b) => b.isair || b.Block is BlockPlant || b.Block.IsTerrainDecoration;
 
@@ -35,42 +41,184 @@ namespace Attrition
             return y;
         }
 
-        private static bool Loaded(World w, int x0, int z0, int x1, int z1)
+        private static RectInt Grow(RectInt r, int by) => new RectInt(r.x - by, r.y - by, r.width + 2 * by, r.height + 2 * by);
+
+        // ------------------------------------------------------------ cutting the buildings out
+
+        private static readonly Dictionary<string, (Prefab pf, RectInt crop, string trader)> cut = new Dictionary<string, (Prefab, RectInt, string)>();
+
+        /// <summary>
+        /// The trader's main building in a vanilla trader compound: the connected tall part round the trader's spawn
+        /// block, plus a few metres for steps and porches, inside the compound's own wall.
+        /// </summary>
+        public static bool Cut(string name, out Prefab pf, out RectInt crop, out string trader)
         {
-            for (int x = x0; x <= x1 + 15; x += 16)
-                for (int z = z0; z <= z1 + 15; z += 16)
-                    if (w.GetChunkFromWorldPos(Mathf.Min(x, x1), 0, Mathf.Min(z, z1)) == null) return false;
+            if (cut.TryGetValue(name, out var c)) { pf = c.pf; crop = c.crop; trader = c.trader; return pf != null; }
+            pf = new Prefab(); crop = default; trader = null;
+            if (!pf.Load(name)) { cut[name] = (null, default, null); pf = null; Log.Warning("[Attrition] Extraction: can't load the prefab " + name); return false; }
+            Vector3i s = pf.size;
+            int gy = -pf.yOffset;
+            var tall = new bool[s.x, s.z];
+            int sx = -1, sz = -1;
+            for (int x = 0; x < s.x; x++)
+                for (int z = 0; z < s.z; z++)
+                {
+                    int top = -1;
+                    for (int y = s.y - 1; y >= 0; y--)
+                    {
+                        BlockValue b = pf.GetBlock(x, y, z);
+                        if (b.Block is BlockSpawnEntity) { sx = x; sz = z; }
+                        if (top < 0 && !b.isair && !(b.Block is BlockPlant)) top = y;
+                    }
+                    tall[x, z] = x >= 3 && z >= 3 && x < s.x - 3 && z < s.z - 3 && top - gy >= 7; // the building's walls and roof, not the compound's wall
+                }
+            if (sx < 0) { Log.Warning($"[Attrition] Extraction: no trader in {name}"); cut[name] = (null, default, null); pf = null; return false; }
+            // Start from the tall column nearest the trader.
+            Vector2Int start = new Vector2Int(-1, -1);
+            float best = float.MaxValue;
+            for (int x = 0; x < s.x; x++)
+                for (int z = 0; z < s.z; z++)
+                    if (tall[x, z]) { float d = (x - sx) * (x - sx) + (z - sz) * (z - sz); if (d < best) { best = d; start = new Vector2Int(x, z); } }
+            int x0 = sx, z0 = sz, x1 = sx, z1 = sz;
+            if (start.x >= 0)
+            {
+                var seen = new bool[s.x, s.z];
+                var q = new Queue<Vector2Int>();
+                q.Enqueue(start); seen[start.x, start.y] = true;
+                while (q.Count > 0)
+                {
+                    Vector2Int p = q.Dequeue();
+                    x0 = Mathf.Min(x0, p.x); x1 = Mathf.Max(x1, p.x); z0 = Mathf.Min(z0, p.y); z1 = Mathf.Max(z1, p.y);
+                    for (int dx = -1; dx <= 1; dx++)
+                        for (int dz = -1; dz <= 1; dz++)
+                        {
+                            int nx = p.x + dx, nz = p.y + dz;
+                            if (nx < 0 || nz < 0 || nx >= s.x || nz >= s.z || seen[nx, nz] || !tall[nx, nz]) continue;
+                            seen[nx, nz] = true; q.Enqueue(new Vector2Int(nx, nz));
+                        }
+                }
+            }
+            x0 = Mathf.Max(3, x0 - 3); z0 = Mathf.Max(3, z0 - 3); x1 = Mathf.Min(s.x - 4, x1 + 3); z1 = Mathf.Min(s.z - 4, z1 + 3);
+            // never much more than the building: keep it round the trader if something tall joined on
+            if (x1 - x0 > 40) { x0 = Mathf.Clamp(sx - 20, 3, s.x - 44); x1 = x0 + 40; }
+            if (z1 - z0 > 40) { z0 = Mathf.Clamp(sz - 20, 3, s.z - 44); z1 = z0 + 40; }
+            crop = new RectInt(x0, z0, x1 - x0 + 1, z1 - z0 + 1);
+            string who = "npcTrader" + char.ToUpperInvariant(name[7]) + name.Substring(8);
+            trader = EntityClass.list.ContainsKey(EntityClass.FromString(who)) ? who : null;
+            cut[name] = (pf, crop, trader);
             return true;
         }
 
-        private static RectInt Grow(RectInt r, int by) => new RectInt(r.x - by, r.y - by, r.width + 2 * by, r.height + 2 * by);
-
-        /// <summary>The trader the compound came with, from its building's name (trader_bob and so on).</summary>
-        private static string HomeTrader(DynamicPrefabDecorator dec, RectInt compound)
+        /// <summary>A new prefab of just the cut part, with paint, terrain shape, water and containers.</summary>
+        private static Prefab Piece(Prefab pf, RectInt crop)
         {
-            if (dec == null || compound.width == 0) return null;
-            var c = new Vector2Int(compound.x + compound.width / 2, compound.y + compound.height / 2);
-            foreach (PrefabInstance pi in dec.allPrefabs)
+            var p = new Prefab(new Vector3i(crop.width, pf.size.y, crop.height)) { yOffset = pf.yOffset };
+            for (int x = 0; x < crop.width; x++)
+                for (int z = 0; z < crop.height; z++)
+                    for (int y = 0; y < pf.size.y; y++)
+                    {
+                        int ox = x + crop.x, oz = z + crop.y;
+                        p.SetBlock(x, y, z, pf.GetBlock(ox, y, oz));
+                        p.SetDensity(x, y, z, pf.GetDensity(ox, y, oz));
+                        p.SetTexture(x, y, z, pf.GetTexture(ox, y, oz));
+                        WaterValue wv = pf.GetWater(ox, y, oz);
+                        if (wv.HasMass()) p.SetWater(x, y, z, wv);
+                    }
+            var off = new Vector3i(crop.x, 0, crop.y);
+            foreach (var kv in pf.tileEntities)
             {
-                if (pi.prefab == null || !pi.prefab.bTraderArea) continue;
-                var r = new RectInt(pi.boundingBoxPosition.x, pi.boundingBoxPosition.z, pi.boundingBoxSize.x, pi.boundingBoxSize.z);
-                if (!r.Contains(c)) continue;
-                string n = (pi.name ?? "").ToLowerInvariant();
-                foreach (string t in RaidLayout.TraderClasses)
-                    if (n.Contains(t.Substring("npcTrader".Length).ToLowerInvariant())) return t;
+                Vector3i k = kv.Key - off;
+                if (k.x < 0 || k.z < 0 || k.x >= crop.width || k.z >= crop.height) continue;
+                TileEntity te = kv.Value.Clone();
+                te.localChunkPos = k;
+                p.tileEntities[k] = te;
             }
-            return null;
+            return p;
         }
 
-        /// <summary>
-        /// Server: decide where the houses and the build yard go. False while the ground round the camp isn't loaded.
-        /// </summary>
-        private static ChunkManager.ChunkObserver watch;
+        // ------------------------------------------------------------ choosing the site
 
         /// <summary>
-        /// Server: while the camp is still to be built and someone is near it, keep all its ground loaded (the houses
-        /// and the yard can be further out than a player sees). Let go once it's built.
+        /// Server, when a world's layout is made: the compound's size from the buildings, and the flattest open forest
+        /// ground for it near the middle of the map. Sets the camp; false if the buildings can't be had.
         /// </summary>
+        public static bool Choose(World w, out string why)
+        {
+            why = "";
+            var pieces = new List<CampPiece>();
+            foreach (string n in Order)
+                if (Cut(n, out Prefab pf, out RectInt crop, out string trader) && trader != null)
+                    pieces.Add(new CampPiece { Prefab = n, Trader = trader, Crop = crop, YOffset = pf.yOffset });
+            if (pieces.Count == 0) { why = "the trader buildings couldn't be loaded"; return false; }
+
+            int row = pieces.Max(p => p.Crop.height);
+            int width = pieces.Sum(p => p.Crop.width) + Gap * (pieces.Count - 1) + 2 * Margin;
+            int players = Mathf.Max(30, Settings.BuildArea);
+            int depth = Margin + players + Plaza + row + Margin;
+
+            DynamicPrefabDecorator dec = GameManager.Instance.GetDynamicPrefabDecorator();
+            var avoid = dec?.allPrefabs.Select(pi => Grow(new RectInt(pi.boundingBoxPosition.x, pi.boundingBoxPosition.z, pi.boundingBoxSize.x, pi.boundingBoxSize.z), 10)).ToList() ?? new List<RectInt>();
+            HeightMap hm = (w.ChunkCache?.ChunkProvider as ChunkProviderGenerateWorldFromRaw)?.heightMap;
+            IBiomeProvider bp = w.ChunkCache?.ChunkProvider?.GetBiomeProvider();
+            w.GetWorldExtent(out Vector3i min, out Vector3i max);
+            int half = Mathf.Max(256, Mathf.Min(max.x - min.x, max.z - min.z) / 2 - Mathf.Max(width, depth) - 64);
+            Vector2Int mid = new Vector2Int((min.x + max.x) / 2, (min.z + max.z) / 2);
+
+            RectInt site = default;
+            float bestScore = float.MaxValue;
+            for (int x = mid.x - half; x <= mid.x + half - width; x += 32)
+                for (int z = mid.y - half; z <= mid.y + half - depth; z += 32)
+                {
+                    var r = new RectInt(x, z, width, depth);
+                    if (avoid.Any(a => a.Overlaps(r))) continue;
+                    float score = (r.center - (Vector2)mid).magnitude / 25f;
+                    int forest = 0, n = 0;
+                    float lo = float.MaxValue, hi = float.MinValue;
+                    for (int sx = r.xMin; sx <= r.xMax; sx += 12)
+                        for (int sz = r.yMin; sz <= r.yMax; sz += 12)
+                        {
+                            n++;
+                            if (bp?.GetBiomeAt(sx, sz)?.m_BiomeType == BiomeDefinition.BiomeType.PineForest) forest++;
+                            if (hm != null) { float h = hm.GetAt(sx - min.x, sz - min.z); lo = Mathf.Min(lo, h); hi = Mathf.Max(hi, h); }
+                        }
+                    if (bp != null && forest < n) score += 400f + (n - forest) * 20f; // the camp is all in the forest if it can be
+                    if (hm != null) { score += (hi - lo) * 12f; if (hi - lo > 20f) continue; }
+                    if (score < bestScore) { bestScore = score; site = r; }
+                }
+            if (site.width == 0) { why = "no open ground big enough"; return false; }
+
+            // Lay the compound out in the site: buildings along the north wall, plaza, players to the south.
+            int cx = site.x + Margin;
+            foreach (CampPiece p in pieces)
+            {
+                p.At = new Vector3i(cx, 0, site.yMax - Margin - p.Crop.height);
+                cx += p.Crop.width + Gap;
+            }
+            int south = site.y + Margin;
+            int yardWidth = Mathf.RoundToInt((site.width - 2 * Margin) * 0.6f);
+            Extraction.Pieces.Clear(); Extraction.Pieces.AddRange(pieces);
+            Extraction.Walls = site;
+            Extraction.BuildArea = new RectInt(site.x + Margin, south, yardWidth, players);
+            Extraction.Workshop = new RectInt(site.x + Margin + yardWidth + 4, south, site.width - 2 * Margin - yardWidth - 4, players);
+            Extraction.BoardAt = new Vector3i(site.x + site.width / 2, 0, south + players + Plaza / 2);
+            Extraction.BoardPlaced = false;
+            Extraction.Level = 0;
+            Extraction.CampPlanned = true;
+            Extraction.CampBuilt = false;
+            Extraction.HasCamp = true;
+            Extraction.Camp = new Vector3(site.center.x, 0f, site.center.y);
+            Extraction.CampRadius = new Vector2(site.width, site.height).magnitude / 2f;
+            Extraction.Compound = new BoundsInt();
+            why = $"walled compound {site.width} x {site.height} m at {site.x},{site.y} with {pieces.Count} trader buildings";
+            return true;
+        }
+
+        // ------------------------------------------------------------ building it
+
+        private static ChunkManager.ChunkObserver watch;
+        private static bool building;
+
+        /// <summary>Server: while the camp is still to be built and someone is near it, keep all its ground loaded.</summary>
         public static void Watch(World w, bool needed)
         {
             if (!needed)
@@ -79,204 +227,151 @@ namespace Attrition
                 return;
             }
             if (watch != null || !Extraction.HasCamp) return;
-            if (!w.Players.list.Any(p => Extraction.Flat(p.position - Extraction.Camp) < Extraction.CampRadius + 100f)) return;
-            BoundsInt cb = Extraction.Compound;
-            int reach = Mathf.Max(cb.size.x, cb.size.z) / 2 + Settings.BuildArea + 45 + 16;
-            Vector3 at = cb.size.x > 0 ? new Vector3(cb.center.x, 60f, cb.center.z) : Extraction.Camp + new Vector3(0f, 60f, 0f);
-            watch = w.m_ChunkManager.AddChunkObserver(at, false, Mathf.CeilToInt(reach / 16f) + 1, -1);
+            if (!w.Players.list.Any(p => Extraction.Flat(p.position - Extraction.Camp) < Extraction.CampRadius + 150f)) return;
+            RectInt r = Extraction.Walls;
+            int reach = Mathf.Max(r.width, r.height) / 2 + 32;
+            watch = w.m_ChunkManager.AddChunkObserver(new Vector3(r.center.x, 60f, r.center.y), false, Mathf.CeilToInt(reach / 16f) + 1, -1);
             Log.Out("[Attrition] Extraction: loading the camp's ground to build it");
         }
 
-        public static void Forget() { watch = null; }
+        public static void Forget() { watch = null; building = false; }
 
-        public static bool Plan(World w)
+        private static bool Loaded(World w, RectInt r)
         {
-            BoundsInt cb = Extraction.Compound;
-            bool has = cb.size.x > 0;
-            RectInt compound = has ? new RectInt(cb.x, cb.z, cb.size.x, cb.size.z) : new RectInt(Mathf.RoundToInt(Extraction.Camp.x), Mathf.RoundToInt(Extraction.Camp.z), 0, 0);
-            Vector2 mid = compound.center;
-            int yard = Settings.BuildArea;
-            int reach = Mathf.Max(compound.width, compound.height) / 2 + yard + 45;
-            int x0 = Mathf.RoundToInt(mid.x) - reach, z0 = Mathf.RoundToInt(mid.y) - reach, x1 = Mathf.RoundToInt(mid.x) + reach, z1 = Mathf.RoundToInt(mid.y) + reach;
-            if (!Loaded(w, x0, z0, x1, z1)) return false;
+            for (int x = r.xMin; x <= r.xMax + 15; x += 16)
+                for (int z = r.yMin; z <= r.yMax + 15; z += 16)
+                    if (w.GetChunkFromWorldPos(Mathf.Min(x, r.xMax), 0, Mathf.Min(z, r.yMax)) == null) return false;
+            return true;
+        }
 
-            DynamicPrefabDecorator dec = GameManager.Instance.GetDynamicPrefabDecorator();
-            var avoid = new List<RectInt>();
-            if (dec != null)
-                foreach (PrefabInstance pi in dec.allPrefabs)
-                {
-                    var r = new RectInt(pi.boundingBoxPosition.x, pi.boundingBoxPosition.z, pi.boundingBoxSize.x, pi.boundingBoxSize.z);
-                    if (has && r.Overlaps(compound)) continue; // the compound itself: its yard is checked block by block
-                    if (r.xMax < x0 - 20 || r.xMin > x1 + 20 || r.yMax < z0 - 20 || r.yMin > z1 + 20) continue;
-                    avoid.Add(Grow(r, 2));
-                }
+        /// <summary>Server: build the compound once its ground is loaded. True once it's built.</summary>
+        public static bool Tick(World w)
+        {
+            if (Extraction.CampBuilt) { Watch(w, false); return true; }
+            Watch(w, true);
+            if (building || !Loaded(w, Grow(Extraction.Walls, 4))) return false;
+            building = true;
+            GameManager.Instance.StartCoroutine(Build(w));
+            return false;
+        }
 
-            string home = HomeTrader(dec, compound);
-            var taken = new HashSet<string>();
-            if (home != null) taken.Add(home);
-            var huts = new List<TraderHut>();
-            var used = new List<RectInt>();
-            if (has) used.Add(Grow(compound, 0));
+        private static IEnumerator Build(World w)
+        {
+            GameManager gm = GameManager.Instance;
+            RectInt r = Extraction.Walls;
+            Log.Out($"[Attrition] Extraction: building the camp at {r.x},{r.y} ({r.width} x {r.height} m)");
 
-            // Houses: nearest the compound first, inside its yard if there's room, else round it.
-            var order = new List<Vector2Int>();
-            for (int x = x0; x <= x1; x += 2)
-                for (int z = z0; z <= z1; z += 2)
-                    order.Add(new Vector2Int(x, z));
-            order.Sort((a, b) => (a - mid).sqrMagnitude.CompareTo((b - mid).sqrMagnitude));
-            foreach (string t in RaidLayout.TraderClasses)
+            // The level: the middle height of the ground.
+            var hs = new List<int>();
+            for (int x = r.xMin; x < r.xMax; x += 4)
+                for (int z = r.yMin; z < r.yMax; z += 4)
+                    hs.Add(Ground(w, x, z));
+            hs.Sort();
+            int level = hs[hs.Count / 2];
+            Extraction.Level = level;
+
+            BlockValue dirt = Block.GetBlockValue("terrDirt"), top = Block.GetBlockValue("terrForestGround");
+            if (top.isair) top = dirt;
+
+            // Level the ground: cut down to it, fill up to it, no trees, no water.
+            RectInt flat = Grow(r, 2);
+            for (int x = flat.xMin; x < flat.xMax; x++)
             {
-                if (taken.Contains(t)) continue;
-                foreach (Vector2Int p in order)
+                var changes = new List<BlockChangeInfo>();
+                NetPackageWaterSet water = NetPackageManager.GetPackage<NetPackageWaterSet>();
+                bool wet = false;
+                for (int z = flat.yMin; z < flat.yMax; z++)
                 {
-                    if (!HutFits(w, p.x, p.y, compound, has, avoid, used, out int floor)) continue;
-                    var h = new TraderHut { Trader = t, Origin = new Vector3i(p.x, floor, p.y) };
-                    Vector2 d = mid - h.Rect.center;
-                    h.Door = Mathf.Abs(d.x) >= Mathf.Abs(d.y) ? (d.x > 0 ? 0 : 1) : (d.y > 0 ? 2 : 3);
-                    huts.Add(h);
-                    used.Add(Grow(h.Rect, 3));
-                    break;
+                    int h = w.GetHeight(x, z);
+                    for (int y = level + 1; y <= Mathf.Max(h, level + 1) + 1; y++)
+                    {
+                        if (!w.GetBlock(x, y, z).isair) changes.Add(new BlockChangeInfo(new Vector3i(x, y, z), BlockValue.Air, MarchingCubes.DensityAir));
+                        if (w.GetWater(x, y, z).HasMass()) { water.AddChange(x, y, z, WaterValue.Empty); wet = true; }
+                    }
+                    for (int y = level - 4; y <= level; y++)
+                    {
+                        BlockValue b = w.GetBlock(x, y, z);
+                        bool terrain = !b.isair && b.Block.shape.IsTerrain();
+                        if (y == level || !terrain) changes.Add(new BlockChangeInfo(new Vector3i(x, y, z), y == level ? top : dirt, MarchingCubes.DensityTerrain));
+                    }
                 }
+                gm.SetBlocksRPC(changes);
+                if (wet) gm.SetWaterRPC(water);
+                if (x % 4 == 0) yield return null;
+            }
+            yield return null;
+
+            // The traders' buildings.
+            foreach (CampPiece p in Extraction.Pieces)
+            {
+                if (!Cut(p.Prefab, out Prefab pf, out RectInt crop, out _)) continue;
+                Prefab piece = Piece(pf, crop);
+                p.At = new Vector3i(p.At.x, level + 1 + pf.yOffset, p.At.z);
+                piece.CopyIntoRPC(gm, p.At, true);
+                p.Pasted = true;
+                Log.Out($"[Attrition] Extraction: {p.Prefab} building ({crop.width} x {crop.height}) placed at {p.At}");
+                yield return null;
             }
 
-            // The build yard: the flattest open square near the compound.
-            RectInt best = default;
-            float bestScore = float.MaxValue;
-            for (int size = yard; size >= 20 && bestScore == float.MaxValue; size -= 10)
-                for (int x = x0; x <= x1 - size; x += 4)
-                    for (int z = z0; z <= z1 - size; z += 4)
-                    {
-                        var r = new RectInt(x, z, size, size);
-                        RectInt g = Grow(r, 3);
-                        if (avoid.Any(a => a.Overlaps(g)) || used.Any(u => u.Overlaps(g))) continue;
-                        int lo = int.MaxValue, hi = int.MinValue, wet = 0, n = 0;
-                        for (int sx = r.xMin; sx < r.xMax; sx += 3)
-                            for (int sz = r.yMin; sz < r.yMax; sz += 3)
-                            {
-                                int y = Ground(w, sx, sz);
-                                lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); n++;
-                                if (w.IsWater(sx, y + 1, sz)) wet++;
-                            }
-                        if (hi - lo > 12 || wet > n / 30) continue;
-                        float score = (hi - lo) * 4f + (r.center - mid).magnitude;
-                        if (score < bestScore) { bestScore = score; best = r; }
-                    }
-
-            Extraction.Huts.Clear(); Extraction.Huts.AddRange(huts);
-            Extraction.BuildArea = best;
-            Extraction.CampPlanned = true;
-            Extraction.CampBuilt = false;
-
-            // The camp reaches round all of it.
-            float far = 30f;
-            var corners = new List<Vector2>();
-            if (has) corners.AddRange(new[] { new Vector2(compound.xMin, compound.yMin), new Vector2(compound.xMax, compound.yMax), new Vector2(compound.xMin, compound.yMax), new Vector2(compound.xMax, compound.yMin) });
-            foreach (TraderHut h in huts) { corners.Add(h.Rect.min); corners.Add(h.Rect.max); }
-            if (best.width > 0) corners.AddRange(new[] { best.min, best.max, new Vector2(best.xMin, best.yMax), new Vector2(best.xMax, best.yMin) });
-            Vector2 cc = new Vector2(Extraction.Camp.x, Extraction.Camp.z);
-            foreach (Vector2 c in corners) far = Mathf.Max(far, (c - cc).magnitude);
-            Extraction.CampRadius = Mathf.Max(Settings.CampRadius, far + 15f);
-            foreach (RaidZone z in Extraction.Zones) // never into a zone
-                Extraction.CampRadius = Mathf.Min(Extraction.CampRadius, Mathf.Max(Settings.CampRadius, Extraction.Flat(z.Center - Extraction.Camp) - z.Radius - 10f));
-            Log.Out($"[Attrition] Extraction: camp planned: {huts.Count} trader houses ({(home ?? "no compound trader")} has the compound), build yard {(best.width > 0 ? $"{best.width} m at {best.x},{best.y}" : "none found")}, camp radius {Extraction.CampRadius:0}");
-            return true;
-        }
-
-        private static bool HutFits(World w, int x0, int z0, RectInt compound, bool has, List<RectInt> avoid, List<RectInt> used, out int floor)
-        {
-            floor = 0;
-            var r = new RectInt(x0, z0, TraderHut.Size, TraderHut.Size);
-            RectInt g = Grow(r, 1);
-            if (avoid.Any(a => a.Overlaps(g))) return false;
-            bool inside = has && compound.Contains(Vector2Int.FloorToInt(r.min)) && compound.Contains(Vector2Int.FloorToInt(r.max));
-            if (used.Skip(has ? 1 : 0).Any(u => u.Overlaps(g))) return false;
-            if (has && !inside && Grow(compound, 2).Overlaps(g)) return false; // not across the compound's wall
-            int lo = int.MaxValue, hi = int.MinValue;
-            for (int x = g.xMin; x < g.xMax; x++)
-                for (int z = g.yMin; z < g.yMax; z++)
-                {
-                    int y = Ground(w, x, z);
-                    lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y);
-                    if (hi - lo > 2) return false;
-                    if (w.IsWater(x, y + 1, z)) return false;
-                }
-            floor = hi;
-            for (int x = r.xMin; x < r.xMax; x++)
-                for (int z = r.yMin; z < r.yMax; z++)
-                    for (int y = floor + 1; y <= floor + 5; y++)
-                        if (!Clearable(w.GetBlock(x, y, z))) return false;
-            return true;
-        }
-
-        private static void Set(World w, int x, int y, int z, BlockValue bv) => w.SetBlockRPC(new Vector3i(x, y, z), bv);
-
-        /// <summary>Server: put up the houses and the yard fence, and bring each trader to its house.</summary>
-        public static void Build(World w)
-        {
+            // The wall, with lanterns along the top.
             BlockValue wall = Block.GetBlockValue(WallBlock), fence = Block.GetBlockValue(FenceBlock), pole = Block.GetBlockValue(PoleBlock), lamp = Block.GetBlockValue(Lantern);
-            if (wall.isair || fence.isair || pole.isair) { Log.Warning("[Attrition] Extraction: camp blocks missing from blocks.xml"); Extraction.CampBuilt = true; return; }
-
-            foreach (TraderHut h in Extraction.Huts.Where(h => !h.Built))
+            var ring = new List<BlockChangeInfo>();
+            int i = 0;
+            foreach (Vector2Int c in Perimeter(r))
             {
-                int fy = h.Origin.y, n = TraderHut.Size, mid = n / 2;
-                for (int dx = 0; dx < n; dx++)
-                    for (int dz = 0; dz < n; dz++)
-                    {
-                        int x = h.Origin.x + dx, z = h.Origin.z + dz;
-                        for (int y = Ground(w, x, z) + 1; y <= fy; y++) Set(w, x, y, z, wall); // a level floor
-                        bool edge = dx == 0 || dz == 0 || dx == n - 1 || dz == n - 1;
-                        bool door = h.Door switch
-                        {
-                            0 => dx == n - 1 && (dz == mid || dz == mid - 1),
-                            1 => dx == 0 && (dz == mid || dz == mid - 1),
-                            2 => dz == n - 1 && (dx == mid || dx == mid - 1),
-                            _ => dz == 0 && (dx == mid || dx == mid - 1),
-                        };
-                        for (int y = fy + 1; y <= fy + 3; y++)
-                            Set(w, x, y, z, edge && !(door && y <= fy + 2) ? wall : BlockValue.Air);
-                        Set(w, x, fy + 4, z, wall); // roof
-                        for (int y = fy + 5; y <= fy + 6; y++) if (Clearable(w.GetBlock(x, y, z))) Set(w, x, y, z, BlockValue.Air);
-                    }
-                if (!lamp.isair)
-                {
-                    Set(w, h.Origin.x + 1, fy + 1, h.Origin.z + 1, lamp);
-                    Set(w, h.Origin.x + n - 2, fy + 1, h.Origin.z + n - 2, lamp);
-                    Set(w, h.Origin.x + mid, fy + 5, h.Origin.z + mid, lamp);
-                }
-                h.Built = true;
+                for (int y = level - 3; y <= level + WallHigh; y++) ring.Add(new BlockChangeInfo(new Vector3i(c.x, y, c.y), wall, MarchingCubes.DensityTerrain));
+                if (++i % 10 == 0 && !lamp.isair) ring.Add(new BlockChangeInfo(new Vector3i(c.x, level + WallHigh + 1, c.y), lamp, MarchingCubes.DensityAir));
             }
+            gm.SetBlocksRPC(ring);
+            yield return null;
 
-            RectInt r = Extraction.BuildArea;
-            if (r.width > 0)
+            // A low fence between the plaza and the players' section, open in the middle.
+            var line = new List<BlockChangeInfo>();
+            int fz = Extraction.BuildArea.yMax + 1, mx = r.x + r.width / 2;
+            for (int x = r.xMin + 1; x < r.xMax - 1; x++)
             {
-                Vector2 to = (Extraction.Compound.size.x > 0 ? new Vector2(Extraction.Compound.center.x, Extraction.Compound.center.z) : new Vector2(Extraction.Camp.x, Extraction.Camp.z)) - r.center;
-                int gateSide = Mathf.Abs(to.x) >= Mathf.Abs(to.y) ? (to.x > 0 ? 0 : 1) : (to.y > 0 ? 2 : 3);
-                int i = 0;
-                foreach (Vector2Int c in Perimeter(r))
+                if (Mathf.Abs(x - mx) <= 4) continue;
+                line.Add(new BlockChangeInfo(new Vector3i(x, level + 1, fz), fence, MarchingCubes.DensityAir));
+                line.Add(new BlockChangeInfo(new Vector3i(x, level + 2, fz), pole, MarchingCubes.DensityAir));
+                if ((x - r.xMin) % 8 == 0 || Mathf.Abs(x - mx) == 5)
                 {
-                    i++;
-                    bool gate = GateAt(r, gateSide, c, 0), gatePost = GateAt(r, gateSide, c, 1) && !gate;
-                    bool corner = (c.x == r.xMin || c.x == r.xMax - 1) && (c.y == r.yMin || c.y == r.yMax - 1);
-                    int g = Ground(w, c.x, c.y);
-                    if (gate)
-                    {
-                        for (int y = g + 1; y <= g + 3; y++) if (Clearable(w.GetBlock(c.x, y, c.y))) Set(w, c.x, y, c.y, BlockValue.Air);
-                        continue;
-                    }
-                    Set(w, c.x, g + 1, c.y, fence);
-                    Set(w, c.x, g + 2, c.y, pole);
-                    if (corner || gatePost || i % 8 == 0)
-                    {
-                        Set(w, c.x, g + 3, c.y, pole);
-                        if (!lamp.isair) Set(w, c.x, g + 4, c.y, lamp);
-                    }
-                    else if (Clearable(w.GetBlock(c.x, g + 3, c.y))) Set(w, c.x, g + 3, c.y, BlockValue.Air);
+                    line.Add(new BlockChangeInfo(new Vector3i(x, level + 3, fz), pole, MarchingCubes.DensityAir));
+                    if (!lamp.isair) line.Add(new BlockChangeInfo(new Vector3i(x, level + 4, fz), lamp, MarchingCubes.DensityAir));
                 }
             }
+            // and one between the build yard and the workshop strip
+            int wx = Extraction.Workshop.xMin - 2;
+            for (int z = Extraction.BuildArea.yMin; z < Extraction.BuildArea.yMax; z++)
+            {
+                if (Mathf.Abs(z - (int)Extraction.BuildArea.center.y) <= 3) continue;
+                line.Add(new BlockChangeInfo(new Vector3i(wx, level + 1, z), fence, MarchingCubes.DensityAir));
+                line.Add(new BlockChangeInfo(new Vector3i(wx, level + 2, z), pole, MarchingCubes.DensityAir));
+            }
+            gm.SetBlocksRPC(line);
+            yield return null;
 
-            PlaceTraders(w);
+            // The raid board on its stand in the plaza.
+            Vector3i g = new Vector3i(Extraction.BoardAt.x, level, Extraction.BoardAt.z);
+            BlockValue post = Block.GetBlockValue(RaidLayout.PostBlock);
+            var stand = new List<BlockChangeInfo>();
+            for (int y = 1; y <= 3; y++)
+            {
+                stand.Add(new BlockChangeInfo(new Vector3i(g.x - 2, g.y + y, g.z), post, MarchingCubes.DensityAir));
+                stand.Add(new BlockChangeInfo(new Vector3i(g.x + 1, g.y + y, g.z), post, MarchingCubes.DensityAir));
+            }
+            stand.Add(new BlockChangeInfo(g + Vector3i.up, post, MarchingCubes.DensityAir));
+            stand.Add(new BlockChangeInfo(g + new Vector3i(-1, 1, 0), post, MarchingCubes.DensityAir));
+            gm.SetBlocksRPC(stand);
+            BlockValue board = Block.GetBlockValue(BlockAttritionRaidBoard.Name);
+            board.rotation = 0;
+            Extraction.BoardAt = g + new Vector3i(0, 2, 0);
+            w.SetBlockRPC(Extraction.BoardAt, board);
+            Extraction.BoardPlaced = true;
+
             Extraction.CampBuilt = true;
-            Log.Out($"[Attrition] Extraction: camp built: {Extraction.Huts.Count} trader houses, build yard {(r.width > 0 ? r.width + " m" : "none")}");
+            building = false;
+            Extraction.SaveNow();
+            Log.Out($"[Attrition] Extraction: camp built at level {level}: {Extraction.Pieces.Count(p => p.Pasted)} trader buildings, wall {r.width} x {r.height}, board at {Extraction.BoardAt}");
         }
 
         private static IEnumerable<Vector2Int> Perimeter(RectInt r)
@@ -285,48 +380,46 @@ namespace Attrition
             for (int z = r.yMin + 1; z < r.yMax - 1; z++) { yield return new Vector2Int(r.xMin, z); yield return new Vector2Int(r.xMax - 1, z); }
         }
 
-        /// <summary>A 4-wide gate in the middle of one side (plus one more each way for its posts).</summary>
-        private static bool GateAt(RectInt r, int side, Vector2Int c, int extra)
+        // ------------------------------------------------------------ rules
+
+        /// <summary>Inside the camp's wall (or its circle, for camps without one).</summary>
+        public static bool Inside(Vector3 p)
         {
-            int mx = r.xMin + r.width / 2, mz = r.yMin + r.height / 2;
-            return side switch
-            {
-                0 => c.x == r.xMax - 1 && c.y >= mz - 2 - extra && c.y < mz + 2 + extra,
-                1 => c.x == r.xMin && c.y >= mz - 2 - extra && c.y < mz + 2 + extra,
-                2 => c.y == r.yMax - 1 && c.x >= mx - 2 - extra && c.x < mx + 2 + extra,
-                _ => c.y == r.yMin && c.x >= mx - 2 - extra && c.x < mx + 2 + extra,
-            };
+            RectInt r = Extraction.Walls;
+            return r.width > 0 ? p.x >= r.xMin && p.x < r.xMax && p.z >= r.yMin && p.z < r.yMax : Extraction.Flat(p - Extraction.Camp) <= Extraction.CampRadius;
         }
 
-        /// <summary>Server: each house's trader stands in it, facing the door (moved there if it's already in camp).</summary>
-        public static void PlaceTraders(World w)
-        {
-            foreach (TraderHut h in Extraction.Huts)
-            {
-                int cls = EntityClass.FromString(h.Trader);
-                if (!EntityClass.list.ContainsKey(cls)) continue;
-                Vector3 at = h.Middle;
-                Vector3 door = h.Door switch { 0 => Vector3.right, 1 => Vector3.left, 2 => Vector3.forward, _ => Vector3.back };
-                float yaw = Mathf.Atan2(door.x, door.z) * Mathf.Rad2Deg;
-                Entity t = w.Entities.list.FirstOrDefault(e => e is EntityTrader && e.entityClass == cls && Extraction.Flat(e.position - Extraction.Camp) <= Extraction.CampRadius + 30f);
-                if (t != null)
-                {
-                    if (Extraction.Flat(t.position - at) > 1.5f) { t.SetPosition(at); t.SetRotation(new Vector3(0f, yaw, 0f)); }
-                    continue;
-                }
-                t = EntityFactory.CreateEntity(cls, at, new Vector3(0f, yaw, 0f));
-                t.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
-                w.SpawnEntityInWorld(t);
-            }
-        }
-
-        /// <summary>In camp, building only goes in the build yard (when the camp has one).</summary>
+        /// <summary>In camp, only the build yard can be built in.</summary>
         public static bool MayBuild(Vector3i at)
         {
             if (!Extraction.InCamp(at.ToVector3())) return true;
             RectInt r = Extraction.BuildArea;
             if (r.width == 0) return true;
-            return at.x > r.xMin && at.x < r.xMax - 1 && at.z > r.yMin && at.z < r.yMax - 1;
+            return at.x >= r.xMin && at.x < r.xMax && at.z >= r.yMin && at.z < r.yMax;
+        }
+
+        /// <summary>Protected like a trader's compound: in a walled camp but not in its build yard.</summary>
+        public static bool Protected(Vector3i at) => Extraction.On && Extraction.HasCamp && Extraction.Walls.width > 0 && Extraction.InCamp(at.ToVector3()) && !MayBuild(at);
+    }
+
+    /// <summary>The camp outside the build yard can't be damaged or built on (the game's own trader protection).</summary>
+    [HarmonyLib.HarmonyPatch(typeof(World), nameof(World.IsWithinTraderArea), new[] { typeof(Vector3i) })]
+    public static class Patch_CampProtected
+    {
+        public static void Postfix(Vector3i _worldBlockPos, ref bool __result)
+        {
+            if (!__result && RaidCamp.Protected(_worldBlockPos)) __result = true;
+        }
+    }
+
+    [HarmonyLib.HarmonyPatch(typeof(World), nameof(World.IsWithinTraderArea), new[] { typeof(Vector3i), typeof(Vector3i) })]
+    public static class Patch_CampProtectedBox
+    {
+        public static void Postfix(Vector3i _minPos, Vector3i _maxPos, ref bool __result)
+        {
+            if (__result || !Extraction.On || Extraction.Walls.width == 0) return;
+            if (RaidCamp.Protected(_minPos) || RaidCamp.Protected(_maxPos) || RaidCamp.Protected(new Vector3i(_minPos.x, _minPos.y, _maxPos.z)) || RaidCamp.Protected(new Vector3i(_maxPos.x, _minPos.y, _minPos.z)))
+                __result = true;
         }
     }
 }

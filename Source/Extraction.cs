@@ -70,11 +70,13 @@ namespace Attrition
         public static Vector3i BoardAt;
         public static bool BoardPlaced, TradersPlaced;
         public static BoundsInt Compound;
-        public static readonly List<TraderHut> Huts = new List<TraderHut>();
+        public static readonly List<CampPiece> Pieces = new List<CampPiece>();
+        public static RectInt Walls, Workshop;
+        public static int Level;
         public static RectInt BuildArea;
         public static bool CampPlanned, CampBuilt;
         public static readonly List<Vector3i> OldBoards = new List<Vector3i>();
-        private const int LayoutVersion = 3;
+        private const int LayoutVersion = 4;
         private static float boardCheck;
         public static readonly List<RaidZone> Zones = new List<RaidZone>();
 
@@ -82,7 +84,7 @@ namespace Attrition
         public const string StandIn = "attritionStandIn";
 
         public static float Flat(Vector3 d) => new Vector2(d.x, d.z).magnitude;
-        public static bool InCamp(Vector3 p) => HasCamp && Flat(p - Camp) <= CampRadius;
+        public static bool InCamp(Vector3 p) => HasCamp && RaidCamp.Inside(p);
         public static RaidZone ZoneAt(Vector3 p) { foreach (RaidZone z in Zones) if (z.Has(p)) return z; return null; }
         public static RaidZone Named(string n)
         {
@@ -192,7 +194,7 @@ namespace Attrition
         private static void Load()
         {
             Zones.Clear(); HasCamp = false; CampRadius = Settings.CampRadius;
-            BoardPlaced = TradersPlaced = hand = CampPlanned = CampBuilt = false; Huts.Clear(); BuildArea = default; OldBoards.Clear(); Compound = new BoundsInt(); layoutVersion = 0; BoardAt = Vector3i.zero;
+            BoardPlaced = TradersPlaced = hand = CampPlanned = CampBuilt = false; Pieces.Clear(); BuildArea = Walls = Workshop = default; Level = 0; OldBoards.Clear(); Compound = new BoundsInt(); layoutVersion = 0; BoardAt = Vector3i.zero;
             if (file == null || !File.Exists(file)) return;
             try
             {
@@ -213,10 +215,19 @@ namespace Attrition
                     CampBuilt = (string)camp.Attribute("built") == "true";
                     Vector3 ba = P((string)camp.Attribute("buildYard")), bs = P((string)camp.Attribute("buildYardSize"));
                     BuildArea = new RectInt(Mathf.RoundToInt(ba.x), Mathf.RoundToInt(ba.z), Mathf.RoundToInt(bs.x), Mathf.RoundToInt(bs.z));
-                    foreach (XElement he in camp.Elements("hut"))
+                    RectInt R(string a) { Vector3 v0 = P((string)camp.Attribute(a)), v1 = P((string)camp.Attribute(a + "Size")); return new RectInt(Mathf.RoundToInt(v0.x), Mathf.RoundToInt(v0.z), Mathf.RoundToInt(v1.x), Mathf.RoundToInt(v1.z)); }
+                    Walls = R("walls"); Workshop = R("workshop");
+                    int.TryParse((string)camp.Attribute("level") ?? "0", out Level);
+                    foreach (XElement pe in camp.Elements("piece"))
                     {
-                        Vector3 o = P((string)he.Attribute("at"));
-                        Huts.Add(new TraderHut { Trader = (string)he.Attribute("trader"), Origin = new Vector3i(Mathf.RoundToInt(o.x), Mathf.RoundToInt(o.y), Mathf.RoundToInt(o.z)), Door = (int?)he.Attribute("door") ?? 0, Built = (string)he.Attribute("built") == "true" });
+                        Vector3 at = P((string)pe.Attribute("at")), cr = P((string)pe.Attribute("crop")), cs = P((string)pe.Attribute("cropSize"));
+                        Pieces.Add(new CampPiece
+                        {
+                            Trader = (string)pe.Attribute("trader"), Prefab = (string)pe.Attribute("prefab"),
+                            At = new Vector3i(Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.y), Mathf.RoundToInt(at.z)),
+                            Crop = new RectInt(Mathf.RoundToInt(cr.x), Mathf.RoundToInt(cr.z), Mathf.RoundToInt(cs.x), Mathf.RoundToInt(cs.z)),
+                            YOffset = (int?)pe.Attribute("yOffset") ?? -1, Pasted = (string)pe.Attribute("pasted") == "true",
+                        });
                     }
                     foreach (XElement ob in camp.Elements("oldBoard")) { Vector3 o = P((string)ob.Attribute("at")); OldBoards.Add(new Vector3i(Mathf.RoundToInt(o.x), Mathf.RoundToInt(o.y), Mathf.RoundToInt(o.z))); }
                     if (float.TryParse((string)camp.Attribute("radius"), NumberStyles.Float, CultureInfo.InvariantCulture, out float r)) CampRadius = r;
@@ -238,6 +249,8 @@ namespace Attrition
             catch (Exception e) { Log.Error("[Attrition] Extraction: could not read " + file + ": " + e.Message); }
         }
 
+        public static void SaveNow() => Save();
+
         private static void Save()
         {
             if (file == null) return;
@@ -249,7 +262,12 @@ namespace Attrition
                 new XAttribute("compound", V(Compound.position)), new XAttribute("compoundSize", V(Compound.size)),
                 new XAttribute("planned", CampPlanned ? "true" : "false"), new XAttribute("built", CampBuilt ? "true" : "false"),
                 new XAttribute("buildYard", V(new Vector3(BuildArea.x, 0, BuildArea.y))), new XAttribute("buildYardSize", V(new Vector3(BuildArea.width, 0, BuildArea.height))),
-                Huts.Select(h => new XElement("hut", new XAttribute("trader", h.Trader), new XAttribute("at", V(h.Origin.ToVector3())), new XAttribute("door", h.Door), new XAttribute("built", h.Built ? "true" : "false"))),
+                new XAttribute("walls", V(new Vector3(Walls.x, 0, Walls.y))), new XAttribute("wallsSize", V(new Vector3(Walls.width, 0, Walls.height))),
+                new XAttribute("workshop", V(new Vector3(Workshop.x, 0, Workshop.y))), new XAttribute("workshopSize", V(new Vector3(Workshop.width, 0, Workshop.height))),
+                new XAttribute("level", Level),
+                Pieces.Select(h => new XElement("piece", new XAttribute("trader", h.Trader), new XAttribute("prefab", h.Prefab), new XAttribute("at", V(h.At.ToVector3())),
+                    new XAttribute("crop", V(new Vector3(h.Crop.x, 0, h.Crop.y))), new XAttribute("cropSize", V(new Vector3(h.Crop.width, 0, h.Crop.height))),
+                    new XAttribute("yOffset", h.YOffset), new XAttribute("pasted", h.Pasted ? "true" : "false"))),
                 OldBoards.Select(o => new XElement("oldBoard", new XAttribute("at", V(o.ToVector3()))))));
             foreach (RaidZone z in Zones)
                 root.Add(new XElement("zone", new XAttribute("name", z.Name), new XAttribute("at", V(z.Center)), new XAttribute("entry", V(z.Entry)),
@@ -386,6 +404,8 @@ namespace Attrition
             sweep += dt;
             if (sweep >= 0.5f) { sweep = 0f; ClearCamp(w); }
             RaidBoardNet.Tick(w, dt);
+            sealCheck += dt;
+            if (sealCheck >= 1f) { sealCheck = 0f; KeepIn(w); }
             boardCheck += dt;
             if (boardCheck >= 2f) { boardCheck = 0f; PlaceBoard(w); }
 
@@ -403,6 +423,28 @@ namespace Attrition
         }
 
         /// <summary>The raid board goes up by itself once its spot is loaded (someone is near the camp).</summary>
+        private static float sealCheck;
+
+        /// <summary>
+        /// Sealed camp: the only way out is a raid. Anyone found outside the camp who isn't in a raid, on the way home
+        /// from one, or a disconnected raider's body is put back in camp (not players flying or in god mode).
+        /// </summary>
+        private static void KeepIn(World w)
+        {
+            if (!Settings.Sealed || !HasCamp || !CampBuilt || Walls.width == 0) return;
+            foreach (EntityPlayer p in w.Players.list)
+            {
+                if (p == null || p.IsDead() || !p.Spawned || p.IsGodMode.Value || p.IsFlyMode.Value || p.IsSpectator) continue;
+                if (InCamp(p.position)) continue;
+                string pid = Registry.PlayerId(p);
+                if (RaidOf(pid) != null || walking.ContainsKey(pid) || lost.Contains(pid) || Bodies.ContainsKey(pid)) continue;
+                if (later.Any(l => l.id == p.entityId)) continue;
+                Team.Chat(p, Loc("attritionCampSealed", "[ff8040]Camp:[-] the only way out is a raid. Use the raid board."));
+                later.Add((Time.time + 0.5f, p.entityId, q => Send(q, CampSpot(w), false)));
+                Log.Out($"[Attrition] Extraction: {p.EntityName} was outside the sealed camp, sent back");
+            }
+        }
+
         private static int layoutVersion;
         private static bool hand; // an admin set the camp up by hand: don't redo it
 
@@ -524,7 +566,7 @@ namespace Attrition
         {
             m.AtGate = 0f;
             Log.Out($"[Attrition] Raid: {m.Name} reached an exfil gate in {r.Zone.Name}");
-            if (Settings.ExfilHome && HasCamp)
+            if ((Settings.ExfilHome || Settings.Sealed) && HasCamp)
             {
                 m.S = State.Home;
                 Send(p, CampSpot(w), false);
@@ -662,6 +704,8 @@ namespace Attrition
 
         private static Vector3 CampSpot(World w)
         {
+            if (Walls.width > 0 && BoardPlaced) // in the plaza, in front of the raid board
+                return new Vector3(BoardAt.x + UnityEngine.Random.Range(-4f, 4f), 0f, BoardAt.z - UnityEngine.Random.Range(3f, 6f));
             Vector2 o = UnityEngine.Random.insideUnitCircle * Mathf.Min(8f, CampRadius * 0.2f);
             return Camp + new Vector3(o.x, 0f, o.y);
         }
@@ -946,7 +990,8 @@ namespace Attrition
         private Vector3i boardAt;
         private bool boardPlaced, on;
         private RectInt yard;
-        private readonly List<TraderHut> huts = new List<TraderHut>();
+        private RectInt walls;
+        private readonly List<CampPiece> pieces = new List<CampPiece>();
         private readonly List<RaidZone> zones = new List<RaidZone>();
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
@@ -955,7 +1000,7 @@ namespace Attrition
         {
             hasCamp = Extraction.HasCamp; camp = Extraction.Camp; campRadius = Extraction.CampRadius;
             boardAt = Extraction.BoardAt; boardPlaced = Extraction.BoardPlaced; on = Extraction.On;
-            yard = Extraction.BuildArea; huts.Clear(); huts.AddRange(Extraction.Huts);
+            yard = Extraction.BuildArea; walls = Extraction.Walls; pieces.Clear(); pieces.AddRange(Extraction.Pieces);
             zones.Clear(); zones.AddRange(Extraction.Zones);
             return this;
         }
@@ -969,9 +1014,10 @@ namespace Attrition
             hasCamp = br.ReadBoolean(); camp = R(br); campRadius = br.ReadSingle();
             boardPlaced = br.ReadBoolean(); boardAt = new Vector3i(br.ReadInt32(), br.ReadInt32(), br.ReadInt32());
             yard = new RectInt(br.ReadInt32(), br.ReadInt32(), br.ReadInt32(), br.ReadInt32());
-            huts.Clear();
+            walls = new RectInt(br.ReadInt32(), br.ReadInt32(), br.ReadInt32(), br.ReadInt32());
+            pieces.Clear();
             int hn = Mathf.Clamp(br.ReadInt32(), 0, 16);
-            for (int i = 0; i < hn; i++) huts.Add(new TraderHut { Trader = br.ReadString(), Origin = new Vector3i(br.ReadInt32(), br.ReadInt32(), br.ReadInt32()), Door = br.ReadInt32(), Built = true });
+            for (int i = 0; i < hn; i++) pieces.Add(new CampPiece { Trader = br.ReadString(), At = new Vector3i(br.ReadInt32(), br.ReadInt32(), br.ReadInt32()), Crop = new RectInt(0, 0, br.ReadInt32(), br.ReadInt32()), YOffset = br.ReadInt32() });
             zones.Clear();
             int n = br.ReadInt32();
             for (int i = 0; i < n; i++)
@@ -991,8 +1037,9 @@ namespace Attrition
             w.Write(hasCamp); W(w, camp); w.Write(campRadius);
             w.Write(boardPlaced); w.Write(boardAt.x); w.Write(boardAt.y); w.Write(boardAt.z);
             w.Write(yard.x); w.Write(yard.y); w.Write(yard.width); w.Write(yard.height);
-            w.Write(huts.Count);
-            foreach (TraderHut h in huts) { w.Write(h.Trader ?? ""); w.Write(h.Origin.x); w.Write(h.Origin.y); w.Write(h.Origin.z); w.Write(h.Door); }
+            w.Write(walls.x); w.Write(walls.y); w.Write(walls.width); w.Write(walls.height);
+            w.Write(pieces.Count);
+            foreach (CampPiece h in pieces) { w.Write(h.Trader ?? ""); w.Write(h.At.x); w.Write(h.At.y); w.Write(h.At.z); w.Write(h.Crop.width); w.Write(h.Crop.height); w.Write(h.YOffset); }
             w.Write(zones.Count);
             foreach (RaidZone z in zones)
             {
@@ -1008,7 +1055,7 @@ namespace Attrition
             Extraction.FromServer(on);
             Extraction.HasCamp = hasCamp; Extraction.Camp = camp; Extraction.CampRadius = campRadius;
             Extraction.BoardAt = boardAt; Extraction.BoardPlaced = boardPlaced;
-            Extraction.BuildArea = yard; Extraction.Huts.Clear(); Extraction.Huts.AddRange(huts);
+            Extraction.BuildArea = yard; Extraction.Walls = walls; Extraction.Pieces.Clear(); Extraction.Pieces.AddRange(pieces);
             Extraction.Zones.Clear(); Extraction.Zones.AddRange(zones);
             Log.Out($"[Attrition] Extraction map: camp {(hasCamp ? camp.ToString() : "none")}, {zones.Count} zones");
         }

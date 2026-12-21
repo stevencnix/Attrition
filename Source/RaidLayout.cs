@@ -39,7 +39,12 @@ namespace Attrition
             DynamicPrefabDecorator dec = GameManager.Instance.GetDynamicPrefabDecorator();
             if (dec == null) return "no buildings on this map";
 
-            // Camp: the trader nearest the middle of the map.
+            // Camp: a walled compound of all the traders' buildings, on open forest ground near the middle of the map;
+            // failing that, round the trader compound nearest the middle.
+            Extraction.Pieces.Clear(); Extraction.Walls = Extraction.Workshop = default; Extraction.BuildArea = default;
+            if (Extraction.BoardPlaced) Extraction.OldBoards.Add(Extraction.BoardAt);
+            bool walled = RaidCamp.Choose(w, out string campWhy);
+            Log.Out("[Attrition] Extraction: camp: " + (walled ? campWhy : "no walled compound (" + campWhy + "), using a trader compound"));
             List<TraderArea> traders = dec.GetTraderAreas() ?? new List<TraderArea>();
             Vector3 camp = Vector3.zero;
             float campR = Settings.CampRadius;
@@ -47,7 +52,8 @@ namespace Attrition
             // Forest first: every other biome has a hazard (heat, cold, smoke, radiation) that would follow you into camp.
             bool Forest(TraderArea t) => bp?.GetBiomeAt(t.Position.x + t.PrefabSize.x / 2, t.Position.z + t.PrefabSize.z / 2)?.m_BiomeType == BiomeDefinition.BiomeType.PineForest;
             TraderArea home = traders.OrderBy(t => Forest(t) ? 0 : 1).ThenBy(t => Extraction.Flat(t.Position.ToVector3() + t.PrefabSize.ToVector3() * 0.5f)).FirstOrDefault();
-            if (home != null)
+            if (walled) { camp = Extraction.Camp; campR = Extraction.CampRadius; home = null; }
+            else if (home != null)
             {
                 camp = home.Position.ToVector3() + home.PrefabSize.ToVector3() * 0.5f;
                 campR = Mathf.Max(campR, new Vector2(home.PrefabSize.x, home.PrefabSize.z).magnitude * 0.5f + 30f);
@@ -111,13 +117,14 @@ namespace Attrition
             }
 
             Extraction.HasCamp = true; Extraction.Camp = camp; Extraction.CampRadius = campR;
-            if (Extraction.BoardPlaced) Extraction.OldBoards.Add(Extraction.BoardAt);
-            Extraction.BoardAt = new Vector3i(Mathf.RoundToInt(camp.x), 0, Mathf.RoundToInt(camp.z));
-            Extraction.BoardPlaced = false;
-            Extraction.TradersPlaced = false;
-            Extraction.CampPlanned = Extraction.CampBuilt = false;
-            Extraction.Huts.Clear(); Extraction.BuildArea = default;
-            Extraction.Compound = home == null ? new BoundsInt() : new BoundsInt(home.ProtectPosition, home.ProtectSize);
+            if (!walled)
+            {
+                Extraction.BoardAt = new Vector3i(Mathf.RoundToInt(camp.x), 0, Mathf.RoundToInt(camp.z));
+                Extraction.BoardPlaced = false;
+                Extraction.CampPlanned = Extraction.CampBuilt = true; // nothing to build round a vanilla compound
+                Extraction.Compound = home == null ? new BoundsInt() : new BoundsInt(home.ProtectPosition, home.ProtectSize);
+            }
+            Extraction.TradersPlaced = true;
             Extraction.Zones.Clear();
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (Town t in chosen.OrderBy(t => t.Tier).ThenBy(t => Extraction.Flat(t.Center - camp)))
@@ -185,7 +192,12 @@ namespace Attrition
         /// </summary>
         public static bool FitOut(World w)
         {
-            RaidCamp.Watch(w, !Extraction.CampBuilt || !Extraction.BoardPlaced || Extraction.OldBoards.Count > 0);
+            if (Extraction.Walls.width > 0)
+            {
+                if (!RaidCamp.Tick(w)) return false;
+                RemoveOldBoards(w);
+                return true;
+            }
             BoundsInt c = Extraction.Compound;
             bool hasCompound = c.size.x > 0;
             Vector3i probe = hasCompound ? new Vector3i(Mathf.RoundToInt(c.center.x), 0, Mathf.RoundToInt(c.center.z)) : Extraction.BoardAt;
@@ -193,9 +205,15 @@ namespace Attrition
                 for (int dz = -1; dz <= 1; dz++)
                     if (w.GetChunkFromWorldPos(probe.x + dx * 16 * (hasCompound ? Mathf.CeilToInt(c.size.x / 32f) : 0), 0, probe.z + dz * 16 * (hasCompound ? Mathf.CeilToInt(c.size.z / 32f) : 0)) == null) return false;
 
-            if (!Extraction.CampPlanned && !RaidCamp.Plan(w)) return false;
-            if (!Extraction.CampBuilt) RaidCamp.Build(w);
+            RemoveOldBoards(w);
+            List<Vector3i> spots = hasCompound ? Spots(w, c) : new List<Vector3i>();
+            var used = new List<Vector3>();
+            if (!Extraction.BoardPlaced) PutUpBoard(w, spots, probe);
+            return true;
+        }
 
+        private static void RemoveOldBoards(World w)
+        {
             foreach (Vector3i old in Extraction.OldBoards.ToList())
             {
                 if (w.GetChunkFromWorldPos(old) == null) continue;
@@ -208,10 +226,10 @@ namespace Attrition
                     }
                 Extraction.OldBoards.Remove(old);
             }
+        }
 
-            List<Vector3i> spots = hasCompound ? Spots(w, c) : new List<Vector3i>();
-            var used = new List<Vector3>();
-            if (!Extraction.BoardPlaced)
+        private static void PutUpBoard(World w, List<Vector3i> spots, Vector3i probe)
+        {
             {
                 // A stand: two legs under the board and a post either side, three high, so it's seen from across the yard.
                 bool Room(Vector3i v)
@@ -240,10 +258,6 @@ namespace Attrition
                 Extraction.BoardAt = at; Extraction.BoardPlaced = true;
                 Log.Out($"[Attrition] Extraction: raid board put up at {at}");
             }
-            used.Add(Extraction.BoardAt.ToVector3());
-
-            RaidCamp.Watch(w, false);
-            return true;
         }
 
         /// <summary>Server, at drop-in (the zone is loaded): a lit barricade at each exfil gate.</summary>
@@ -319,12 +333,12 @@ namespace Attrition
         /// <summary>The trader houses (map) and the build yard (map and compass).</summary>
         private static void ShowCamp()
         {
-            int key = Extraction.Huts.Count * 7919 + Extraction.BuildArea.GetHashCode();
+            int key = Extraction.Pieces.Count * 7919 + Extraction.BuildArea.GetHashCode() + Extraction.Walls.GetHashCode() * 31;
             if (key == campMarksFor || NavObjectManager.Instance == null) return;
             foreach (NavObject n in campMarks) NavObjectManager.Instance.UnRegisterNavObject(n);
             campMarks.Clear();
             campMarksFor = key;
-            foreach (TraderHut h in Extraction.Huts)
+            foreach (CampPiece h in Extraction.Pieces)
             {
                 NavObject n = NavObjectManager.Instance.RegisterNavObject("waypoint", h.Middle, "ui_game_symbol_map_trader", hiddenOnCompass: true);
                 if (n == null) continue;

@@ -333,6 +333,11 @@
 			<property name="StabilityIgnore" value="true" />
 			<property name="CustomIcon" value="shapeCube" />
 		</block>
+		<block name="attritionCampWall">
+			<property name="Extends" value="attritionHutWall" />
+			<property name="Material" value="Mconcrete_shapes" />
+			<property name="Texture" value="8" />
+		</block>
 		<block name="attritionFenceWall">
 			<property name="Extends" value="attritionHutWall" />
 			<property name="Material" value="Mwood_shapes" />

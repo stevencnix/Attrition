@@ -123,8 +123,8 @@ namespace Attrition
         public static bool Downed = true;
         public static float DownedSeconds = 30f, DownedHitCost = 3f, ReviveSeconds = 5f, ReviveHealth = 0.3f, DownedAgain = 120f, DownedMateRange = 60f;
         public static bool BaseAlarms = true;
-        public static bool Extraction = false, ExfilHome = true, ResetTerrain = false;
-        public static int RaidZones = 8, BuildArea = 40;
+        public static bool Extraction = false, ExfilHome = true, ResetTerrain = false, Sealed = true;
+        public static int RaidZones = 8, BuildArea = 50;
         public static float CampRadius = 60f, RaidCountdown = 10f, ExfilSeconds = 10f, EdgeGrace = 10f, EdgeDamage = 5f, AwayGrace = 300f, ZoneCooldown = 1800f;
         public static int AlarmHorde = 12;
         public static float AlarmCooldown = 600f;
@@ -558,6 +558,7 @@ namespace Attrition
                     ZoneCooldown = Float(ex, "cooldown", ZoneCooldown);
                     ResetTerrain = AttrBool(ex, "resetTerrain", ResetTerrain);
                     RaidZones = Mathf.Clamp(Mathf.RoundToInt(Float(ex, "zones", RaidZones)), 1, 30);
+                    Sealed = AttrBool(ex, "sealed", Sealed);
                     BuildArea = Mathf.Clamp(Mathf.RoundToInt(Float(ex, "buildYard", BuildArea)), 0, 100);
                 }
                 XElement eh = root.Element("EarlyHunger");
