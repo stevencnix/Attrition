@@ -357,6 +357,24 @@
 			<property name="MaxDamage" value="1000000" />
 			<property name="CanPickup" value="false" />
 		</block>
+		<!-- Burning signal flare on a traffic cone, at the corners of an exfil's helipad; and the smoke column beside its
+		     marker. The vanilla signal flare and smoke plume effects, shown while the block is loaded. -->
+		<block name="attritionExfilFlare">
+			<property name="Extends" value="coneConstruction" />
+			<property name="Class" value="Particle" />
+			<property name="ParticleName" value="signal_flarePrefab" />
+			<property name="ParticleOffset" value="0.5,0.75,0.5" />
+			<property name="CreativeMode" value="Dev" />
+			<property name="MaxDamage" value="1000000" />
+			<property name="CanPickup" value="false" />
+			<property name="IsTerrainDecoration" value="false" />
+			<dropextendsoff />
+		</block>
+		<block name="attritionExfilSmoke">
+			<property name="Extends" value="attritionExfilFlare" />
+			<property name="ParticleName" value="smokePlume" />
+			<property name="ParticleOffset" value="0.5,0.75,0.5" />
+		</block>
 		<!-- Extraction camp workshop (Source/CampWorkshop.cs): the camp's own stations, broken until players repair them,
 		     upgraded by handing in materials (camp_upgrades.xml). They open the normal station windows. -->
 		<block name="attritionCampWorkbench">

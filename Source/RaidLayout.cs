@@ -12,7 +12,7 @@ namespace Attrition
     /// </summary>
     public static class RaidLayout
     {
-        public const string ExfilBlock = "attritionExfilMarker";
+        public const string ExfilBlock = "attritionExfilMarker", FlareBlock = "attritionExfilFlare", SmokeBlock = "attritionExfilSmoke";
         public const string PostBlock = "attritionBoardPost";
         private const float Link = 70f;          // buildings this close belong to the same town
         private const int MinBuildings = 5;      // real buildings (tier 1+) a town needs
@@ -260,25 +260,28 @@ namespace Attrition
             }
         }
 
-        /// <summary>Server, at drop-in (the zone is loaded): a lit barricade at each exfil gate.</summary>
-        /// <summary>What an exfil looks like: a vanilla part set down on levelled ground, and its name on the compass.</summary>
+        /// <summary>What an exfil looks like: a helipad set down on levelled ground, flares burning at its corners and smoke
+        /// rising beside the lit marker you stand at, and its name on the compass.</summary>
         public static readonly (string part, string key, string name)[] ExfilKinds =
         {
             ("part_helipad_01", "attritionExfilHeli", "Helipad exfil"),
-            ("part_bus_stop_01", "attritionExfilBus", "Bus stop exfil"),
-            ("roadblock_01", "attritionExfilRoadblock", "Roadblock exfil"),
-            ("part_armytruck_01", "attritionExfilTruck", "Army truck exfil"),
-            ("part_wilderness_filler_02_tent_01", "attritionExfilTent", "Medical tent exfil"),
-            ("part_bus_stop_02", "attritionExfilBus", "Bus stop exfil"),
         };
 
         /// <summary>Which kind exfil i of a zone is: the same on the server and every client.</summary>
-        public static int ExfilKind(RaidZone z, int i)
+        public static int ExfilKind(RaidZone z, int i) => 0;
+
+        /// <summary>What exfils were built as before they were all helipads (same order and pick), so an old one can be cleared away.</summary>
+        private static readonly string[] OldParts =
+            { "part_helipad_01", "part_bus_stop_01", "roadblock_01", "part_armytruck_01", "part_wilderness_filler_02_tent_01", "part_bus_stop_02" };
+
+        private static int OldKind(RaidZone z, int i)
         {
             int h = 17;
             foreach (char c in z.Name ?? "") h = h * 31 + c;
-            return (int)((uint)(h + i * 7) % (uint)ExfilKinds.Length);
+            return (int)((uint)(h + i * 7) % (uint)OldParts.Length);
         }
+
+        private static readonly HashSet<string> exfilChecked = new HashSet<string>();
 
         private static readonly HashSet<string> exfilWaiting = new HashSet<string>();
 
@@ -296,10 +299,11 @@ namespace Attrition
             {
                 Vector3 g = z.Exfils[i];
                 int x = Mathf.FloorToInt(g.x), zz = Mathf.FloorToInt(g.z);
-                if (HasMarker(w, x, zz)) continue;
+                string id = $"{z.Name}#{i}@{x},{zz}";
+                if (exfilChecked.Contains(id)) continue;
                 var kind = ExfilKinds[ExfilKind(z, i)];
                 var pf = new Prefab();
-                if (!pf.Load(kind.part)) { PlainMarker(w, x, zz, marker); continue; }
+                if (!pf.Load(kind.part)) { if (!HasMarker(w, x, zz)) PlainMarker(w, x, zz, marker); continue; }
                 int sx = pf.size.x, sz = pf.size.z;
                 if (!Ready(w, x - sx / 2 - 14, zz - sz / 2 - 14, sx + 28, sz + 28))
                 {
@@ -307,9 +311,20 @@ namespace Attrition
                     continue;
                 }
                 exfilWaiting.Remove(z.Name + i);
-                Vector2Int c = BestSpot(w, x, zz, sx, sz);
+                Vector2Int c;
+                if (HasMarker(w, x, zz))
+                {
+                    // Built already. An exfil from before they were all helipads (no flares by it) is cleared and built again where it stands.
+                    if (HasFlare(w, x, zz)) { exfilChecked.Add(id); continue; }
+                    ClearOld(w, z, i, x, zz);
+                    c = new Vector2Int(x, zz);
+                    Log.Out($"[Attrition] Raid: exfil {i + 1} of {z.Name} was a {OldParts[OldKind(z, i)]}; it becomes a helipad");
+                }
+                else c = BestSpot(w, x, zz, sx, sz);
                 if (c.x != x || c.y != zz) { z.Exfils[i] = new Vector3(c.x + 0.5f, 0f, c.y + 0.5f); moved = true; }
                 Vector3i at = Build(w, c.x, c.y, pf, marker, kind.part.Contains("helipad"));
+                Flares(w, c.x, c.y, pf, at);
+                exfilChecked.Add($"{z.Name}#{i}@{c.x},{c.y}");
                 Log.Out($"[Attrition] Raid: {kind.name} {i + 1} of {z.Name} built at {at}");
             }
             if (moved) { Extraction.SaveNow(); Extraction.SendMap(null); shownFor = null; }
@@ -322,6 +337,58 @@ namespace Attrition
             for (int y = top; y > top - 10 && y > 1; y--)
                 if (w.GetBlock(x, y, z).Block.GetBlockName() == ExfilBlock) return true;
             return false;
+        }
+
+        private static bool HasFlare(World w, int x, int z)
+        {
+            int top = w.GetHeight(x, z) + 1;
+            for (int dx = -8; dx <= 8; dx++)
+                for (int dz = -8; dz <= 8; dz++)
+                    for (int y = top - 6; y <= top + 3; y++)
+                        if (w.GetBlock(x + dx, y, z + dz).Block.GetBlockName() == FlareBlock) return true;
+            return false;
+        }
+
+        /// <summary>Takes away an old exfil's part and marker (everything that isn't ground over its footprint).</summary>
+        private static void ClearOld(World w, RaidZone z, int i, int x, int zz)
+        {
+            var old = new Prefab();
+            int sx = 10, sz = 10, sy = 8;
+            if (old.Load(OldParts[OldKind(z, i)])) { sx = old.size.x; sz = old.size.z; sy = old.size.y; }
+            int ground = RaidCamp.Ground(w, x, zz);
+            var changes = new List<BlockChangeInfo>();
+            for (int px = x - sx / 2 - 1; px <= x - sx / 2 + sx; px++)
+                for (int pz = zz - sz / 2 - 1; pz <= zz - sz / 2 + sz; pz++)
+                    for (int y = ground - 3; y <= ground + sy + 3; y++)
+                    {
+                        BlockValue b = w.GetBlock(px, y, pz);
+                        if (!b.isair && !b.Block.shape.IsTerrain()) changes.Add(new BlockChangeInfo(new Vector3i(px, y, pz), BlockValue.Air, MarchingCubes.DensityAir));
+                    }
+            if (changes.Count > 0) GameManager.Instance.SetBlocksRPC(changes);
+        }
+
+        /// <summary>Signal flares on cones at the pad's four corners, and a smoke column beside the marker: seen from far off, day or night.</summary>
+        private static void Flares(World w, int x, int z, Prefab pf, Vector3i marker)
+        {
+            BlockValue flare = Block.GetBlockValue(FlareBlock), smoke = Block.GetBlockValue(SmokeBlock);
+            if (flare.isair) return;
+            int x0 = x - pf.size.x / 2, z0 = z - pf.size.z / 2;
+            var spots = new List<(int x, int z, BlockValue b)>
+            {
+                (x0 + 1, z0 + 1, flare), (x0 + pf.size.x - 2, z0 + 1, flare),
+                (x0 + 1, z0 + pf.size.z - 2, flare), (x0 + pf.size.x - 2, z0 + pf.size.z - 2, flare),
+            };
+            if (!smoke.isair) spots.Add((marker.x + 2, marker.z, smoke));
+            foreach (var s in spots)
+            {
+                // the first free cell with something under it, from the top of the pad down
+                for (int y = marker.y + 2; y > marker.y - 6; y--)
+                {
+                    if (!w.GetBlock(s.x, y, s.z).isair || w.GetBlock(s.x, y - 1, s.z).isair) continue;
+                    w.SetBlockRPC(new Vector3i(s.x, y, s.z), s.b);
+                    break;
+                }
+            }
         }
 
         private static void PlainMarker(World w, int x, int z, BlockValue marker)
