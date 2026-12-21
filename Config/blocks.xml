@@ -294,4 +294,17 @@
 			<property name="SortOrder2" value="0010" />
 		</block>
 	</append>
+
+	<!-- Extraction mode (Source/RaidBoard.cs): the raid board in camp. Admins place it with "atraid board". Can't be
+	     broken or picked up. -->
+	<append xpath="/blocks">
+		<block name="attritionRaidBoard">
+			<property name="Extends" value="signNotice" />
+			<property name="Class" value="Attrition.AttritionRaidBoard, Attrition" />
+			<property name="CreativeMode" value="Dev" />
+			<property name="MaxDamage" value="1000000" />
+			<property name="CanPickup" value="false" />
+			<property name="CustomIcon" value="signNotice" />
+		</block>
+	</append>
 </configs>

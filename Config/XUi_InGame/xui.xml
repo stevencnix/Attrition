@@ -18,4 +18,11 @@
 			<window name="windowNonPagingHeader" />
 		</window_group>
 	</insertAfter>
+
+	<!-- Extraction mode: the raid board window (Source/RaidBoard.cs). -->
+	<append xpath="/xui">
+		<window_group name="attritionRaidBoard">
+			<window name="windowAttritionRaidBoard" />
+		</window_group>
+	</append>
 </configs>

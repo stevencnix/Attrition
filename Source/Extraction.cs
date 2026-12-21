@@ -21,7 +21,7 @@ namespace Attrition
         public readonly List<Vector3> Exfils = new List<Vector3>();
 
         public bool Has(Vector3 p) => Extraction.Flat(p - Center) <= Radius;
-        public string Stars => new string('★', Mathf.Clamp(Tier, 1, 5));
+        public string Stars => "(tier " + Mathf.Clamp(Tier, 1, 5) + ")";
     }
 
     /// <summary>
@@ -109,6 +109,8 @@ namespace Attrition
         {
             Zones.Clear(); HasCamp = false; Raids.Clear(); Bodies.Clear(); lost.Clear(); cooldown.Clear(); later.Clear(); walking.Clear();
             sentDownUsed = false;
+            Notes.Clear();
+            RaidBoardNet.Clear();
         }
 
         /// <summary>Server, at game start: the rules the mode needs, and the camp and zones.</summary>
@@ -226,10 +228,19 @@ namespace Attrition
             foreach (string l in lines) Team.Chat(p, l);
         }
 
-        private static List<EntityPlayer> PartyOf(EntityPlayer p) =>
+        /// <summary>A reply to something a player did at the board: shown in its window, and in chat.</summary>
+        public static readonly Dictionary<int, (string text, float at)> Notes = new Dictionary<int, (string, float)>();
+        private static void Say(EntityPlayer p, string text)
+        {
+            Notes[p.entityId] = (text, Time.time);
+            Team.Chat(p, text);
+            RaidBoardNet.Push(p);
+        }
+
+        public static List<EntityPlayer> PartyOf(EntityPlayer p) =>
             p.Party != null && p.Party.MemberList.Count > 0 ? p.Party.MemberList.Where(q => q != null).ToList() : new List<EntityPlayer> { p };
 
-        private static double Cooldown(World w, IEnumerable<string> pids, RaidZone z)
+        public static double Cooldown(World w, IEnumerable<string> pids, RaidZone z)
         {
             double now = Time.time, most = 0;
             foreach (string pid in pids)
@@ -237,44 +248,44 @@ namespace Attrition
             return most;
         }
 
-        private static void Pick(World w, EntityPlayer p, string which)
+        public static void Pick(World w, EntityPlayer p, string which)
         {
             RaidZone z = Named(which);
-            if (z == null) { Team.Chat(p, Loc("attritionRaidNoSuch", "[ff8040]Raid board:[-] no such zone. Type /raid for the list.")); return; }
-            if (!InCamp(p.position)) { Team.Chat(p, Loc("attritionRaidFromCamp", "[ff8040]Raid board:[-] raids start from camp.")); return; }
+            if (z == null) { Say(p, Loc("attritionRaidNoSuch", "[ff8040]Raid board:[-] pick a zone first.")); return; }
+            if (!InCamp(p.position)) { Say(p, Loc("attritionRaidFromCamp", "[ff8040]Raid board:[-] raids start from camp.")); return; }
             List<EntityPlayer> party = PartyOf(p);
             foreach (EntityPlayer q in party)
             {
-                if (RaidOf(Registry.PlayerId(q)) != null) { Team.Chat(p, string.Format(Loc("attritionRaidBusy", "[ff8040]Raid board:[-] {0} is already in a raid."), q.EntityName)); return; }
-                if (lost.Contains(Registry.PlayerId(q)) || Bodies.ContainsKey(Registry.PlayerId(q))) { Team.Chat(p, string.Format(Loc("attritionRaidBusy", "[ff8040]Raid board:[-] {0} is already in a raid."), q.EntityName)); return; }
+                if (RaidOf(Registry.PlayerId(q)) != null) { Say(p, string.Format(Loc("attritionRaidBusy", "[ff8040]Raid board:[-] {0} is already in a raid."), q.EntityName)); return; }
+                if (lost.Contains(Registry.PlayerId(q)) || Bodies.ContainsKey(Registry.PlayerId(q))) { Say(p, string.Format(Loc("attritionRaidBusy", "[ff8040]Raid board:[-] {0} is already in a raid."), q.EntityName)); return; }
             }
-            if (Raids.Any(r => r.Zone == z)) { Team.Chat(p, string.Format(Loc("attritionRaidZoneTaken", "[ff8040]Raid board:[-] another party is in {0}."), z.Name)); return; }
+            if (Raids.Any(r => r.Zone == z)) { Say(p, string.Format(Loc("attritionRaidZoneTaken", "[ff8040]Raid board:[-] another party is in {0}."), z.Name)); return; }
             double cd = Cooldown(w, party.Select(Registry.PlayerId), z);
-            if (cd > 0) { Team.Chat(p, string.Format(Loc("attritionRaidCooldown", "[ff8040]Raid board:[-] your party was just in {0}. Back in {1} min."), z.Name, Mathf.CeilToInt((float)cd / 60f))); return; }
+            if (cd > 0) { Say(p, string.Format(Loc("attritionRaidCooldown", "[ff8040]Raid board:[-] your party was just in {0}. Back in {1} min."), z.Name, Mathf.CeilToInt((float)cd / 60f))); return; }
 
             var raid = new Raid { Zone = z };
             foreach (EntityPlayer q in party) raid.Members.Add(new Member { Pid = Registry.PlayerId(q), Id = q.entityId, Name = q.EntityName, Ready = q == p });
             Raids.Add(raid);
             Log.Out($"[Attrition] Raid: {p.EntityName} picked {z.Name} for {string.Join(", ", raid.Members.Select(m => m.Name))}");
             if (party.Count == 1) { StartCountdown(w, raid); return; }
-            Team.Chat(party, string.Format(Loc("attritionRaidPicked", "[ffd060]Raid:[-] {0} picked {1} {2}. Type /ready in camp when you're set, or /raid cancel."), p.EntityName, z.Name, z.Stars));
+            Team.Chat(party, string.Format(Loc("attritionRaidPicked", "[ffd060]Raid:[-] {0} picked {1} {2}. Press Ready at the raid board when you're set."), p.EntityName, z.Name, z.Stars));
         }
 
-        private static void Ready(World w, EntityPlayer p)
+        public static void Ready(World w, EntityPlayer p)
         {
             Raid r = RaidOf(Registry.PlayerId(p));
-            if (r == null || r.Ph != Phase.Gathering) { Team.Chat(p, Loc("attritionRaidNothing", "[ff8040]Raid board:[-] no raid waiting for you. Type /raid.")); return; }
-            if (!InCamp(p.position)) { Team.Chat(p, Loc("attritionRaidFromCamp", "[ff8040]Raid board:[-] raids start from camp.")); return; }
+            if (r == null || r.Ph != Phase.Gathering) { Say(p, Loc("attritionRaidNothing", "[ff8040]Raid board:[-] no raid is waiting for you. Pick a zone first.")); return; }
+            if (!InCamp(p.position)) { Say(p, Loc("attritionRaidFromCamp", "[ff8040]Raid board:[-] raids start from camp.")); return; }
             MemberOf(r, Registry.PlayerId(p)).Ready = true;
             var waiting = r.Members.Where(m => !m.Ready).Select(m => m.Name).ToList();
             if (waiting.Count == 0) { StartCountdown(w, r); return; }
             Team.Chat(Players(w, r), string.Format(Loc("attritionRaidWaiting", "[ffd060]Raid:[-] {0} is ready. Waiting for {1}."), p.EntityName, string.Join(", ", waiting)));
         }
 
-        private static void Cancel(World w, EntityPlayer p)
+        public static void Cancel(World w, EntityPlayer p)
         {
             Raid r = RaidOf(Registry.PlayerId(p));
-            if (r == null || r.Ph == Phase.Loading || r.Ph == Phase.Running) { Team.Chat(p, Loc("attritionRaidCantCancel", "[ff8040]Raid board:[-] nothing to cancel.")); return; }
+            if (r == null || r.Ph == Phase.Loading || r.Ph == Phase.Running) { Say(p, Loc("attritionRaidCantCancel", "[ff8040]Raid board:[-] nothing to cancel.")); return; }
             Team.Chat(Players(w, r), string.Format(Loc("attritionRaidCancelled", "[ffd060]Raid:[-] {0} called it off."), p.EntityName));
             Raids.Remove(r);
         }
@@ -295,6 +306,7 @@ namespace Attrition
 
             sweep += dt;
             if (sweep >= 0.5f) { sweep = 0f; ClearCamp(w); }
+            RaidBoardNet.Tick(w, dt);
 
             tick += dt;
             if (tick < 0.25f) return;
@@ -603,12 +615,12 @@ namespace Attrition
             if (how == RespawnType.Died || how == RespawnType.NewGame || how == RespawnType.JoinMultiplayer)
             {
                 if (HasCamp && !InCamp(p.position)) later.Add((Time.time + 1f, p.entityId, q => Send(q, CampSpot(w), false)));
-                if (how != RespawnType.Died) later.Add((Time.time + 8f, p.entityId, q => Team.Chat(q, Loc("attritionRaidHelp", "[ffd060]Extraction mode:[-] camp is safe. Type /raid in camp for the raid board."))));
+                if (how != RespawnType.Died) later.Add((Time.time + 8f, p.entityId, q => Team.Chat(q, Loc("attritionRaidHelp", "[ffd060]Extraction mode:[-] camp is safe. Raids start at the raid board in camp."))));
                 return;
             }
             if (how != RespawnType.EnterMultiplayer && how != RespawnType.LoadedGame) return;
             if (RaidOf(pid) == null && !lost.Contains(pid) && !Bodies.ContainsKey(pid))
-                later.Add((Time.time + 8f, p.entityId, q => Team.Chat(q, Loc("attritionRaidHelp", "[ffd060]Extraction mode:[-] camp is safe. Type /raid in camp for the raid board."))));
+                later.Add((Time.time + 8f, p.entityId, q => Team.Chat(q, Loc("attritionRaidHelp", "[ffd060]Extraction mode:[-] camp is safe. Raids start at the raid board in camp."))));
 
             if (lost.Remove(pid))
             {
@@ -769,10 +781,19 @@ namespace Attrition
                     if (a.Count > 2 && a[2] == "clear") z.Exfils.Clear(); else z.Exfils.Add(At(2));
                     Save(); return $"{z.Name} exfils: {string.Join(" ", z.Exfils.Select(V))}";
                 }
+                case "board":
+                {
+                    Vector3 at = At(1);
+                    var bp = new Vector3i(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.y), Mathf.FloorToInt(at.z));
+                    if (at.y <= 0f) bp.y = w.GetHeight(bp.x, bp.z) + 1;
+                    if (w.GetChunkFromWorldPos(bp) == null) return "that spot isn't loaded: stand there, or give x z near a player";
+                    w.SetBlockRPC(bp, Block.GetBlockValue(BlockAttritionRaidBoard.Name));
+                    return $"raid board at {bp}" + (InCamp(bp.ToVector3()) ? "" : " (outside the camp: it only works in camp)");
+                }
                 case "wipe": { RaidZone z = Zone(1); return $"{z.Name}: {Wipe(w, z)} chunks will be regenerated once nobody is near (at the next save)"; }
                 case "remove": { RaidZone z = Zone(1); Zones.Remove(z); Save(); return "removed " + z.Name; }
                 case "reset": { RaidZone z = Zone(1); GameManager.Instance.StartCoroutine(Reset(w, z, o => GameManager.Instance.StartCoroutine(Drop(w, o)))); return "resetting " + z.Name; }
-                default: return "atraid [status] | camp [x z] [radius] | zone <name> [x z] <radius> <tier> | entry <zone> [x z] | exfil <zone> [x z|clear] | remove <zone> | reset <zone> | wipe <zone>";
+                default: return "atraid [status] | camp [x z] [radius] | board [x z] | zone <name> [x z] <radius> <tier> | entry <zone> [x z] | exfil <zone> [x z|clear] | remove <zone> | reset <zone> | wipe <zone>";
             }
         }
 
@@ -869,7 +890,7 @@ namespace Attrition
     {
         public override string[] getCommands() => new[] { "atraid" };
         public override string getDescription() => "Attrition extraction: camp, zones, exfils and raids";
-        public override string getHelp() => "atraid [status] | camp [x z] [radius] | zone <name> [x z] <radius> <tier> | entry <zone> [x z] | exfil <zone> [x z|clear] | remove <zone> | reset <zone> | wipe <zone>\nWithout x z, uses where you stand.";
+        public override string getHelp() => "atraid [status] | camp [x z] [radius] | board [x z] | zone <name> [x z] <radius> <tier> | entry <zone> [x z] | exfil <zone> [x z|clear] | remove <zone> | reset <zone> | wipe <zone>\nWithout x z, uses where you stand.";
 
         public override void Execute(List<string> _params, CommandSenderInfo _senderInfo)
         {
