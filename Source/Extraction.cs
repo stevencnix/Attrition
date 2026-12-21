@@ -35,6 +35,9 @@ namespace Attrition
         public static bool HasCamp;
         public static Vector3 Camp;
         public static float CampRadius = 100f;
+        public static Vector3i BoardAt;
+        public static bool BoardPlaced;
+        private static float boardCheck;
         public static readonly List<RaidZone> Zones = new List<RaidZone>();
 
         public const string DropBuff = "buffAttritionDropIn";
@@ -126,6 +129,11 @@ namespace Attrition
             try { w.aiDirector?.BloodMoonComponent?.CalcNextDay(); } catch (Exception e) { Log.Warning("[Attrition] Extraction: blood moon off: " + e.Message); }
             file = Path.Combine(GameIO.GetSaveGameDir(), "Attrition_extraction.xml");
             Load();
+            if (!HasCamp && Zones.Count == 0)
+            {
+                Log.Out("[Attrition] Extraction: laying out camp and zones from the map: " + RaidLayout.Build(w, Settings.RaidZones));
+                Save();
+            }
             Log.Out($"[Attrition] Extraction mode: camp {(HasCamp ? Camp.ToString() : "not set")}, {Zones.Count} zones. PvP off, drop everything, no revenants, no blood moon.");
         }
 
@@ -148,6 +156,9 @@ namespace Attrition
                 if (camp != null)
                 {
                     HasCamp = true; Camp = P((string)camp.Attribute("at"));
+                    Vector3 b = P((string)camp.Attribute("board"));
+                    BoardAt = new Vector3i(Mathf.RoundToInt(b.x), Mathf.RoundToInt(b.y), Mathf.RoundToInt(b.z));
+                    BoardPlaced = (string)camp.Attribute("boardPlaced") == "true";
                     if (float.TryParse((string)camp.Attribute("radius"), NumberStyles.Float, CultureInfo.InvariantCulture, out float r)) CampRadius = r;
                 }
                 foreach (XElement z in root.Elements("zone"))
@@ -171,7 +182,8 @@ namespace Attrition
         {
             if (file == null) return;
             var root = new XElement("extraction");
-            if (HasCamp) root.Add(new XElement("camp", new XAttribute("at", V(Camp)), new XAttribute("radius", CampRadius.ToString(CultureInfo.InvariantCulture))));
+            if (HasCamp) root.Add(new XElement("camp", new XAttribute("at", V(Camp)), new XAttribute("radius", CampRadius.ToString(CultureInfo.InvariantCulture)),
+                new XAttribute("board", V(BoardAt.ToVector3())), new XAttribute("boardPlaced", BoardPlaced ? "true" : "false")));
             foreach (RaidZone z in Zones)
                 root.Add(new XElement("zone", new XAttribute("name", z.Name), new XAttribute("at", V(z.Center)), new XAttribute("entry", V(z.Entry)),
                     new XAttribute("radius", z.Radius.ToString(CultureInfo.InvariantCulture)), new XAttribute("tier", z.Tier),
@@ -307,6 +319,8 @@ namespace Attrition
             sweep += dt;
             if (sweep >= 0.5f) { sweep = 0f; ClearCamp(w); }
             RaidBoardNet.Tick(w, dt);
+            boardCheck += dt;
+            if (boardCheck >= 2f) { boardCheck = 0f; PlaceBoard(w); }
 
             tick += dt;
             if (tick < 0.25f) return;
@@ -319,6 +333,18 @@ namespace Attrition
                 if (p == null || p.IsDead()) { walking.Remove(kv.Key); continue; }
                 if (InCamp(p.position)) { walking.Remove(kv.Key); Team.Chat(p, Loc("attritionRaidHome", "[60ff60]Home.[-] You made it back alive.")); }
             }
+        }
+
+        /// <summary>The raid board goes up by itself once its spot is loaded (someone is near the camp).</summary>
+        private static void PlaceBoard(World w)
+        {
+            if (!HasCamp || BoardPlaced || (BoardAt.x == 0 && BoardAt.z == 0)) return;
+            if (w.GetChunkFromWorldPos(BoardAt.x, 0, BoardAt.z) == null) return;
+            var at = new Vector3i(BoardAt.x, w.GetHeight(BoardAt.x, BoardAt.z) + 1, BoardAt.z);
+            if (w.GetBlock(at).Block.GetBlockName() != BlockAttritionRaidBoard.Name) w.SetBlockRPC(at, Block.GetBlockValue(BlockAttritionRaidBoard.Name));
+            BoardAt = at; BoardPlaced = true;
+            Save();
+            Log.Out($"[Attrition] Extraction: raid board put up at {at}");
         }
 
         /// <summary>Nothing hostile and no animals inside camp: what spawns or wanders in is gone.</summary>
@@ -548,6 +574,7 @@ namespace Attrition
             ChunkManager.ChunkObserver obs = null;
             yield return Reset(w, r.Zone, o => obs = o);
             if (!Raids.Contains(r)) { if (obs != null) w.m_ChunkManager.RemoveChunkObserver(obs); yield break; }
+            RaidLayout.MarkExfils(w, r.Zone);
             r.Obs = obs; r.ObsUntil = Time.time + 30f;
             Vector3 entry = r.Zone.Entry == Vector3.zero ? r.Zone.Center : r.Zone.Entry;
             int i = 0;
@@ -737,14 +764,15 @@ namespace Attrition
                 if (here.HasValue) return here.Value;
                 throw new ArgumentException("give x z (no player position from the server console)");
             }
-            bool Coords(int i) => a.Count > i + 1 && float.TryParse(a[i], NumberStyles.Float, CultureInfo.InvariantCulture, out _) && float.TryParse(a[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out _);
             RaidZone Zone(int i) => (a.Count > i ? Named(a[i]) : null) ?? throw new ArgumentException("no zone '" + (a.Count > i ? a[i] : "") + "'");
             switch (a[0])
             {
                 case "camp":
                 {
-                    Vector3 at = At(1);
-                    int ri = Coords(1) ? 3 : 1;
+                    // camp | camp <radius> | camp <x> <z> | camp <x> <z> <radius>
+                    bool xz = a.Count >= 3;
+                    Vector3 at = xz ? At(1) : (here ?? throw new ArgumentException("give x z (no player position from the server console)"));
+                    int ri = xz ? 3 : 1;
                     float rad = CampRadius;
                     if (a.Count > ri && float.TryParse(a[ri], NumberStyles.Float, CultureInfo.InvariantCulture, out float rr)) rad = Mathf.Max(30f, rr);
                     RaidZone hit = Zones.FirstOrDefault(q => Flat(q.Center - at) < q.Radius + rad);
@@ -755,10 +783,12 @@ namespace Attrition
                 case "zone":
                 {
                     // atraid zone <name> [x z] <radius> <tier>
-                    if (a.Count < 4) return "atraid zone <name> [x z] <radius> <tier>";
+                    // zone <name> <radius> [tier] | zone <name> <x> <z> <radius> [tier]
+                    if (a.Count < 3) return "atraid zone <name> [x z] <radius> [tier]";
                     string name = a[1];
-                    Vector3 c = At(2);
-                    int ri = Coords(2) ? 4 : 2;
+                    bool xz = a.Count >= 5;
+                    Vector3 c = xz ? At(2) : (here ?? throw new ArgumentException("give x z (no player position from the server console)"));
+                    int ri = xz ? 4 : 2;
                     float radius = float.Parse(a[ri], CultureInfo.InvariantCulture);
                     int tier = a.Count > ri + 1 ? int.Parse(a[ri + 1], CultureInfo.InvariantCulture) : 1;
                     if (HasCamp && Flat(c - Camp) < CampRadius + radius) return $"{name} would overlap the camp: move it or make it smaller";
@@ -781,6 +811,14 @@ namespace Attrition
                     if (a.Count > 2 && a[2] == "clear") z.Exfils.Clear(); else z.Exfils.Add(At(2));
                     Save(); return $"{z.Name} exfils: {string.Join(" ", z.Exfils.Select(V))}";
                 }
+                case "auto":
+                {
+                    int n = a.Count > 1 && int.TryParse(a[1], out int k) ? Mathf.Clamp(k, 1, 30) : Settings.RaidZones;
+                    if (Raids.Count > 0) return "not while a raid is on";
+                    string done = RaidLayout.Build(w, n);
+                    Save();
+                    return done + ". The raid board goes up once someone is near the camp.";
+                }
                 case "board":
                 {
                     Vector3 at = At(1);
@@ -793,7 +831,7 @@ namespace Attrition
                 case "wipe": { RaidZone z = Zone(1); return $"{z.Name}: {Wipe(w, z)} chunks will be regenerated once nobody is near (at the next save)"; }
                 case "remove": { RaidZone z = Zone(1); Zones.Remove(z); Save(); return "removed " + z.Name; }
                 case "reset": { RaidZone z = Zone(1); GameManager.Instance.StartCoroutine(Reset(w, z, o => GameManager.Instance.StartCoroutine(Drop(w, o)))); return "resetting " + z.Name; }
-                default: return "atraid [status] | camp [x z] [radius] | board [x z] | zone <name> [x z] <radius> <tier> | entry <zone> [x z] | exfil <zone> [x z|clear] | remove <zone> | reset <zone> | wipe <zone>";
+                default: return "atraid [status] | auto [zones] | camp [x z] [radius] | board [x z] | zone <name> [x z] <radius> <tier> | entry <zone> [x z] | exfil <zone> [x z|clear] | remove <zone> | reset <zone> | wipe <zone>";
             }
         }
 
@@ -890,7 +928,7 @@ namespace Attrition
     {
         public override string[] getCommands() => new[] { "atraid" };
         public override string getDescription() => "Attrition extraction: camp, zones, exfils and raids";
-        public override string getHelp() => "atraid [status] | camp [x z] [radius] | board [x z] | zone <name> [x z] <radius> <tier> | entry <zone> [x z] | exfil <zone> [x z|clear] | remove <zone> | reset <zone> | wipe <zone>\nWithout x z, uses where you stand.";
+        public override string getHelp() => "atraid [status] | auto [zones] | camp [x z] [radius] | board [x z] | zone <name> [x z] <radius> <tier> | entry <zone> [x z] | exfil <zone> [x z|clear] | remove <zone> | reset <zone> | wipe <zone>\nWithout x z, uses where you stand.";
 
         public override void Execute(List<string> _params, CommandSenderInfo _senderInfo)
         {

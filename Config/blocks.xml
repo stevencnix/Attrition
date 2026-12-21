@@ -306,5 +306,12 @@
 			<property name="CanPickup" value="false" />
 			<property name="CustomIcon" value="signNotice" />
 		</block>
+		<!-- An exfil gate: put down at each gate when a party drops into the zone. -->
+		<block name="attritionExfilMarker">
+			<property name="Extends" value="roadBarricadeLight" />
+			<property name="CreativeMode" value="Dev" />
+			<property name="MaxDamage" value="1000000" />
+			<property name="CanPickup" value="false" />
+		</block>
 	</append>
 </configs>

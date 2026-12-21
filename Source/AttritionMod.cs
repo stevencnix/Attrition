@@ -32,6 +32,7 @@ namespace Attrition
             ModEvents.GameUpdate.RegisterHandler(Team.OnMarkerUpdate);
             ModEvents.GameUpdate.RegisterHandler(Downed.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(Extraction.OnUpdate);
+            ModEvents.GameUpdate.RegisterHandler(RaidLayout.OnUpdate);
             ModEvents.ChatMessage.RegisterHandler(Extraction.OnChat);
             ModEvents.PlayerSpawnedInWorld.RegisterHandler(Extraction.OnSpawned);
             ModEvents.PlayerDisconnected.RegisterHandler(Extraction.OnDisconnected);
