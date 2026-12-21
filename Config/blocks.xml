@@ -299,12 +299,26 @@
 	     broken or picked up. -->
 	<append xpath="/blocks">
 		<block name="attritionRaidBoard">
-			<property name="Extends" value="signNotice" />
+			<property name="Extends" value="signBulletinBoard01" />
 			<property name="Class" value="Attrition.AttritionRaidBoard, Attrition" />
 			<property name="CreativeMode" value="Dev" />
 			<property name="MaxDamage" value="1000000" />
 			<property name="CanPickup" value="false" />
-			<property name="CustomIcon" value="signNotice" />
+			<property name="CustomIcon" value="signBulletinBoard01" />
+			<property name="StabilityIgnore" value="true" />
+		</block>
+		<!-- The raid board's stand: plain wooden posts that can't be broken. -->
+		<block name="attritionBoardPost">
+			<property name="Extends" value="woodMaster" />
+			<property name="CreativeMode" value="Dev" />
+			<property name="Shape" value="New" />
+			<property name="Model" value="@:Shapes/Pole1m.fbx" />
+			<property name="Texture" value="21,21,116,116,116,116" />
+			<property name="UseGlobalUV" value="Local" />
+			<property name="MaxDamage" value="1000000" />
+			<property name="CanPickup" value="false" />
+			<property name="StabilityIgnore" value="true" />
+			<property name="CustomIcon" value="woodLogPillar100" />
 		</block>
 		<!-- An exfil gate: put down at each gate when a party drops into the zone. -->
 		<block name="attritionExfilMarker">

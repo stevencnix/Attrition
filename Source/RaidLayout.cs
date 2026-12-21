@@ -13,6 +13,7 @@ namespace Attrition
     public static class RaidLayout
     {
         public const string ExfilBlock = "attritionExfilMarker";
+        public const string PostBlock = "attritionBoardPost";
         private const float Link = 70f;          // buildings this close belong to the same town
         private const int MinBuildings = 5;      // real buildings (tier 1+) a town needs
         private const float MinRadius = 50f, MaxRadius = 150f;
@@ -42,7 +43,10 @@ namespace Attrition
             List<TraderArea> traders = dec.GetTraderAreas() ?? new List<TraderArea>();
             Vector3 camp = Vector3.zero;
             float campR = Settings.CampRadius;
-            TraderArea home = traders.OrderBy(t => Extraction.Flat(t.Position.ToVector3() + t.PrefabSize.ToVector3() * 0.5f)).FirstOrDefault();
+            IBiomeProvider bp = w.ChunkCache?.ChunkProvider?.GetBiomeProvider();
+            // Forest first: every other biome has a hazard (heat, cold, smoke, radiation) that would follow you into camp.
+            bool Forest(TraderArea t) => bp?.GetBiomeAt(t.Position.x + t.PrefabSize.x / 2, t.Position.z + t.PrefabSize.z / 2)?.m_BiomeType == BiomeDefinition.BiomeType.PineForest;
+            TraderArea home = traders.OrderBy(t => Forest(t) ? 0 : 1).ThenBy(t => Extraction.Flat(t.Position.ToVector3() + t.PrefabSize.ToVector3() * 0.5f)).FirstOrDefault();
             if (home != null)
             {
                 camp = home.Position.ToVector3() + home.PrefabSize.ToVector3() * 0.5f;
@@ -107,10 +111,11 @@ namespace Attrition
             }
 
             Extraction.HasCamp = true; Extraction.Camp = camp; Extraction.CampRadius = campR;
-            Extraction.BoardAt = home != null
-                ? new Vector3i(home.Position.x + home.PrefabSize.x + 4, 0, home.Position.z + home.PrefabSize.z / 2)
-                : new Vector3i(Mathf.RoundToInt(camp.x) + 4, 0, Mathf.RoundToInt(camp.z));
+            if (Extraction.BoardPlaced) Extraction.OldBoards.Add(Extraction.BoardAt);
+            Extraction.BoardAt = new Vector3i(Mathf.RoundToInt(camp.x), 0, Mathf.RoundToInt(camp.z));
             Extraction.BoardPlaced = false;
+            Extraction.TradersPlaced = false;
+            Extraction.Compound = home == null ? new BoundsInt() : new BoundsInt(home.ProtectPosition, home.ProtectSize);
             Extraction.Zones.Clear();
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (Town t in chosen.OrderBy(t => t.Tier).ThenBy(t => Extraction.Flat(t.Center - camp)))
@@ -153,6 +158,116 @@ namespace Attrition
             return $"{kind} {dir}";
         }
 
+        public static readonly string[] TraderClasses = { "npcTraderJoel", "npcTraderRekt", "npcTraderBob", "npcTraderHugh", "npcTraderJen" };
+
+        /// <summary>Open ground inside the compound: spots at the yard's level with room to stand, nearest the middle first.</summary>
+        private static List<Vector3i> Spots(World w, BoundsInt c)
+        {
+            var all = new List<Vector3i>();
+            for (int x = c.xMin + 4; x <= c.xMax - 4; x += 2)
+                for (int z = c.zMin + 4; z <= c.zMax - 4; z += 2)
+                    all.Add(new Vector3i(x, w.GetHeight(x, z), z));
+            if (all.Count == 0) return all;
+            int ground = all.GroupBy(v => v.y).OrderByDescending(g => g.Count()).First().Key; // the yard: the commonest height
+            var mid = new Vector3(c.center.x, 0f, c.center.z);
+            return all.Where(v => v.y == ground
+                    && w.GetHeight(v.x + 1, v.z) == ground && w.GetHeight(v.x - 1, v.z) == ground
+                    && w.GetHeight(v.x, v.z + 1) == ground && w.GetHeight(v.x, v.z - 1) == ground
+                    && w.GetBlock(v + Vector3i.up).isair && w.GetBlock(v + new Vector3i(0, 2, 0)).isair && w.GetBlock(v + new Vector3i(1, 1, 0)).isair)
+                .OrderBy(v => Extraction.Flat(v.ToVector3() - mid)).ToList();
+        }
+
+        /// <summary>
+        /// Server, once the compound is loaded: the raid board in the middle of the yard and every trader there isn't
+        /// one of yet, spread round the yard. Returns false while the compound isn't loaded.
+        /// </summary>
+        public static bool FitOut(World w)
+        {
+            BoundsInt c = Extraction.Compound;
+            bool hasCompound = c.size.x > 0;
+            Vector3i probe = hasCompound ? new Vector3i(Mathf.RoundToInt(c.center.x), 0, Mathf.RoundToInt(c.center.z)) : Extraction.BoardAt;
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++)
+                    if (w.GetChunkFromWorldPos(probe.x + dx * 16 * (hasCompound ? Mathf.CeilToInt(c.size.x / 32f) : 0), 0, probe.z + dz * 16 * (hasCompound ? Mathf.CeilToInt(c.size.z / 32f) : 0)) == null) return false;
+
+            foreach (Vector3i old in Extraction.OldBoards.ToList())
+            {
+                if (w.GetChunkFromWorldPos(old) == null) continue;
+                for (int x = -3; x <= 3; x++)
+                    for (int y = -3; y <= 3; y++)
+                    {
+                        Vector3i q = old + new Vector3i(x, y, 0);
+                        string n = w.GetBlock(q).Block.GetBlockName();
+                        if (n == BlockAttritionRaidBoard.Name || n == PostBlock) w.SetBlockRPC(q, BlockValue.Air);
+                    }
+                Extraction.OldBoards.Remove(old);
+            }
+
+            List<Vector3i> spots = hasCompound ? Spots(w, c) : new List<Vector3i>();
+            var used = new List<Vector3>();
+            if (!Extraction.BoardPlaced)
+            {
+                // A stand: two legs under the board and a post either side, three high, so it's seen from across the yard.
+                bool Room(Vector3i v)
+                {
+                    for (int x = -2; x <= 1; x++)
+                    {
+                        if (w.GetHeight(v.x + x, v.z) != v.y) return false;
+                        for (int y = 1; y <= 4; y++) if (!w.GetBlock(new Vector3i(v.x + x, v.y + y, v.z)).isair) return false;
+                    }
+                    return true;
+                }
+                Vector3i g = spots.FirstOrDefault(Room);
+                if (g == Vector3i.zero) g = spots.Count > 0 ? spots[0] : new Vector3i(probe.x, w.GetHeight(probe.x, probe.z), probe.z);
+                BlockValue post = Block.GetBlockValue(PostBlock);
+                if (!post.isair)
+                    for (int y = 1; y <= 3; y++)
+                    {
+                        w.SetBlockRPC(new Vector3i(g.x - 2, g.y + y, g.z), post); // the board runs from x-1 to x
+                        w.SetBlockRPC(new Vector3i(g.x + 1, g.y + y, g.z), post);
+                    }
+                Vector3i at = g + new Vector3i(0, post.isair ? 1 : 2, 0);
+                if (!post.isair) { w.SetBlockRPC(g + Vector3i.up, post); w.SetBlockRPC(g + new Vector3i(-1, 1, 0), post); }
+                BlockValue bv = Block.GetBlockValue(BlockAttritionRaidBoard.Name);
+                bv.rotation = 0;
+                w.SetBlockRPC(at, bv);
+                Extraction.BoardAt = at; Extraction.BoardPlaced = true;
+                Log.Out($"[Attrition] Extraction: raid board put up at {at}");
+            }
+            used.Add(Extraction.BoardAt.ToVector3());
+
+            if (!Extraction.TradersPlaced && hasCompound)
+            {
+                var have = new HashSet<string>();
+                foreach (Entity e in w.Entities.list)
+                    if (e is EntityTrader && c.Contains(new Vector3Int(Mathf.FloorToInt(e.position.x), Mathf.Clamp(Mathf.FloorToInt(e.position.y), c.yMin, c.yMax - 1), Mathf.FloorToInt(e.position.z))))
+                    {
+                        have.Add(EntityClass.list[e.entityClass].entityClassName);
+                        used.Add(e.position);
+                    }
+                int added = 0;
+                foreach (string name in TraderClasses)
+                {
+                    if (have.Contains(name)) continue;
+                    int cls = EntityClass.FromString(name);
+                    if (!EntityClass.list.ContainsKey(cls)) continue;
+                    Vector3i spot = spots.FirstOrDefault(v => used.All(u => Extraction.Flat(v.ToVector3() - u) >= 7f));
+                    if (spot == Vector3i.zero) spot = spots.FirstOrDefault(v => used.All(u => Extraction.Flat(v.ToVector3() - u) >= 3f));
+                    if (spot == Vector3i.zero) { Log.Warning($"[Attrition] Extraction: no room in the compound for {name}"); continue; }
+                    Vector3 pos = spot.ToVector3() + new Vector3(0.5f, 1.05f, 0.5f);
+                    Vector3 face = new Vector3(c.center.x, pos.y, c.center.z) - pos;
+                    Entity t = EntityFactory.CreateEntity(cls, pos, new Vector3(0f, Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg, 0f));
+                    t.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
+                    w.SpawnEntityInWorld(t);
+                    used.Add(pos);
+                    added++;
+                }
+                Extraction.TradersPlaced = true;
+                Log.Out($"[Attrition] Extraction: compound has {have.Count} trader(s), added {added}");
+            }
+            return true;
+        }
+
         /// <summary>Server, at drop-in (the zone is loaded): a lit barricade at each exfil gate.</summary>
         public static void MarkExfils(World w, RaidZone z)
         {
@@ -175,6 +290,9 @@ namespace Attrition
         private static RaidZone shownFor;
         private static float check;
 
+        private static NavObject board;
+        private static Vector3 boardShownAt;
+
         public static void OnUpdate(ref ModEvents.SGameUpdateData _d)
         {
             if (!Extraction.On) { if (shown.Count > 0) Unshow(); return; }
@@ -182,6 +300,7 @@ namespace Attrition
             if (check < 0.5f) return;
             check = 0f;
             EntityPlayerLocal p = GameManager.Instance?.World?.GetPrimaryPlayer();
+            ShowBoard(p);
             RaidZone z = p == null || p.IsDead() ? null : Extraction.ZoneAt(p.position);
             if (z == shownFor) return;
             Unshow();
@@ -198,6 +317,28 @@ namespace Attrition
                 nav.name = label;
                 shown.Add(nav);
             }
+        }
+
+        /// <summary>The raid board on the map and compass, always.</summary>
+        private static void ShowBoard(EntityPlayerLocal p)
+        {
+            if (NavObjectManager.Instance == null) return;
+            Vector3 at = Extraction.BoardPlaced ? Extraction.BoardAt.ToVector3() + new Vector3(0.5f, 1.5f, 0.5f) : Vector3.zero;
+            if (board != null && (at == Vector3.zero || at != boardShownAt)) { NavObjectManager.Instance.UnRegisterNavObject(board); board = null; }
+            if (board != null || at == Vector3.zero || p == null) return;
+            board = NavObjectManager.Instance.RegisterNavObject("waypoint", at, "ui_game_symbol_map_trader", hiddenOnCompass: false);
+            if (board == null) return;
+            board.UseOverrideColor = true;
+            board.OverrideColor = new Color(1f, 0.84f, 0.3f);
+            board.name = Loc.Get("attritionRaidBoard", "Raid board");
+            boardShownAt = at;
+        }
+
+        public static void Forget()
+        {
+            Unshow();
+            if (board != null) NavObjectManager.Instance?.UnRegisterNavObject(board);
+            board = null;
         }
 
         private static void Unshow()
