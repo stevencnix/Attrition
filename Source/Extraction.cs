@@ -729,8 +729,11 @@ namespace Attrition
 
         private static Vector3 CampSpot(World w)
         {
-            if (Walls.width > 0 && BoardPlaced) // in the plaza, in front of the raid board
-                return new Vector3(BoardAt.x + UnityEngine.Random.Range(-4f, 4f), 0f, BoardAt.z - UnityEngine.Random.Range(3f, 6f));
+            if (Walls.width > 0 && BoardPlaced) // in the plaza, in front of the raid board and clear of the structure it's in
+            {
+                float front = BoardPart.size.x > 0 ? BoardPart.zMin - 3f : BoardAt.z - 4f;
+                return new Vector3(BoardAt.x + UnityEngine.Random.Range(-4f, 4f), 0f, Mathf.Min(front, BoardAt.z - 3f) - UnityEngine.Random.Range(0f, 3f));
+            }
             Vector2 o = UnityEngine.Random.insideUnitCircle * Mathf.Min(8f, CampRadius * 0.2f);
             return Camp + new Vector3(o.x, 0f, o.y);
         }
@@ -749,7 +752,22 @@ namespace Attrition
                 for (float t = 0f; t < 20f && w.ChunkCache.GetChunkSync(key) == null; t += 0.25f) yield return new WaitForSeconds(0.25f);
             }
             at.y = w.GetHeight((int)at.x, (int)at.z) + 1.5f;
-            if (p != null && w.GetEntity(p.entityId) == p) Move(p, at, dropIn);
+            if (p != null && w.GetEntity(p.entityId) == p)
+            {
+                Move(p, at, dropIn);
+                // The game can put a player down before the ground's collision is there, half inside it; lift them out.
+                for (int i = 0; i < 4; i++)
+                {
+                    yield return new WaitForSeconds(1.5f);
+                    if (p == null || w.GetEntity(p.entityId) != p || p.IsDead()) break;
+                    Vector3i b = World.worldToBlockPos(p.position);
+                    float ground = w.GetHeight(b.x, b.z) + 1f;
+                    bool stuck = p.position.y < ground - 0.3f && !w.GetBlock(b).isair;
+                    if (!stuck) continue;
+                    Log.Out($"[Attrition] Extraction: {p.EntityName} was put down inside the ground at {p.position}; lifting them out");
+                    Move(p, new Vector3(p.position.x, ground + 0.5f, p.position.z), false);
+                }
+            }
             if (obs != null) { yield return new WaitForSeconds(15f); w.m_ChunkManager.RemoveChunkObserver(obs); }
         }
 
