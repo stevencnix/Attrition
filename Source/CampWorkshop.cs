@@ -11,15 +11,14 @@ using UnityEngine.Scripting;
 namespace Attrition
 {
     /// <summary>
-    /// Extraction camp's workshop: a vanilla cabin in the workshop strip with a workbench, forge, chemistry station,
-    /// cement mixer and grill, all broken at first, and a substation beside it. Players repair and upgrade them by
+    /// Extraction camp's workshop: a row of stations in the open workshop strip (workbench, forge, chemistry station,
+    /// cement mixer and grill), all broken at first, and a substation behind them. Players repair and upgrade them by
     /// handing in materials (shared by the whole server, saved with the camp). Upgraded stations craft faster;
     /// the electric level needs the substation, which powers everything in the compound without wires.
     /// Costs, names and speeds are in camp_upgrades.xml.
     /// </summary>
     public static class CampWorkshop
     {
-        public const string Cabin = "cabin_01";
         public const string Substation = "substation";
 
         public class Def
@@ -119,6 +118,7 @@ namespace Attrition
             Built = (string)ws.Attribute("built") == "true";
             int[] r = ((string)ws.Attribute("cabin") ?? "0,0,0,0").Split(',').Select(v => int.TryParse(v, out int i) ? i : 0).ToArray();
             if (r.Length == 4) CabinRect = new RectInt(r[0], r[1], r[2], r[3]);
+            if (CabinRect.width > 0) Built = false; // built in the old cabin: take it away and stand the stations in the open
             foreach (XElement s in ws.Elements("station"))
             {
                 string k = (string)s.Attribute("kind");
@@ -136,7 +136,7 @@ namespace Attrition
         {
             Ensure();
             var ws = new XElement("workshop", new XAttribute("built", Built ? "true" : "false"),
-                new XAttribute("cabin", $"{CabinRect.x},{CabinRect.y},{CabinRect.width},{CabinRect.height}"));
+                new XAttribute("cabin", $"{CabinRect.x},{CabinRect.y},{CabinRect.width},{CabinRect.height}")); // an old cabin still to take away
             foreach (Def d in Defs)
             {
                 var s = new XElement("station", new XAttribute("kind", d.Kind), new XAttribute("level", Levels.TryGetValue(d.Kind, out int l) ? l : 0));
@@ -149,7 +149,7 @@ namespace Attrition
 
         // ------------------------------------------------------------ building it
 
-        /// <summary>Server: once the camp is built, the cabin, its stations and the substation go in (once).</summary>
+        /// <summary>Server: once the camp is built, its stations and the substation go in (once).</summary>
         public static void TryBuild(World w)
         {
             Ensure();
@@ -184,33 +184,21 @@ namespace Attrition
             RectInt r = Extraction.Workshop;
             int level = Extraction.Level;
 
-            // The cabin: the main building of a vanilla cabin, its loot and loose furniture taken out.
-            Prefab piece = CabinPiece(out int cabinYOffset);
-            if (piece != null)
-            {
-                int cw = piece.size.x, ch = piece.size.z;
-                int x0 = r.x + Mathf.Max(1, (r.width - cw) / 2 - 5), z0 = r.y + Mathf.Max(1, (r.height - ch) / 2);
-                // clear what's standing there first (old fences, anything players left)
-                var clear = new List<BlockChangeInfo>();
-                for (int x = x0 - 1; x <= x0 + cw; x++)
-                    for (int z = z0 - 1; z <= z0 + ch; z++)
-                        for (int y = level + 1; y <= level + piece.size.y + 2; y++)
-                            if (!w.GetBlock(x, y, z).isair) clear.Add(new BlockChangeInfo(new Vector3i(x, y, z), BlockValue.Air, MarchingCubes.DensityAir));
-                if (clear.Count > 0) gm.SetBlocksRPC(clear);
-                piece.CopyIntoRPC(gm, new Vector3i(x0, level + 1 + cabinYOffset, z0), true);
-                CabinRect = new RectInt(x0, z0, cw, ch);
-                Log.Out($"[Attrition] Extraction: workshop cabin ({cw} x {ch}) placed at {x0},{level + 1 + cabinYOffset},{z0}");
-            }
-            else CabinRect = new RectInt(r.x + r.width / 2 - 6, r.y + r.height / 2 - 5, 12, 10);
+            // An old world's cabin goes (the workshop used to stand in one).
+            if (CabinRect.width > 0) RemoveCabin(w, level);
 
-            // The stations: inside the cabin if they fit, else in front of it; the substation beside it.
+            // The stations in a row across the middle of the strip, facing the plaza; the substation behind them.
             string BlockNow(Def d) => d.BlockFor(Levels.TryGetValue(d.Kind, out int lv) ? lv : 0);
-            foreach (Def d in Defs.OrderByDescending(d => Block.GetBlockValue(BlockNow(d)).Block?.isMultiBlock == true ? Block.GetBlockValue(BlockNow(d)).Block.multiBlockPos.Length : 1))
+            List<Def> row = Defs.Where(d => d.Kind != Substation).ToList();
+            Vector2 c = r.center;
+            for (int i = 0; i < Defs.Count; i++)
             {
+                Def d = Defs[i];
                 BlockValue bv = Block.GetBlockValue(BlockNow(d));
                 if (bv.isair) { Log.Warning("[Attrition] Extraction: no block " + BlockNow(d)); continue; }
-                bool inside = d.Kind != Substation;
-                if (!Spot(w, bv, level, inside, out Vector3i at, out int rot) && !(inside && Spot(w, bv, level, false, out at, out rot)))
+                int n = row.IndexOf(d);
+                Vector2 target = n >= 0 ? new Vector2(c.x + (n - (row.Count - 1) / 2f) * 4f, c.y + 2f) : new Vector2(c.x, c.y - 5f);
+                if (!Spot(w, bv, level, target, out Vector3i at, out int rot))
                 {
                     Log.Warning($"[Attrition] Extraction: no room in the workshop for the {d.Kind}");
                     continue;
@@ -223,77 +211,34 @@ namespace Attrition
             foreach (Def d in Defs) GiveTools(w, d.Kind, Levels.TryGetValue(d.Kind, out int l) ? l : 0);
         }
 
-        private static Prefab CabinPiece(out int yOffset)
+        /// <summary>
+        /// Server: takes away the cabin an older version stood the workshop in, and the stations placed with it.
+        /// Above the camp's ground it's cleared to air; its foundations below are filled with the ground beside it.
+        /// </summary>
+        private static void RemoveCabin(World w, int level)
         {
-            yOffset = 0;
-            var pf = new Prefab();
-            if (!pf.Load(Cabin)) { Log.Warning("[Attrition] Extraction: can't load " + Cabin); return null; }
-            Vector3i s = pf.size;
-            int gy = -pf.yOffset;
-            yOffset = pf.yOffset;
-            // The biggest connected group of columns standing 4+ blocks above the ground: the cabin itself.
-            var tall = new bool[s.x, s.z];
-            for (int x = 0; x < s.x; x++)
-                for (int z = 0; z < s.z; z++)
+            RectInt cr = CabinRect;
+            var changes = new List<BlockChangeInfo>();
+            foreach (var pl in Placed.Values) changes.Add(new BlockChangeInfo(pl.at, BlockValue.Air, MarchingCubes.DensityAir));
+            for (int x = cr.xMin - 1; x <= cr.xMax; x++)
+                for (int z = cr.yMin - 1; z <= cr.yMax; z++)
                 {
-                    int n = 0;
-                    for (int y = gy + 1; y < s.y; y++) { BlockValue b = pf.GetBlock(x, y, z); if (!b.isair && !b.Block.shape.IsTerrain() && !(b.Block is BlockPlant)) n++; }
-                    tall[x, z] = n >= 4;
-                }
-            var seen = new bool[s.x, s.z];
-            RectInt best = default; int bestN = 0;
-            for (int x = 0; x < s.x; x++)
-                for (int z = 0; z < s.z; z++)
-                {
-                    if (!tall[x, z] || seen[x, z]) continue;
-                    var q = new Queue<Vector2Int>(); q.Enqueue(new Vector2Int(x, z)); seen[x, z] = true;
-                    int x0 = x, x1 = x, z0 = z, z1 = z, n = 0;
-                    while (q.Count > 0)
+                    for (int y = level + 1; y <= level + 24; y++)
+                        if (!w.GetBlock(x, y, z).isair) changes.Add(new BlockChangeInfo(new Vector3i(x, y, z), BlockValue.Air, MarchingCubes.DensityAir));
+                    for (int y = level - 4; y <= level; y++)
                     {
-                        Vector2Int p = q.Dequeue(); n++;
-                        x0 = Mathf.Min(x0, p.x); x1 = Mathf.Max(x1, p.x); z0 = Mathf.Min(z0, p.y); z1 = Mathf.Max(z1, p.y);
-                        for (int dx = -1; dx <= 1; dx++)
-                            for (int dz = -1; dz <= 1; dz++)
-                            {
-                                int nx = p.x + dx, nz = p.y + dz;
-                                if (nx < 0 || nz < 0 || nx >= s.x || nz >= s.z || seen[nx, nz] || !tall[nx, nz]) continue;
-                                seen[nx, nz] = true; q.Enqueue(new Vector2Int(nx, nz));
-                            }
-                    }
-                    if (n > bestN) { bestN = n; best = new RectInt(x0, z0, x1 - x0 + 1, z1 - z0 + 1); }
-                }
-            if (bestN == 0) return null;
-            RectInt crop = new RectInt(Mathf.Max(0, best.x - 2), Mathf.Max(0, best.y - 2), 0, 0);
-            crop.width = Mathf.Min(s.x, best.xMax + 2) - crop.x; crop.height = Mathf.Min(s.z, best.yMax + 2) - crop.y;
-
-            var piece = new Prefab(new Vector3i(crop.width, s.y, crop.height)) { yOffset = pf.yOffset };
-            for (int x = 0; x < crop.width; x++)
-                for (int z = 0; z < crop.height; z++)
-                {
-                    int ox = x + crop.x, oz = z + crop.y;
-                    // the first free cell above the ground or floor here, and whether there's a roof over it
-                    int floor = -1;
-                    for (int y = gy + 1; y < s.y - 2; y++) if (Free(pf.GetBlock(ox, y, oz)) && !Free(pf.GetBlock(ox, y - 1, oz))) { floor = y; break; }
-                    bool roof = false;
-                    if (floor > 0) for (int y = floor + 2; y < Mathf.Min(s.y, floor + 9) && !roof; y++) roof = !Free(pf.GetBlock(ox, y, oz));
-                    for (int y = 0; y < s.y; y++)
-                    {
-                        BlockValue b = pf.GetBlock(ox, y, oz);
-                        string bn = b.isair ? "" : b.Block.GetBlockName() ?? "";
-                        bool door = bn.IndexOf("door", StringComparison.OrdinalIgnoreCase) >= 0 || bn.IndexOf("hatch", StringComparison.OrdinalIgnoreCase) >= 0;
-                        bool loot = !door && (b.Block is BlockCompositeTileEntity || bn.Contains("LootHelper") || b.Block is BlockSleeper || b.Block is BlockSpawnEntity);
-                        bool furniture = roof && y >= floor && y <= floor + 2 && b.Block.shape is BlockShapeModelEntity && !door && !b.ischild;
-                        if (b.ischild && roof && y >= floor && y <= floor + 2) furniture = true;
-                        if (loot || furniture) b = BlockValue.Air;
-                        piece.SetBlock(x, y, z, b);
-                        piece.SetDensity(x, y, z, pf.GetDensity(ox, y, oz));
-                        piece.SetTexture(x, y, z, pf.GetTexture(ox, y, oz));
+                        BlockValue here = w.GetBlock(x, y, z);
+                        if (!here.isair && here.Block.shape.IsTerrain()) continue;
+                        BlockValue ground = w.GetBlock(cr.xMin - 3, y, (int)cr.center.y);
+                        if (ground.isair || !ground.Block.shape.IsTerrain()) ground = Block.GetBlockValue("terrDirt");
+                        changes.Add(new BlockChangeInfo(new Vector3i(x, y, z), ground, MarchingCubes.DensityTerrain));
                     }
                 }
-            return piece;
+            if (changes.Count > 0) GameManager.Instance.SetBlocksRPC(changes);
+            Log.Out($"[Attrition] Extraction: took away the old workshop cabin at {cr} ({changes.Count} blocks)");
+            CabinRect = default;
+            Placed.Clear();
         }
-
-        private static bool Free(BlockValue b) => b.isair || b.Block is BlockPlant;
 
         /// <summary>A whole block to stand a station on (a dedicated server has no meshes to tell, so by shape name): ground, or a cube, not a plate, half block or furniture.</summary>
         private static bool FullBlock(BlockValue b)
@@ -309,42 +254,34 @@ namespace Attrition
                 && shape.IndexOf("Wedge", StringComparison.Ordinal) < 0 && shape.IndexOf("Corner", StringComparison.Ordinal) < 0 && shape.IndexOf("Ramp", StringComparison.Ordinal) < 0;
         }
 
-        /// <summary>A place for a station: its whole footprint free with floor under it, inside the cabin (under a roof, its back to a wall) or out in the workshop strip.</summary>
-        private static bool Spot(World w, BlockValue bv, int level, bool inside, out Vector3i at, out int rot)
+        /// <summary>A place for a station in the workshop strip, nearest the target: its whole footprint free with ground or a whole block under it, facing the plaza if it can.</summary>
+        private static bool Spot(World w, BlockValue bv, int level, Vector2 mid, out Vector3i at, out int rot)
         {
             at = Vector3i.zero; rot = 0;
             Block b = bv.Block;
-            RectInt area = inside ? CabinRect : Extraction.Workshop;
+            RectInt area = Extraction.Workshop;
             float best = float.MaxValue;
-            Vector2 mid = inside ? CabinRect.center : new Vector2(CabinRect.xMax + 4, CabinRect.center.y);
             Vector3i[] dirs = { new Vector3i(0, 0, -1), new Vector3i(-1, 0, 0), new Vector3i(0, 0, 1), new Vector3i(1, 0, 0) }; // facing, by rotation
             for (int x = area.xMin + 1; x < area.xMax - 1; x++)
                 for (int z = area.yMin + 1; z < area.yMax - 1; z++)
-                    for (int y = level + 1; y <= level + (inside ? 4 : 1); y++)
+                    for (int y = level + 1; y <= level + 2; y++)
                         for (int r = 0; r < 4; r++)
                         {
                             var cells = new List<Vector3i> { new Vector3i(x, y, z) };
                             if (b.isMultiBlock)
                                 for (int i = 0; i < b.multiBlockPos.Length; i++) cells.Add(new Vector3i(x, y, z) + b.multiBlockPos.Get(i, bv.type, r));
-                            bool ok = true; int wallBehind = 0, openFront = 0;
+                            bool ok = true; int openFront = 0;
                             foreach (Vector3i c in cells.Distinct())
                             {
                                 if (!w.GetBlock(c).isair || !w.GetBlock(c + Vector3i.up).isair) { ok = false; break; }
-                                if (!inside && (c.x < Extraction.Workshop.xMin || c.x >= Extraction.Workshop.xMax || c.z < Extraction.Workshop.yMin || c.z >= Extraction.Workshop.yMax || CabinRect.Contains(new Vector2Int(c.x, c.z)) && c.x >= CabinRect.xMin - 1)) { ok = false; break; }
+                                if (c.x < area.xMin || c.x >= area.xMax || c.z < area.yMin || c.z >= area.yMax) { ok = false; break; }
                                 if (c.y == y) { BlockValue under = w.GetBlock(c + Vector3i.down); if (!FullBlock(under)) { ok = false; break; } }
-                                if (inside)
-                                {
-                                    bool roof = false;
-                                    for (int up = 2; up <= 7 && !roof; up++) roof = !w.GetBlock(c + new Vector3i(0, up, 0)).isair;
-                                    if (!roof) { ok = false; break; }
-                                }
-                                if (!w.GetBlock(c - dirs[r]).isair) wallBehind++;
                                 if (w.GetBlock(c + dirs[r]).isair && w.GetBlock(c + dirs[r] + Vector3i.up).isair) openFront++;
                             }
                             if (!ok || openFront == 0) continue;
                             // stations already placed: keep a cell clear round them
                             if (Placed.Values.Any(p => Mathf.Abs(p.at.x - x) < 3 + (b.isMultiBlock ? 1 : 0) && Mathf.Abs(p.at.z - z) < 3 && Mathf.Abs(p.at.y - y) < 3)) continue;
-                            float score = Vector2.Distance(new Vector2(x, z), mid) * (inside ? 0.3f : 1f) - wallBehind * 3f - openFront + (y - level) * 0.5f;
+                            float score = Vector2.Distance(new Vector2(x, z), mid) - openFront + (y - level) * 0.5f + (r == 2 ? 0f : 2f);
                             if (score < best) { best = score; at = new Vector3i(x, y, z); rot = r; }
                         }
             return best < float.MaxValue;
@@ -441,7 +378,7 @@ namespace Attrition
         public static string Admin(World w, List<string> a)
         {
             Ensure();
-            if (a.Count >= 2 && a[1] == "rebuild") { Built = false; Placed.Clear(); TryBuild(w); return Built ? "workshop built again" : "workshop: the camp isn't built or its ground isn't loaded yet"; }
+            if (a.Count >= 2 && a[1] == "rebuild") { Built = false; foreach (var pl in Placed.Values) w.SetBlockRPC(pl.at, BlockValue.Air); Placed.Clear(); TryBuild(w); return Built ? "workshop built again" : "workshop: the camp isn't built or its ground isn't loaded yet"; }
             if (a.Count >= 4 && a[1] == "level" && DefOf(a[2]) is Def d && int.TryParse(a[3], out int n))
             {
                 Levels[d.Kind] = Mathf.Clamp(n, 0, d.Max);
@@ -451,7 +388,7 @@ namespace Attrition
                 Extraction.SaveNow(); Power(w); Push();
                 return $"{d.Kind} is now level {Levels[d.Kind]} ({d.Name(Levels[d.Kind])})";
             }
-            var lines = new List<string> { $"workshop built {Built}, cabin {CabinRect}, power {Draw} of {Output} W, electric running: {string.Join(" ", ElectricRunning)}" };
+            var lines = new List<string> { $"workshop built {Built}, power {Draw} of {Output} W, electric running: {string.Join(" ", ElectricRunning)}" };
             foreach (Def x in Defs)
                 lines.Add($"  {x.Kind}: level {(Levels.TryGetValue(x.Kind, out int l) ? l : 0)} of {x.Max}" + (Placed.TryGetValue(x.Kind, out var pl) ? $" at {pl.at}" : " (not placed)"));
             lines.Add($"  wireless: {wireless.Count} things, {wireless.Count(kv => kv.Value)} powered");
