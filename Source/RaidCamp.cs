@@ -431,6 +431,14 @@ namespace Attrition
                     pf.CopyIntoRPC(gm, at, true);
                     Extraction.BoardPart = new BoundsInt(at.x, at.y, at.z, pf.size.x, pf.size.y, pf.size.z);
                     spot = Spot(w, Extraction.BoardPart, level);
+                    BlockValue post2 = Block.GetBlockValue(RaidLayout.PostBlock);
+                    var legs = new List<BlockChangeInfo>();
+                    for (int y = spot.y - 1; y > level && w.GetBlock(spot.x, y, spot.z).isair; y--)
+                    {
+                        legs.Add(new BlockChangeInfo(new Vector3i(spot.x, y, spot.z), post2, MarchingCubes.DensityAir));
+                        legs.Add(new BlockChangeInfo(new Vector3i(spot.x - 1, y, spot.z), post2, MarchingCubes.DensityAir));
+                    }
+                    if (legs.Count > 0) gm.SetBlocksRPC(legs);
                 }
                 else
                 {
@@ -465,20 +473,25 @@ namespace Attrition
             finally { GameManager.bPhysicsActive = physics; }
         }
 
-        /// <summary>Where the board goes in a structure: two free cells side by side at standing height, under its roof if it has one, nearest its middle.</summary>
+        /// <summary>
+        /// Where the board goes in a structure: two cells side by side at eye height with a free cell under each
+        /// (its posts) and floor under those, under the structure's roof if it has one, nearest its middle.
+        /// </summary>
         private static Vector3i Spot(World w, BoundsInt b, int level)
         {
             Vector3 mid = new Vector3(b.center.x, 0f, b.center.z);
-            Vector3i best = new Vector3i(Mathf.RoundToInt(b.center.x), level + 1, b.zMin - 2);
+            Vector3i best = new Vector3i(Mathf.RoundToInt(b.center.x), level + 2, b.zMin - 2);
             float bestScore = float.MaxValue;
+            bool Air(int x, int y, int z) => w.GetBlock(x, y, z).isair;
             for (int x = b.xMin - 2; x <= b.xMax + 2; x++)
                 for (int z = b.zMin - 2; z <= b.zMax + 2; z++)
-                    for (int y = level + 1; y <= level + 2; y++)
+                    for (int y = level + 2; y <= level + 4; y++)
                     {
-                        if (!w.GetBlock(x, y, z).isair || !w.GetBlock(x - 1, y, z).isair || !w.GetBlock(x, y + 1, z).isair || !w.GetBlock(x - 1, y + 1, z).isair) continue;
-                        if (y == level + 2 && w.GetBlock(x, y - 1, z).isair && w.GetBlock(x - 1, y - 1, z).isair) continue; // not floating
+                        if (!Air(x, y, z) || !Air(x - 1, y, z) || !Air(x, y - 1, z) || !Air(x - 1, y - 1, z)) continue;
+                        if (Air(x, y - 2, z) || Air(x - 1, y - 2, z)) continue; // posts stand on a floor
+                        if (!Air(x, y + 1, z) || !Air(x - 1, y + 1, z)) continue; // head room for the board
                         bool roof = false;
-                        for (int up = 2; up <= 5 && !roof; up++) roof = !w.GetBlock(x, y + up, z).isair;
+                        for (int up = 2; up <= 5 && !roof; up++) roof = !Air(x, y + up, z);
                         float score = Extraction.Flat(new Vector3(x, 0, z) - mid) + (roof ? 0f : 30f);
                         if (score < bestScore) { bestScore = score; best = new Vector3i(x, y, z); }
                     }
