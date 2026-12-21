@@ -31,7 +31,39 @@ namespace Attrition
     /// </summary>
     public static class Extraction
     {
-        public static bool On => Settings.Extraction;
+        /// <summary>
+        /// The server's settings decide: a joined player's own settings.xml doesn't matter. The server says so in the
+        /// raid map it sends on joining.
+        /// </summary>
+        public static bool On => IsServer ? Settings.Extraction : fromServer;
+        private static bool IsServer => SingletonMonoBehaviour<ConnectionManager>.Instance == null || SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer;
+        private static bool fromServer;
+        private static (string death, bool alarms)? before;
+
+        /// <summary>The rules the mode changes on every side (the respawn screen asks about deaths on the player's side).</summary>
+        private static void Rules()
+        {
+            if (before == null) before = (Settings.DeathMode, Settings.BaseAlarms);
+            Settings.DeathMode = "practice"; // no revenants: what you carried stays where you fell
+            Settings.BaseAlarms = false;
+        }
+
+        /// <summary>Client: the server's mode arrived with its raid map.</summary>
+        public static void FromServer(bool on)
+        {
+            if (IsServer) return;
+            if (on && !fromServer) { Rules(); Log.Out("[Attrition] Extraction mode is on on this server"); }
+            fromServer = on;
+        }
+
+        /// <summary>Leaving a world: forget the server's mode, put the player's own settings back.</summary>
+        public static void OnWorldShuttingDown(ref ModEvents.SWorldShuttingDownData _d)
+        {
+            fromServer = false;
+            if (before is (string d, bool a)) { Settings.DeathMode = d; Settings.BaseAlarms = a; }
+            before = null;
+            Clear();
+        }
         public static bool HasCamp;
         public static Vector3 Camp;
         public static float CampRadius = 100f;
@@ -124,9 +156,8 @@ namespace Attrition
         public static void Begin(World w)
         {
             if (!On) return;
-            Settings.DeathMode = "practice"; // no revenants: what you carried stays where you fell (both sides: the respawn screen asks)
-            Settings.BaseAlarms = false;
-            if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
+            Rules();
+            if (!IsServer) return;
             GameStats.Set(EnumGameStats.PlayerKillingMode, (int)EnumPlayerKillingMode.NoKilling);
             GameStats.Set(EnumGameStats.DropOnDeath, 1); // everything
             AIDirectorBloodMoonComponent.BloodMoonFrequency = 0;
@@ -897,7 +928,7 @@ namespace Attrition
         private Vector3 camp;
         private float campRadius;
         private Vector3i boardAt;
-        private bool boardPlaced;
+        private bool boardPlaced, on;
         private readonly List<RaidZone> zones = new List<RaidZone>();
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
@@ -905,7 +936,7 @@ namespace Attrition
         public NetPackageAttritionRaidMap Setup()
         {
             hasCamp = Extraction.HasCamp; camp = Extraction.Camp; campRadius = Extraction.CampRadius;
-            boardAt = Extraction.BoardAt; boardPlaced = Extraction.BoardPlaced;
+            boardAt = Extraction.BoardAt; boardPlaced = Extraction.BoardPlaced; on = Extraction.On;
             zones.Clear(); zones.AddRange(Extraction.Zones);
             return this;
         }
@@ -915,6 +946,7 @@ namespace Attrition
 
         public override void read(PooledBinaryReader br)
         {
+            on = br.ReadBoolean();
             hasCamp = br.ReadBoolean(); camp = R(br); campRadius = br.ReadSingle();
             boardPlaced = br.ReadBoolean(); boardAt = new Vector3i(br.ReadInt32(), br.ReadInt32(), br.ReadInt32());
             zones.Clear();
@@ -932,6 +964,7 @@ namespace Attrition
         {
             base.write(bw);
             BinaryWriter w = bw;
+            w.Write(on);
             w.Write(hasCamp); W(w, camp); w.Write(campRadius);
             w.Write(boardPlaced); w.Write(boardAt.x); w.Write(boardAt.y); w.Write(boardAt.z);
             w.Write(zones.Count);
@@ -946,6 +979,7 @@ namespace Attrition
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
             if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
+            Extraction.FromServer(on);
             Extraction.HasCamp = hasCamp; Extraction.Camp = camp; Extraction.CampRadius = campRadius;
             Extraction.BoardAt = boardAt; Extraction.BoardPlaced = boardPlaced;
             Extraction.Zones.Clear(); Extraction.Zones.AddRange(zones);
