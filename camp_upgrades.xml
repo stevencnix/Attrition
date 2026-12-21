@@ -1,85 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Extraction mode: the camp workshop's stations and substation (Source/CampWorkshop.cs).
+  Extraction mode: the camp's utilities (Source/CampWorkshop.cs), in the strip beside the build yard.
 
-  Each <level> is what it takes to reach that level, handed in by anyone on the server (progress is shared and
-  saved). Level 1 repairs the broken station. speed = crafting time at that level (0.75 = 25% faster).
-  block = the block the station becomes at that level, turned the same way, with what was in it moved across
-  (the grill becomes the mod's electric stove, the forge and chemistry station their electric versions).
-  electric="true" levels need the substation repaired, and only run while it has electricDraw watts to spare:
-  the electric stations have no fuel, so without power they stand still.
-  The workbench and cement mixer have no electric version, so they stop at level 3.
-  tools = what's put in the station's tool slots when it reaches that level, in slot order
-  (forge: bellows, anvil, crucible; grill: pot, grill, beaker). An empty entry leaves the slot alone.
-  The electric stove has the pot and grill built in and cooks everything the grill does.
-  watts (substation) = power it gives to everything in the camp, no wires needed.
+  Each <site> is a vanilla building cut down to its built part (prefab), broken at first. Players repair and upgrade it
+  at its own block (block): swap names a block in the building that becomes it (the substation's electrical box);
+  without one it stands at the foot of the building (the water tower's tap).
+  Each <level> is what it takes to reach that level, handed in by anyone on the server (progress is shared and saved).
+  Level 1 repairs it.
+  * Substation: watts = power it gives to everything in the camp that uses power, no wires needed.
+  * Water tower: water = murky or clean, capacity = jars it holds, refill = jars it fills by in an in-game hour.
+    At its tap players drink, or fill their empty jars.
 -->
-<campUpgrades electricDraw="30">
-	<station kind="workbench" block="attritionCampWorkbench" broken="Broken workbench">
-		<level name="Workbench" speed="1">
-			<cost item="resourceWood" count="50" /><cost item="resourceForgedIron" count="10" /><cost item="resourceMechanicalParts" count="5" /><cost item="resourceDuctTape" count="2" />
-		</level>
-		<level name="Workbench, level 2" speed="0.75">
-			<cost item="resourceForgedIron" count="25" /><cost item="resourceMechanicalParts" count="15" /><cost item="resourceDuctTape" count="5" /><cost item="resourceNail" count="50" />
-		</level>
-		<level name="Workbench, level 3" speed="0.5">
-			<cost item="resourceForgedSteel" count="15" /><cost item="resourceMechanicalParts" count="30" /><cost item="resourceSpring" count="10" /><cost item="resourceDuctTape" count="10" />
-		</level>
-	</station>
-	<station kind="forge" block="attritionCampForge" broken="Broken forge">
-		<level name="Forge" speed="1">
-			<cost item="resourceClayLump" count="50" /><cost item="resourceRockSmall" count="50" /><cost item="resourceForgedIron" count="5" />
-		</level>
-		<level name="Forge, level 2" speed="0.75" tools="toolBellows,toolAnvil">
-			<cost item="resourceClayLump" count="100" /><cost item="resourceForgedIron" count="20" /><cost item="resourceMechanicalParts" count="10" /><cost item="resourceLeather" count="10" />
-		</level>
-		<level name="Forge, level 3" speed="0.5" tools=",,toolForgeCrucible">
-			<cost item="resourceForgedSteel" count="15" /><cost item="resourceCement" count="20" /><cost item="resourceMechanicalParts" count="20" />
-		</level>
-		<level name="Electric forge" speed="0.25" electric="true" block="attritionCampElectricForge">
-			<cost item="resourceElectricParts" count="25" /><cost item="resourceForgedSteel" count="20" /><cost item="resourceSpring" count="10" />
-		</level>
-	</station>
-	<station kind="chemistry" block="attritionCampChemistry" broken="Broken chemistry station">
-		<level name="Chemistry station" speed="1">
-			<cost item="resourceBrokenGlass" count="20" /><cost item="resourceMetalPipe" count="5" /><cost item="resourceScrapPolymers" count="20" /><cost item="resourceDuctTape" count="3" />
-		</level>
-		<level name="Chemistry station, level 2" speed="0.75">
-			<cost item="resourceBrokenGlass" count="40" /><cost item="resourceMetalPipe" count="10" /><cost item="resourceForgedIron" count="15" /><cost item="resourceGlue" count="10" />
-		</level>
-		<level name="Chemistry station, level 3" speed="0.5">
-			<cost item="resourceForgedSteel" count="10" /><cost item="resourceMechanicalParts" count="20" /><cost item="resourceScrapPolymers" count="50" />
-		</level>
-		<level name="Electric chemistry station" speed="0.25" electric="true" block="attritionCampElectricChemistry">
-			<cost item="resourceElectricParts" count="20" /><cost item="resourceForgedSteel" count="15" /><cost item="resourceMetalPipe" count="10" />
-		</level>
-	</station>
-	<station kind="mixer" block="attritionCampMixer" broken="Broken cement mixer">
-		<level name="Cement mixer" speed="1">
-			<cost item="resourceForgedIron" count="10" /><cost item="resourceMechanicalParts" count="5" /><cost item="resourceRockSmall" count="50" />
-		</level>
-		<level name="Cement mixer, level 2" speed="0.75">
-			<cost item="resourceForgedIron" count="25" /><cost item="resourceMechanicalParts" count="15" /><cost item="resourceSpring" count="5" />
-		</level>
-		<level name="Cement mixer, level 3" speed="0.5">
-			<cost item="resourceForgedSteel" count="10" /><cost item="resourceMechanicalParts" count="25" /><cost item="resourceCement" count="30" />
-		</level>
-	</station>
-	<station kind="kitchen" block="attritionCampKitchen" broken="Broken grill">
-		<level name="Grill" speed="1" tools=",toolCookingGrill">
-			<cost item="resourceRockSmall" count="20" /><cost item="resourceScrapIron" count="30" /><cost item="resourceWood" count="20" />
-		</level>
-		<level name="Grill, level 2" speed="0.75" tools="toolCookingPot">
-			<cost item="resourceForgedIron" count="15" /><cost item="resourceClayLump" count="50" /><cost item="resourceBrokenGlass" count="10" />
-		</level>
-		<level name="Grill, level 3" speed="0.5" tools=",,toolBeaker">
-			<cost item="resourceForgedIron" count="30" /><cost item="resourceMechanicalParts" count="10" /><cost item="resourceSpring" count="5" />
-		</level>
-		<level name="Electric stove" speed="0.25" electric="true" block="attritionCampStove">
-			<cost item="resourceElectricParts" count="15" /><cost item="resourceForgedSteel" count="10" />
-		</level>
-	</station>
-	<station kind="substation" block="attritionCampSubstation" broken="Broken substation">
+<campUpgrades>
+	<site kind="substation" prefab="utility_substation_03" block="attritionCampSubstation" swap="electricalBox02" broken="Broken substation">
 		<level name="Substation (100 W)" watts="100">
 			<cost item="resourceElectricParts" count="15" /><cost item="resourceScrapIron" count="100" /><cost item="resourceMechanicalParts" count="10" />
 		</level>
@@ -92,5 +25,19 @@
 		<level name="Substation (1000 W)" watts="1000">
 			<cost item="resourceElectricParts" count="80" /><cost item="resourceForgedSteel" count="40" /><cost item="resourceMechanicalParts" count="30" />
 		</level>
-	</station>
+	</site>
+	<site kind="watertower" prefab="water_tower_02" block="attritionCampWaterTower" broken="Broken water tower">
+		<level name="Water tower: murky water" water="murky" capacity="15" refill="1">
+			<cost item="resourceWood" count="60" /><cost item="resourceScrapIron" count="40" /><cost item="resourceMetalPipe" count="4" /><cost item="resourceDuctTape" count="3" />
+		</level>
+		<level name="Water tower: clean water" water="clean" capacity="15" refill="1">
+			<cost item="resourceMetalPipe" count="8" /><cost item="resourceCoal" count="40" /><cost item="resourceClayLump" count="40" /><cost item="resourceDuctTape" count="5" />
+		</level>
+		<level name="Water tower: bigger tank" water="clean" capacity="30" refill="3">
+			<cost item="resourceForgedIron" count="30" /><cost item="resourceMetalPipe" count="12" /><cost item="resourceMechanicalParts" count="15" /><cost item="resourceSpring" count="5" />
+		</level>
+		<level name="Water tower: full pressure" water="clean" capacity="60" refill="6">
+			<cost item="resourceForgedSteel" count="20" /><cost item="resourceMetalPipe" count="20" /><cost item="resourceElectricParts" count="15" /><cost item="resourceMechanicalParts" count="20" />
+		</level>
+	</site>
 </campUpgrades>

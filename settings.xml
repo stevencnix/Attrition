@@ -311,7 +311,7 @@
 	     rest of camp is protected like a trader's compound. The biggest towns are the zones. Raid from the board;
 	     get home alive through an exfil gate. Turns off PvP, revenants, base alarms and the vanilla blood moon,
 	     and makes death drop everything. Admins can change the layout with the console command atraid.
-	     sealed: true = the only way out of camp is a raid (anyone outside who isn't raiding is put back, and
+	     sealed: false = players can walk out of camp through its gates (west and east walls). true = the only way out of camp is a raid (anyone outside who isn't raiding is put back, and
 	     exfil gates always bring you home). zones: how many towns become zones. buildYard: how deep the
 	     players' section is, in metres. countdown: seconds from everyone ready to the drop. exfilSeconds:
 	     seconds to stand at a gate. exfilHome: (when not sealed) true = the gate sends you to camp, false = it
@@ -321,7 +321,7 @@
 	     the whole zone is regenerated from the map once nobody is near; at drop-in its buildings are reset
 	     too. resetTerrain: also rebuild the ground at drop-in (loses trees; leave false). campRadius: only
 	     for camps without a wall. -->
-	<Extraction enabled="false" sealed="true" zones="8" buildYard="50" campRadius="60" countdown="10" exfilSeconds="10" exfilHome="true" edgeGrace="10" edgeDamage="5" awayGrace="300" cooldown="1800" resetTerrain="false" />
+	<Extraction enabled="false" sealed="false" zones="8" buildYard="50" campRadius="60" countdown="10" exfilSeconds="10" exfilHome="true" edgeGrace="10" edgeDamage="5" awayGrace="300" cooldown="1800" resetTerrain="false" />
 
 	<!-- New Game+: reclaim goalPercent of the county's districts to unlock the next run. Your next
 	     character in a NEW world starts from nothing (no items, levels or recipes) but learns

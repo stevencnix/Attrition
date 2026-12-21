@@ -21,8 +21,8 @@ namespace Attrition
     /// <summary>
     /// The extraction camp: one walled compound, made once on a world. Across the north the five traders' own
     /// buildings, cut out of their vanilla compounds; a plaza with the raid board; and behind a low fence the players'
-    /// section: a build yard (the only place in camp anyone can build) and a workshop strip where the
-    /// repairable stations stand. The wall can't be broken, and everything in camp but the build yard is protected like a
+    /// section: a build yard (the only place in camp anyone can build) and a strip where the camp's
+    /// substation and water tower stand. The wall can't be broken, and everything in camp but the build yard is protected like a
     /// trader's compound.
     /// </summary>
     public static class RaidCamp
@@ -102,11 +102,115 @@ namespace Attrition
             // never much more than the building: keep it round the trader if something tall joined on
             if (x1 - x0 > 40) { x0 = Mathf.Clamp(sx - 20, 3, s.x - 44); x1 = x0 + 40; }
             if (z1 - z0 > 40) { z0 = Mathf.Clamp(sz - 20, 3, s.z - 44); z1 = z0 + 40; }
+            // and the stairs, ramps and ladders up to it that start just outside (Joel's front steps): one look round the
+            // building, up to 4 blocks out on the plaza side (south, where the steps are) and 2 on the others, so it never
+            // reaches into the next building or the compound's own walkways
+            {
+                int bx0 = x0, bz0 = z0, bx1 = x1, bz1 = z1;
+                for (int x = Mathf.Max(0, bx0 - 2); x <= Mathf.Min(s.x - 1, bx1 + 2); x++)
+                    for (int z = Mathf.Max(0, bz0 - 4); z <= Mathf.Min(s.z - 1, bz1 + 2); z++)
+                    {
+                        if (x >= bx0 && x <= bx1 && z >= bz0 && z <= bz1) continue;
+                        bool climb = false;
+                        for (int y = gy + 1; y < s.y && !climb; y++)
+                        {
+                            BlockValue b = pf.GetBlock(x, y, z);
+                            if (b.isair) continue;
+                            string bn = b.Block.GetBlockName() ?? "";
+                            climb = bn.IndexOf("stair", StringComparison.OrdinalIgnoreCase) >= 0 || bn.IndexOf("ramp", StringComparison.OrdinalIgnoreCase) >= 0
+                                || bn.IndexOf("ladder", StringComparison.OrdinalIgnoreCase) >= 0;
+                        }
+                        if (!climb) continue;
+                        x0 = Mathf.Min(x0, x); x1 = Mathf.Max(x1, x); z0 = Mathf.Min(z0, z); z1 = Mathf.Max(z1, z);
+                    }
+            }
             crop = new RectInt(x0, z0, x1 - x0 + 1, z1 - z0 + 1);
             string who = "npcTrader" + char.ToUpperInvariant(name[7]) + name.Substring(8);
             trader = EntityClass.list.ContainsKey(EntityClass.FromString(who)) ? who : null;
             cut[name] = (pf, crop, trader);
             return true;
+        }
+
+        /// <summary>
+        /// Server, on a camp built before the cut took in a building's outside stairs: adds just the strips the wider cut
+        /// has (the stairs), round the building where it stands. The building itself and the yard are left alone.
+        /// </summary>
+        public static void WidenPieces(World w)
+        {
+            if (!Extraction.CampBuilt) return;
+            foreach (CampPiece p in Extraction.Pieces)
+            {
+                if (p.Prefab == null || !Cut(p.Prefab, out Prefab pf, out RectInt crop, out _)) continue;
+                RectInt old = p.Crop;
+                if (old.width == 0 || crop.Equals(old) || crop.xMin > old.xMin || crop.yMin > old.yMin || crop.xMax < old.xMax || crop.yMax < old.yMax) continue;
+                Vector3i at = p.At + new Vector3i(crop.x - old.x, 0, crop.y - old.y);
+                bool loaded = true;
+                for (int cx = World.toChunkXZ(at.x); cx <= World.toChunkXZ(at.x + crop.width) && loaded; cx++)
+                    for (int cz = World.toChunkXZ(at.z); cz <= World.toChunkXZ(at.z + crop.height) && loaded; cz++)
+                        loaded = w.GetChunkSync(cx, cz) is Chunk c && !c.NeedsDecoration;
+                if (!loaded) continue;
+                var bands = new List<RectInt>
+                {
+                    new RectInt(crop.xMin, crop.yMin, old.xMin - crop.xMin, crop.height),                 // west
+                    new RectInt(old.xMax, crop.yMin, crop.xMax - old.xMax, crop.height),                  // east
+                    new RectInt(old.xMin, crop.yMin, old.width, old.yMin - crop.yMin),                    // south
+                    new RectInt(old.xMin, old.yMax, old.width, crop.yMax - old.yMax),                     // north
+                };
+                bool physics = GameManager.bPhysicsActive;
+                GameManager.bPhysicsActive = false;
+                try
+                {
+                    foreach (RectInt b in bands)
+                    {
+                        if (b.width <= 0 || b.height <= 0) continue;
+                        Piece(pf, b).CopyIntoRPC(GameManager.Instance, at + new Vector3i(b.x - crop.x, 0, b.y - crop.y), true);
+                    }
+                }
+                finally { GameManager.bPhysicsActive = physics; }
+                Log.Out($"[Attrition] Extraction: {p.Prefab}: added its outside stairs ({old.width} x {old.height} -> {crop.width} x {crop.height})");
+                p.Crop = crop; p.At = at;
+                Extraction.SaveNow();
+            }
+        }
+
+        public const string GateBlock = "attritionCampGate";
+        private const int GateWide = 5, GateHigh = 5;
+
+        /// <summary>The middle of the gate in the west wall (west) or east wall, at the camp's centre line.</summary>
+        public static Vector3i GateAt(bool west)
+        {
+            RectInt r = Extraction.Walls;
+            return new Vector3i(west ? r.xMin : r.xMax - 1, Extraction.Level + 1, r.yMin + r.height / 2);
+        }
+
+        /// <summary>
+        /// Server: a gate in the middle of the west wall and of the east wall. Cut into a wall that doesn't have one yet
+        /// (a camp built before there were gates too), so it's safe to call again and again.
+        /// </summary>
+        public static void Gates(World w)
+        {
+            if (!Extraction.CampBuilt || Extraction.Walls.width == 0) return;
+            BlockValue gate = Block.GetBlockValue(GateBlock);
+            if (gate.isair) return;
+            foreach (bool west in new[] { true, false })
+            {
+                Vector3i at = GateAt(west);
+                if (w.GetChunkFromWorldPos(at) == null) continue;
+                if (w.GetBlock(at).Block.GetBlockName() != WallBlock) continue; // done (or no wall here)
+                var clear = new List<BlockChangeInfo>();
+                for (int dz = -GateWide / 2; dz <= GateWide / 2; dz++)
+                    for (int y = at.y; y < at.y + GateHigh; y++)
+                        for (int dx = -2; dx <= 2; dx++)
+                        {
+                            var c = new Vector3i(at.x + dx, y, at.z + dz);
+                            BlockValue b = w.GetBlock(c);
+                            if (dx == 0 || !b.isair && !b.Block.shape.IsTerrain()) clear.Add(new BlockChangeInfo(c, BlockValue.Air, MarchingCubes.DensityAir));
+                        }
+                GameManager.Instance.SetBlocksRPC(clear);
+                gate.rotation = (byte)(west ? 1 : 3);
+                w.SetBlockRPC(at, gate);
+                Log.Out($"[Attrition] Extraction: gate in the {(west ? "west" : "east")} wall at {at}");
+            }
         }
 
         /// <summary>A new prefab of just the cut part, with paint, terrain shape, water and containers.</summary>

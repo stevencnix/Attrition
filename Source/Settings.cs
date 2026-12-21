@@ -123,7 +123,7 @@ namespace Attrition
         public static bool Downed = true;
         public static float DownedSeconds = 30f, DownedHitCost = 3f, ReviveSeconds = 5f, ReviveHealth = 0.3f, DownedAgain = 120f, DownedMateRange = 60f;
         public static bool BaseAlarms = true;
-        public static bool Extraction = false, ExfilHome = true, ResetTerrain = false, Sealed = true;
+        public static bool Extraction = false, ExfilHome = true, ResetTerrain = false, Sealed = false;
         public static int RaidZones = 8, BuildArea = 50;
         public static float CampRadius = 60f, RaidCountdown = 10f, ExfilSeconds = 10f, EdgeGrace = 10f, EdgeDamage = 5f, AwayGrace = 300f, ZoneCooldown = 1800f;
         public static int AlarmHorde = 12;
