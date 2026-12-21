@@ -173,6 +173,36 @@ namespace Attrition
             }
         }
 
+        /// <summary>
+        /// Server, every minute: a tree, bush or rock in the camp with nothing under it (left over the ground the camp was
+        /// levelled to) is taken away. Ones standing on ground or on a building are left alone.
+        /// </summary>
+        public static void FloatingTrees(World w)
+        {
+            if (!Extraction.CampBuilt || Extraction.Walls.width == 0) return;
+            RectInt r = Grow(Extraction.Walls, 2);
+            int level = Extraction.Level, gone = 0;
+            var air = new List<BlockChangeInfo>();
+            for (int x = r.xMin; x < r.xMax; x++)
+                for (int z = r.yMin; z < r.yMax; z++)
+                {
+                    if (!(w.GetChunkFromWorldPos(x, level, z) is Chunk c) || c.NeedsDecoration) continue;
+                    for (int y = level - 2; y <= level + 30; y++)
+                    {
+                        BlockValue b = w.GetBlock(x, y, z);
+                        if (b.isair || b.ischild) continue;
+                        if (!(b.Block is BlockModelTree) && !(b.Block is BlockPlant) && Regrowth.KindOf(b.Block) == Regrowth.Kind.None) continue;
+                        BlockValue under = w.GetBlock(x, y - 1, z);
+                        if (!under.isair && !(under.Block is BlockPlant)) continue;
+                        air.Add(new BlockChangeInfo(new Vector3i(x, y, z), BlockValue.Air, MarchingCubes.DensityAir));
+                        gone++;
+                    }
+                }
+            if (air.Count == 0) return;
+            GameManager.Instance.SetBlocksRPC(air);
+            Log.Out($"[Attrition] Extraction: took away {gone} floating trees and plants in the camp");
+        }
+
         public const string GateBlock = "attritionCampGate";
         private const int GateWide = 5, GateHigh = 5;
 

@@ -22,7 +22,7 @@ namespace Attrition
     public static class CampWorkshop
     {
         public const string Substation = "substation", WaterTower = "watertower";
-        public const int LayoutVersion = 2; // 1: cabin and workbenches; 2: substation and water tower
+        public const int LayoutVersion = 3; // 1: cabin and workbenches; 2: substation and water tower; 3: their lots level with the camp
 
         public class Def
         {
@@ -188,13 +188,22 @@ namespace Attrition
             // Clear the strip: an older version's cabin and workbenches, anything left standing. Nobody can build here.
             if (CabinRect.width > 0) RemoveCabin(w, level);
             var clear = new List<BlockChangeInfo>();
+            BlockValue dirt = Block.GetBlockValue("terrDirt"), grass = Block.GetBlockValue("terrForestGround");
+            if (grass.isair) grass = dirt;
             for (int x = r.xMin; x < r.xMax; x++)
                 for (int z = r.yMin; z < r.yMax; z++)
+                {
                     for (int y = level + 1; y <= level + 30; y++)
                     {
                         BlockValue b = w.GetBlock(x, y, z);
-                        if (!b.isair && !b.ischild && !b.Block.shape.IsTerrain()) clear.Add(new BlockChangeInfo(new Vector3i(x, y, z), BlockValue.Air, MarchingCubes.DensityAir));
+                        if (!b.isair && !b.ischild) clear.Add(new BlockChangeInfo(new Vector3i(x, y, z), BlockValue.Air, MarchingCubes.DensityAir));
                     }
+                    for (int y = level - 3; y <= level; y++) // the camp's own ground under it, whole
+                    {
+                        BlockValue b = w.GetBlock(x, y, z);
+                        if (b.isair || !b.Block.shape.IsTerrain()) clear.Add(new BlockChangeInfo(new Vector3i(x, y, z), y == level ? grass : dirt, MarchingCubes.DensityTerrain));
+                    }
+                }
             foreach (var pl in Placed.Values) clear.Add(new BlockChangeInfo(pl.at, BlockValue.Air, MarchingCubes.DensityAir));
             if (clear.Count > 0) gm.SetBlocksRPC(clear);
             Placed.Clear();
@@ -285,8 +294,23 @@ namespace Attrition
             var crop = new RectInt(Mathf.Max(0, best.x - 2), Mathf.Max(0, best.y - 2), 0, 0);
             crop.width = Mathf.Min(s.x, best.xMax + 2) - crop.x; crop.height = Mathf.Min(s.z, best.yMax + 2) - crop.y;
 
+            // The lot's ground: the height it is under the building (most often), made flat. Ground above it goes, dips are
+            // filled, so the piece sits level in the camp's flat ground instead of on a mound of its own.
+            var tops = new int[crop.width, crop.height];
+            var under = new Dictionary<int, int>();
+            for (int x = 0; x < crop.width; x++)
+                for (int z = 0; z < crop.height; z++)
+                {
+                    int t = -1;
+                    for (int y = s.y - 1; y >= 0 && t < 0; y--) { BlockValue b = pf.GetBlock(x + crop.x, y, z + crop.y); if (!b.isair && b.Block.shape.IsTerrain()) t = y; }
+                    tops[x, z] = t;
+                    if (t >= 0 && built[x + crop.x, z + crop.y]) under[t] = under.TryGetValue(t, out int c) ? c + 1 : 1;
+                }
+            int ground = under.Count > 0 ? under.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).First().Key : gy;
+            BlockValue dirt = Block.GetBlockValue("terrDirt");
+
             BlockValue mine = string.IsNullOrEmpty(ours) ? BlockValue.Air : Block.GetBlockValue(ours);
-            var piece = new Prefab(new Vector3i(crop.width, s.y, crop.height)) { yOffset = pf.yOffset };
+            var piece = new Prefab(new Vector3i(crop.width, s.y, crop.height)) { yOffset = -(ground + 1) }; // pasted at level + 1 + yOffset: its ground at the camp's
             for (int x = 0; x < crop.width; x++)
                 for (int z = 0; z < crop.height; z++)
                     for (int y = 0; y < s.y; y++)
@@ -303,9 +327,21 @@ namespace Attrition
                             b = m;
                             local = new Vector3i(x, y, z); // from the piece's corner, where it's pasted
                         }
+                        sbyte density = pf.GetDensity(ox, y, oz);
+                        if (y > ground && !b.isair && b.Block.shape.IsTerrain()) { b = BlockValue.Air; density = MarchingCubes.DensityAir; }        // the mound
+                        else if (y <= ground && y > tops[x, z] && b.isair) { b = dirt; density = MarchingCubes.DensityTerrain; }                     // a dip
                         piece.SetBlock(x, y, z, b);
-                        piece.SetDensity(x, y, z, pf.GetDensity(ox, y, oz));
+                        piece.SetDensity(x, y, z, density);
                         piece.SetTexture(x, y, z, pf.GetTexture(ox, y, oz));
+                    }
+            // trees and plants that stood on the mound
+            for (int x = 0; x < crop.width; x++)
+                for (int z = 0; z < crop.height; z++)
+                    for (int y = ground + 1; y < s.y; y++)
+                    {
+                        BlockValue b = piece.GetBlock(x, y, z);
+                        if (b.isair || b.ischild || !(b.Block is BlockModelTree || b.Block is BlockPlant)) continue;
+                        if (piece.GetBlock(x, y - 1, z).isair) { piece.SetBlock(x, y, z, BlockValue.Air); piece.SetDensity(x, y, z, MarchingCubes.DensityAir); }
                     }
             return piece;
         }
@@ -502,7 +538,7 @@ namespace Attrition
             if (!Extraction.On || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
             TryBuild(w);
             powerTick += dt;
-            if (powerTick >= 1f && ++widenTick % 5 == 0) { RaidCamp.WidenPieces(w); RaidCamp.Gates(w); }
+            if (powerTick >= 1f && ++widenTick % 5 == 0) { RaidCamp.WidenPieces(w); RaidCamp.Gates(w); if (widenTick % 60 == 0) RaidCamp.FloatingTrees(w); }
             if (powerTick >= 1f)
             {
                 powerTick = 0f;
