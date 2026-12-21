@@ -227,7 +227,6 @@ namespace Attrition
                 return;
             }
             if (watch != null || !Extraction.HasCamp) return;
-            if (!w.Players.list.Any(p => Extraction.Flat(p.position - Extraction.Camp) < Extraction.CampRadius + 150f)) return;
             RectInt r = Extraction.Walls;
             int reach = Mathf.Max(r.width, r.height) / 2 + 32;
             watch = w.m_ChunkManager.AddChunkObserver(new Vector3(r.center.x, 60f, r.center.y), false, Mathf.CeilToInt(reach / 16f) + 1, -1);
@@ -236,12 +235,18 @@ namespace Attrition
 
         public static void Forget() { watch = null; building = false; }
 
+        /// <summary>Every chunk of the area loaded and finished by the world generator (trees and all).</summary>
         private static bool Loaded(World w, RectInt r)
         {
-            for (int x = r.xMin; x <= r.xMax + 15; x += 16)
-                for (int z = r.yMin; z <= r.yMax + 15; z += 16)
-                    if (w.GetChunkFromWorldPos(Mathf.Min(x, r.xMax), 0, Mathf.Min(z, r.yMax)) == null) return false;
+            foreach (Chunk c in Chunks(w, r)) if (c == null || c.NeedsDecoration) return false;
             return true;
+        }
+
+        private static IEnumerable<Chunk> Chunks(World w, RectInt r)
+        {
+            for (int cx = World.toChunkXZ(r.xMin); cx <= World.toChunkXZ(r.xMax); cx++)
+                for (int cz = World.toChunkXZ(r.yMin); cz <= World.toChunkXZ(r.yMax); cz++)
+                    yield return w.GetChunkSync(cx, cz) as Chunk;
         }
 
         /// <summary>Server: build the compound once its ground is loaded. True once it's built.</summary>
@@ -249,13 +254,35 @@ namespace Attrition
         {
             if (Extraction.CampBuilt) { Watch(w, false); return true; }
             Watch(w, true);
-            if (building || !Loaded(w, Grow(Extraction.Walls, 4))) return false;
+            if (building || !Loaded(w, Grow(Extraction.Walls, 20))) return false;
             building = true;
             GameManager.Instance.StartCoroutine(Build(w));
             return false;
         }
 
         private static IEnumerator Build(World w)
+        {
+            // Block-support physics off while it goes up (pasted bottom to top, a building would fall apart before
+            // its walls were in); support is worked out afterwards the way the world generator does it.
+            bool physics = GameManager.bPhysicsActive;
+            GameManager.bPhysicsActive = false;
+            try { yield return BuildSteps(w); }
+            finally
+            {
+                var si = new StabilityInitializer(w);
+                foreach (Chunk c in Chunks(w, Grow(Extraction.Walls, 4)))
+                    if (c != null) { c.ResetStability(); }
+                foreach (Chunk c in Chunks(w, Grow(Extraction.Walls, 4)))
+                    if (c != null) si.DistributeStability(c);
+                GameManager.bPhysicsActive = physics;
+                building = false;
+            }
+            Extraction.CampBuilt = true;
+            Extraction.SaveNow();
+            Extraction.CampReady(w);
+        }
+
+        private static IEnumerator BuildSteps(World w)
         {
             GameManager gm = GameManager.Instance;
             RectInt r = Extraction.Walls;
@@ -267,7 +294,7 @@ namespace Attrition
                 for (int z = r.yMin; z < r.yMax; z += 4)
                     hs.Add(Ground(w, x, z));
             hs.Sort();
-            int level = hs[hs.Count / 2];
+            int level = Extraction.Level > 0 ? Extraction.Level : hs[hs.Count / 2]; // a rebuild keeps the level it had
             Extraction.Level = level;
 
             BlockValue dirt = Block.GetBlockValue("terrDirt"), top = Block.GetBlockValue("terrForestGround");
@@ -368,9 +395,6 @@ namespace Attrition
             w.SetBlockRPC(Extraction.BoardAt, board);
             Extraction.BoardPlaced = true;
 
-            Extraction.CampBuilt = true;
-            building = false;
-            Extraction.SaveNow();
             Log.Out($"[Attrition] Extraction: camp built at level {level}: {Extraction.Pieces.Count(p => p.Pasted)} trader buildings, wall {r.width} x {r.height}, board at {Extraction.BoardAt}");
         }
 

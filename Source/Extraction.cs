@@ -77,6 +77,8 @@ namespace Attrition
         public static bool CampPlanned, CampBuilt;
         public static readonly List<Vector3i> OldBoards = new List<Vector3i>();
         private const int LayoutVersion = 4;
+        private const int BuildVersion = 2; // 2: built with block physics off
+        private static bool rebuilt;
         private static float boardCheck;
         public static readonly List<RaidZone> Zones = new List<RaidZone>();
 
@@ -153,6 +155,7 @@ namespace Attrition
             Zones.Clear(); HasCamp = false; Raids.Clear(); Bodies.Clear(); lost.Clear(); cooldown.Clear(); later.Clear(); walking.Clear();
             sentDownUsed = false;
             Notes.Clear();
+            waitingForCamp.Clear();
             RaidBoardNet.Clear();
             RaidLayout.Forget();
             RaidCamp.Forget();
@@ -180,6 +183,7 @@ namespace Attrition
                 Log.Out("[Attrition] Extraction: laying out camp and zones from the map: " + RaidLayout.Build(w, Settings.RaidZones));
                 Save();
             }
+            if (rebuilt) { Log.Out("[Attrition] Extraction: the camp was built by an older version; it's built again in the same place"); rebuilt = false; }
             Log.Out($"[Attrition] Extraction mode: camp {(HasCamp ? Camp.ToString() : "not set")}, {Zones.Count} zones. PvP off, drop everything, no revenants, no blood moon.");
         }
 
@@ -218,6 +222,8 @@ namespace Attrition
                     RectInt R(string a) { Vector3 v0 = P((string)camp.Attribute(a)), v1 = P((string)camp.Attribute(a + "Size")); return new RectInt(Mathf.RoundToInt(v0.x), Mathf.RoundToInt(v0.z), Mathf.RoundToInt(v1.x), Mathf.RoundToInt(v1.z)); }
                     Walls = R("walls"); Workshop = R("workshop");
                     int.TryParse((string)camp.Attribute("level") ?? "0", out Level);
+                    int.TryParse((string)camp.Attribute("buildVersion") ?? "0", out int bv);
+                    if (bv < BuildVersion && Walls.width > 0 && CampBuilt) { CampBuilt = false; rebuilt = true; } // built by an older version: again, in the same place
                     foreach (XElement pe in camp.Elements("piece"))
                     {
                         Vector3 at = P((string)pe.Attribute("at")), cr = P((string)pe.Attribute("crop")), cs = P((string)pe.Attribute("cropSize"));
@@ -264,7 +270,7 @@ namespace Attrition
                 new XAttribute("buildYard", V(new Vector3(BuildArea.x, 0, BuildArea.y))), new XAttribute("buildYardSize", V(new Vector3(BuildArea.width, 0, BuildArea.height))),
                 new XAttribute("walls", V(new Vector3(Walls.x, 0, Walls.y))), new XAttribute("wallsSize", V(new Vector3(Walls.width, 0, Walls.height))),
                 new XAttribute("workshop", V(new Vector3(Workshop.x, 0, Workshop.y))), new XAttribute("workshopSize", V(new Vector3(Workshop.width, 0, Workshop.height))),
-                new XAttribute("level", Level),
+                new XAttribute("level", Level), new XAttribute("buildVersion", BuildVersion),
                 Pieces.Select(h => new XElement("piece", new XAttribute("trader", h.Trader), new XAttribute("prefab", h.Prefab), new XAttribute("at", V(h.At.ToVector3())),
                     new XAttribute("crop", V(new Vector3(h.Crop.x, 0, h.Crop.y))), new XAttribute("cropSize", V(new Vector3(h.Crop.width, 0, h.Crop.height))),
                     new XAttribute("yOffset", h.YOffset), new XAttribute("pasted", h.Pasted ? "true" : "false"))),
@@ -424,6 +430,15 @@ namespace Attrition
 
         /// <summary>The raid board goes up by itself once its spot is loaded (someone is near the camp).</summary>
         private static float sealCheck;
+        private static readonly HashSet<int> waitingForCamp = new HashSet<int>();
+
+        /// <summary>Server: the camp has just been built: bring in everyone who was waiting for it.</summary>
+        public static void CampReady(World w)
+        {
+            foreach (int id in waitingForCamp)
+                if (w.GetEntity(id) is EntityPlayer p && !p.IsDead() && !InCamp(p.position)) later.Add((Time.time + 1f, id, q => Send(q, CampSpot(w), false)));
+            waitingForCamp.Clear();
+        }
 
         /// <summary>
         /// Sealed camp: the only way out is a raid. Anyone found outside the camp who isn't in a raid, on the way home
@@ -753,7 +768,11 @@ namespace Attrition
             string pid = Registry.PlayerId(p);
             if (how == RespawnType.Died || how == RespawnType.NewGame || how == RespawnType.JoinMultiplayer)
             {
-                if (HasCamp && !InCamp(p.position)) later.Add((Time.time + 1f, p.entityId, q => Send(q, CampSpot(w), false)));
+                if (HasCamp && !InCamp(p.position))
+                {
+                    if (Walls.width > 0 && !CampBuilt) waitingForCamp.Add(p.entityId); // brought in once it's built
+                    else later.Add((Time.time + 1f, p.entityId, q => Send(q, CampSpot(w), false)));
+                }
                 if (how != RespawnType.Died) later.Add((Time.time + 8f, p.entityId, q => Team.Chat(q, Loc("attritionRaidHelp", "[ffd060]Extraction mode:[-] camp is safe. Raids start at the raid board in camp."))));
                 return;
             }
