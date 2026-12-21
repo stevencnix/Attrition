@@ -357,5 +357,76 @@
 			<property name="MaxDamage" value="1000000" />
 			<property name="CanPickup" value="false" />
 		</block>
+		<!-- Extraction camp workshop (Source/CampWorkshop.cs): the camp's own stations, broken until players repair them,
+		     upgraded by handing in materials (camp_upgrades.xml). They open the normal station windows. -->
+		<block name="attritionCampWorkbench">
+			<property name="Extends" value="workbench" />
+			<property name="Class" value="Attrition.AttritionCampWorkstation, Attrition" />
+			<property name="WorkstationWindow" value="workstation_workbench" />
+			<property name="CreativeMode" value="Dev" />
+			<property name="CustomIcon" value="workbench" />
+			<property name="MaxDamage" value="1000000" />
+			<property name="CanPickup" value="false" />
+			<property name="StabilityIgnore" value="true" />
+		</block>
+		<block name="attritionCampForge">
+			<property name="Extends" value="forge" />
+			<property name="Class" value="Attrition.AttritionCampForge, Attrition" />
+			<property name="WorkstationWindow" value="workstation_forge" />
+			<property name="CreativeMode" value="Dev" />
+			<property name="CustomIcon" value="forge" />
+			<property name="MaxDamage" value="1000000" />
+			<property name="CanPickup" value="false" />
+			<property name="StabilityIgnore" value="true" />
+		</block>
+		<block name="attritionCampChemistry">
+			<property name="Extends" value="chemistryStation" />
+			<property name="Class" value="Attrition.AttritionCampFire, Attrition" />
+			<property name="WorkstationWindow" value="workstation_chemistryStation" />
+			<property class="Workstation">
+				<property name="CraftingAreaRecipes" value="chemistryStation" />
+			</property>
+			<property name="CreativeMode" value="Dev" />
+			<property name="CustomIcon" value="chemistryStation" />
+			<property name="MaxDamage" value="1000000" />
+			<property name="CanPickup" value="false" />
+			<property name="StabilityIgnore" value="true" />
+		</block>
+		<block name="attritionCampMixer">
+			<property name="Extends" value="cementMixer" />
+			<property name="Class" value="Attrition.AttritionCampWorkstation, Attrition" />
+			<property name="WorkstationWindow" value="workstation_cementMixer" />
+			<property class="Workstation">
+				<property name="CraftingAreaRecipes" value="cementMixer" />
+			</property>
+			<property name="CreativeMode" value="Dev" />
+			<property name="CustomIcon" value="cementMixer" />
+			<property name="MaxDamage" value="1000000" />
+			<property name="CanPickup" value="false" />
+			<property name="StabilityIgnore" value="true" />
+		</block>
+		<block name="attritionCampKitchen">
+			<property name="Extends" value="campfire" />
+			<property name="Class" value="Attrition.AttritionCampFire, Attrition" />
+			<property name="WorkstationWindow" value="workstation_campfire" />
+			<property class="Workstation">
+				<property name="CraftingAreaRecipes" value="campfire" />
+			</property>
+			<property name="CreativeMode" value="Dev" />
+			<property name="CustomIcon" value="campfire" />
+			<property name="MaxDamage" value="1000000" />
+			<property name="CanPickup" value="false" />
+			<property name="StabilityIgnore" value="true" />
+		</block>
+		<!-- The substation: powers everything in the camp without wires once it's repaired. -->
+		<block name="attritionCampSubstation">
+			<property name="Extends" value="generatorbank" />
+			<property name="Class" value="Attrition.AttritionCampSubstation, Attrition" />
+			<property name="CreativeMode" value="Dev" />
+			<property name="CustomIcon" value="generatorbank" />
+			<property name="MaxDamage" value="1000000" />
+			<property name="CanPickup" value="false" />
+			<property name="StabilityIgnore" value="true" />
+		</block>
 	</append>
 </configs>

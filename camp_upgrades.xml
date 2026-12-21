@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Extraction mode: the camp workshop's stations and substation (Source/CampWorkshop.cs).
+
+  Each <level> is what it takes to reach that level, handed in by anyone on the server (progress is shared and
+  saved). Level 1 repairs the broken station. speed = crafting time at that level (0.75 = 25% faster).
+  electric="true" levels need the substation repaired, and only run while it has electricDraw watts to spare
+  (without power the station works like the level below). Electric forge and oven need no fuel.
+  tools = what's put in the station's tool slots when it reaches that level, in slot order
+  (forge: bellows, anvil, crucible; kitchen: pot, grill, beaker). An empty entry leaves the slot alone.
+  watts (substation) = power it gives to everything in the camp, no wires needed.
+-->
+<campUpgrades electricDraw="30">
+	<station kind="workbench" block="attritionCampWorkbench" broken="Broken workbench">
+		<level name="Workbench" speed="1">
+			<cost item="resourceWood" count="50" /><cost item="resourceForgedIron" count="10" /><cost item="resourceMechanicalParts" count="5" /><cost item="resourceDuctTape" count="2" />
+		</level>
+		<level name="Workbench, level 2" speed="0.75">
+			<cost item="resourceForgedIron" count="25" /><cost item="resourceMechanicalParts" count="15" /><cost item="resourceDuctTape" count="5" /><cost item="resourceNail" count="50" />
+		</level>
+		<level name="Workbench, level 3" speed="0.5">
+			<cost item="resourceForgedSteel" count="15" /><cost item="resourceMechanicalParts" count="30" /><cost item="resourceSpring" count="10" /><cost item="resourceDuctTape" count="10" />
+		</level>
+		<level name="Electric workbench" speed="0.25" electric="true">
+			<cost item="resourceElectricParts" count="20" /><cost item="resourceForgedSteel" count="20" /><cost item="resourceMechanicalParts" count="20" />
+		</level>
+	</station>
+	<station kind="forge" block="attritionCampForge" broken="Broken forge">
+		<level name="Forge" speed="1">
+			<cost item="resourceClayLump" count="50" /><cost item="resourceRockSmall" count="50" /><cost item="resourceForgedIron" count="5" />
+		</level>
+		<level name="Forge, level 2" speed="0.75" tools="toolBellows,toolAnvil">
+			<cost item="resourceClayLump" count="100" /><cost item="resourceForgedIron" count="20" /><cost item="resourceMechanicalParts" count="10" /><cost item="resourceLeather" count="10" />
+		</level>
+		<level name="Forge, level 3" speed="0.5" tools=",,toolForgeCrucible">
+			<cost item="resourceForgedSteel" count="15" /><cost item="resourceCement" count="20" /><cost item="resourceMechanicalParts" count="20" />
+		</level>
+		<level name="Electric forge" speed="0.25" electric="true">
+			<cost item="resourceElectricParts" count="25" /><cost item="resourceForgedSteel" count="20" /><cost item="resourceSpring" count="10" />
+		</level>
+	</station>
+	<station kind="chemistry" block="attritionCampChemistry" broken="Broken chemistry station">
+		<level name="Chemistry station" speed="1">
+			<cost item="resourceBrokenGlass" count="20" /><cost item="resourceMetalPipe" count="5" /><cost item="resourceScrapPolymers" count="20" /><cost item="resourceDuctTape" count="3" />
+		</level>
+		<level name="Chemistry station, level 2" speed="0.75">
+			<cost item="resourceBrokenGlass" count="40" /><cost item="resourceMetalPipe" count="10" /><cost item="resourceForgedIron" count="15" /><cost item="resourceGlue" count="10" />
+		</level>
+		<level name="Chemistry station, level 3" speed="0.5">
+			<cost item="resourceForgedSteel" count="10" /><cost item="resourceMechanicalParts" count="20" /><cost item="resourceScrapPolymers" count="50" />
+		</level>
+		<level name="Electric chemistry station" speed="0.25" electric="true">
+			<cost item="resourceElectricParts" count="20" /><cost item="resourceForgedSteel" count="15" /><cost item="resourceMetalPipe" count="10" />
+		</level>
+	</station>
+	<station kind="mixer" block="attritionCampMixer" broken="Broken cement mixer">
+		<level name="Cement mixer" speed="1">
+			<cost item="resourceForgedIron" count="10" /><cost item="resourceMechanicalParts" count="5" /><cost item="resourceRockSmall" count="50" />
+		</level>
+		<level name="Cement mixer, level 2" speed="0.75">
+			<cost item="resourceForgedIron" count="25" /><cost item="resourceMechanicalParts" count="15" /><cost item="resourceSpring" count="5" />
+		</level>
+		<level name="Cement mixer, level 3" speed="0.5">
+			<cost item="resourceForgedSteel" count="10" /><cost item="resourceMechanicalParts" count="25" /><cost item="resourceCement" count="30" />
+		</level>
+		<level name="Electric cement mixer" speed="0.25" electric="true">
+			<cost item="resourceElectricParts" count="15" /><cost item="resourceForgedSteel" count="15" />
+		</level>
+	</station>
+	<station kind="kitchen" block="attritionCampKitchen" broken="Broken grill">
+		<level name="Grill" speed="1" tools=",toolCookingGrill">
+			<cost item="resourceRockSmall" count="20" /><cost item="resourceScrapIron" count="30" /><cost item="resourceWood" count="20" />
+		</level>
+		<level name="Oven" speed="0.75" tools="toolCookingPot">
+			<cost item="resourceForgedIron" count="15" /><cost item="resourceClayLump" count="50" /><cost item="resourceBrokenGlass" count="10" />
+		</level>
+		<level name="Oven, level 3" speed="0.5" tools=",,toolBeaker">
+			<cost item="resourceForgedIron" count="30" /><cost item="resourceMechanicalParts" count="10" /><cost item="resourceSpring" count="5" />
+		</level>
+		<level name="Electric oven" speed="0.25" electric="true">
+			<cost item="resourceElectricParts" count="15" /><cost item="resourceForgedSteel" count="10" />
+		</level>
+	</station>
+	<station kind="substation" block="attritionCampSubstation" broken="Broken substation">
+		<level name="Substation (100 W)" watts="100">
+			<cost item="resourceElectricParts" count="15" /><cost item="resourceScrapIron" count="100" /><cost item="resourceMechanicalParts" count="10" />
+		</level>
+		<level name="Substation (250 W)" watts="250">
+			<cost item="resourceElectricParts" count="30" /><cost item="resourceForgedIron" count="30" /><cost item="resourceSpring" count="5" />
+		</level>
+		<level name="Substation (500 W)" watts="500">
+			<cost item="resourceElectricParts" count="50" /><cost item="resourceForgedSteel" count="20" /><cost item="resourceSpring" count="10" />
+		</level>
+		<level name="Substation (1000 W)" watts="1000">
+			<cost item="resourceElectricParts" count="80" /><cost item="resourceForgedSteel" count="40" /><cost item="resourceMechanicalParts" count="30" />
+		</level>
+	</station>
+</campUpgrades>

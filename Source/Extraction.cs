@@ -162,6 +162,7 @@ namespace Attrition
             RaidBoardNet.Clear();
             RaidLayout.Forget();
             RaidCamp.Forget();
+            CampWorkshop.Clear();
         }
 
         /// <summary>Server, at game start: the rules the mode needs, and the camp and zones.</summary>
@@ -200,7 +201,7 @@ namespace Attrition
 
         private static void Load()
         {
-            Zones.Clear(); HasCamp = false; CampRadius = Settings.CampRadius;
+            Zones.Clear(); HasCamp = false; CampRadius = Settings.CampRadius; CampWorkshop.Clear();
             BoardStyle = "busstop"; BoardTurn = 0; BoardPart = new BoundsInt();
             BoardPlaced = TradersPlaced = hand = CampPlanned = CampBuilt = false; Pieces.Clear(); BuildArea = Walls = Workshop = default; Level = 0; OldBoards.Clear(); Compound = new BoundsInt(); layoutVersion = 0; BoardAt = Vector3i.zero;
             if (file == null || !File.Exists(file)) return;
@@ -245,6 +246,7 @@ namespace Attrition
                     }
                     foreach (XElement ob in camp.Elements("oldBoard")) { Vector3 o = P((string)ob.Attribute("at")); OldBoards.Add(new Vector3i(Mathf.RoundToInt(o.x), Mathf.RoundToInt(o.y), Mathf.RoundToInt(o.z))); }
                     if (float.TryParse((string)camp.Attribute("radius"), NumberStyles.Float, CultureInfo.InvariantCulture, out float r)) CampRadius = r;
+                    CampWorkshop.Load(camp);
                 }
                 foreach (XElement z in root.Elements("zone"))
                 {
@@ -284,7 +286,7 @@ namespace Attrition
                 Pieces.Select(h => new XElement("piece", new XAttribute("trader", h.Trader), new XAttribute("prefab", h.Prefab), new XAttribute("at", V(h.At.ToVector3())),
                     new XAttribute("crop", V(new Vector3(h.Crop.x, 0, h.Crop.y))), new XAttribute("cropSize", V(new Vector3(h.Crop.width, 0, h.Crop.height))),
                     new XAttribute("yOffset", h.YOffset), new XAttribute("pasted", h.Pasted ? "true" : "false"))),
-                OldBoards.Select(o => new XElement("oldBoard", new XAttribute("at", V(o.ToVector3()))))));
+                OldBoards.Select(o => new XElement("oldBoard", new XAttribute("at", V(o.ToVector3())))), CampWorkshop.Save()));
             foreach (RaidZone z in Zones)
                 root.Add(new XElement("zone", new XAttribute("name", z.Name), new XAttribute("at", V(z.Center)), new XAttribute("entry", V(z.Entry)),
                     new XAttribute("radius", z.Radius.ToString(CultureInfo.InvariantCulture)), new XAttribute("tier", z.Tier),
@@ -429,6 +431,7 @@ namespace Attrition
             if (tick < 0.25f) return;
             float step = tick; tick = 0f;
             foreach (Raid r in Raids.ToList()) Step(w, r, step);
+            CampWorkshop.ServerTick(w, step);
             exfilCheck += step;
             if (exfilCheck >= 3f)
             {
@@ -793,7 +796,7 @@ namespace Attrition
             if (!On || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
             World w = GameManager.Instance.World;
             if (!(w?.GetEntity(d.EntityId) is EntityPlayer p)) return;
-            if (d.ClientInfo != null) SendMap(d.ClientInfo);
+            if (d.ClientInfo != null) { SendMap(d.ClientInfo); CampWorkshop.Push(d.ClientInfo); }
             Spawned(w, p, d.RespawnType);
         }
 
@@ -985,6 +988,7 @@ namespace Attrition
                     Save();
                     return done + ". The raid board goes up once someone is near the camp.";
                 }
+                case "workshop": return CampWorkshop.Admin(w, a);
                 case "boardstyle":
                 {
                     if (a.Count < 2) return "atraid boardstyle <" + string.Join("|", RaidCamp.Styles.Keys) + "|any prefab name> [turns 0-3]. Now: " + BoardStyle + " turned " + BoardTurn;

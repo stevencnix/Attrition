@@ -24,5 +24,8 @@
 		<window_group name="attritionRaidBoard">
 			<window name="windowAttritionRaidBoard" />
 		</window_group>
+		<window_group name="attritionCampUpgrade">
+			<window name="windowAttritionCampUpgrade" />
+		</window_group>
 	</append>
 </configs>

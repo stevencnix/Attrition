@@ -78,5 +78,17 @@
 			<labeledbutton name="btnClose" depth="3" pos="590,-606" width="180" height="46" font_size="26" caption_key="attritionRaidClose" />
 		</rect>
 	</window>
+	<window name="windowAttritionCampUpgrade" anchor="Center" pos="-360,260" width="720" height="520" depth="30" controller="Attrition.CampUpgrade, Attrition" cursor_area="true">
+		<rect name="frame" depth="1">
+			<sprite depth="1" name="bg" width="720" height="520" color="20,18,16,235" type="sliced" />
+			<label depth="3" name="title" pos="14,-10" width="690" height="40" font_size="34" justify="left" color="255,214,90" text="{title}" />
+			<label depth="3" name="level" pos="14,-56" width="690" height="56" font_size="22" justify="left" color="235,235,235" text="{level}" />
+			<label depth="3" name="next" pos="14,-116" width="690" height="30" font_size="24" justify="left" color="255,214,90" text="{next}" />
+			<label depth="3" name="items" pos="24,-150" width="680" height="230" font_size="23" justify="left" color="235,235,235" text="{items}" />
+			<label depth="3" name="note" pos="14,-392" width="690" height="60" font_size="22" justify="left" color="255,170,90" text="{note}" />
+			<labeledbutton name="btnHandIn" depth="3" pos="10,-462" width="340" height="46" font_size="26" caption_key="attritionCampHandIn" />
+			<labeledbutton name="btnClose" depth="3" pos="370,-462" width="340" height="46" font_size="26" caption_key="attritionRaidClose" />
+		</rect>
+	</window>
 	</append>
 </configs>
