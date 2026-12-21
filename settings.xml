@@ -310,7 +310,8 @@
 	     (admins can change it with the console command atraid). Raid from the board; get home alive through
 	     an exfil gate. Turns off PvP, revenants, base alarms and the vanilla blood moon, and makes death drop
 	     everything. Play it on a fresh world.
-	     zones: how many towns become zones. campRadius: the least distance round the camp with no zombies
+	     zones: how many towns become zones. buildYard: the side of the fenced build yard in metres, the
+	     only place in camp players can build (0 = build anywhere in camp). campRadius: the least distance round the camp with no zombies
 	     or animals (it grows to cover the compound). countdown: seconds from everyone ready to the drop.
 	     exfilSeconds: seconds to stand at a gate. exfilHome: true = the gate sends you to camp, false = it
 	     lets you out and you walk home. edgeGrace / edgeDamage: seconds outside a zone (not through a gate)
@@ -318,7 +319,7 @@
 	     the zone. cooldown: seconds before the same players can raid the same zone again. When a raid ends
 	     the whole zone is regenerated from the map once nobody is near; at drop-in its buildings are reset
 	     too. resetTerrain: also rebuild the ground at drop-in (loses trees; leave false). -->
-	<Extraction enabled="false" zones="8" campRadius="60" countdown="10" exfilSeconds="10" exfilHome="true" edgeGrace="10" edgeDamage="5" awayGrace="300" cooldown="1800" resetTerrain="false" />
+	<Extraction enabled="false" zones="8" buildYard="40" campRadius="60" countdown="10" exfilSeconds="10" exfilHome="true" edgeGrace="10" edgeDamage="5" awayGrace="300" cooldown="1800" resetTerrain="false" />
 
 	<!-- New Game+: reclaim goalPercent of the county's districts to unlock the next run. Your next
 	     character in a NEW world starts from nothing (no items, levels or recipes) but learns

@@ -115,6 +115,8 @@ namespace Attrition
             Extraction.BoardAt = new Vector3i(Mathf.RoundToInt(camp.x), 0, Mathf.RoundToInt(camp.z));
             Extraction.BoardPlaced = false;
             Extraction.TradersPlaced = false;
+            Extraction.CampPlanned = Extraction.CampBuilt = false;
+            Extraction.Huts.Clear(); Extraction.BuildArea = default;
             Extraction.Compound = home == null ? new BoundsInt() : new BoundsInt(home.ProtectPosition, home.ProtectSize);
             Extraction.Zones.Clear();
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -183,12 +185,16 @@ namespace Attrition
         /// </summary>
         public static bool FitOut(World w)
         {
+            RaidCamp.Watch(w, !Extraction.CampBuilt || !Extraction.BoardPlaced || Extraction.OldBoards.Count > 0);
             BoundsInt c = Extraction.Compound;
             bool hasCompound = c.size.x > 0;
             Vector3i probe = hasCompound ? new Vector3i(Mathf.RoundToInt(c.center.x), 0, Mathf.RoundToInt(c.center.z)) : Extraction.BoardAt;
             for (int dx = -1; dx <= 1; dx++)
                 for (int dz = -1; dz <= 1; dz++)
                     if (w.GetChunkFromWorldPos(probe.x + dx * 16 * (hasCompound ? Mathf.CeilToInt(c.size.x / 32f) : 0), 0, probe.z + dz * 16 * (hasCompound ? Mathf.CeilToInt(c.size.z / 32f) : 0)) == null) return false;
+
+            if (!Extraction.CampPlanned && !RaidCamp.Plan(w)) return false;
+            if (!Extraction.CampBuilt) RaidCamp.Build(w);
 
             foreach (Vector3i old in Extraction.OldBoards.ToList())
             {
@@ -236,35 +242,7 @@ namespace Attrition
             }
             used.Add(Extraction.BoardAt.ToVector3());
 
-            if (!Extraction.TradersPlaced && hasCompound)
-            {
-                var have = new HashSet<string>();
-                foreach (Entity e in w.Entities.list)
-                    if (e is EntityTrader && c.Contains(new Vector3Int(Mathf.FloorToInt(e.position.x), Mathf.Clamp(Mathf.FloorToInt(e.position.y), c.yMin, c.yMax - 1), Mathf.FloorToInt(e.position.z))))
-                    {
-                        have.Add(EntityClass.list[e.entityClass].entityClassName);
-                        used.Add(e.position);
-                    }
-                int added = 0;
-                foreach (string name in TraderClasses)
-                {
-                    if (have.Contains(name)) continue;
-                    int cls = EntityClass.FromString(name);
-                    if (!EntityClass.list.ContainsKey(cls)) continue;
-                    Vector3i spot = spots.FirstOrDefault(v => used.All(u => Extraction.Flat(v.ToVector3() - u) >= 7f));
-                    if (spot == Vector3i.zero) spot = spots.FirstOrDefault(v => used.All(u => Extraction.Flat(v.ToVector3() - u) >= 3f));
-                    if (spot == Vector3i.zero) { Log.Warning($"[Attrition] Extraction: no room in the compound for {name}"); continue; }
-                    Vector3 pos = spot.ToVector3() + new Vector3(0.5f, 1.05f, 0.5f);
-                    Vector3 face = new Vector3(c.center.x, pos.y, c.center.z) - pos;
-                    Entity t = EntityFactory.CreateEntity(cls, pos, new Vector3(0f, Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg, 0f));
-                    t.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
-                    w.SpawnEntityInWorld(t);
-                    used.Add(pos);
-                    added++;
-                }
-                Extraction.TradersPlaced = true;
-                Log.Out($"[Attrition] Extraction: compound has {have.Count} trader(s), added {added}");
-            }
+            RaidCamp.Watch(w, false);
             return true;
         }
 
@@ -301,6 +279,7 @@ namespace Attrition
             check = 0f;
             EntityPlayerLocal p = GameManager.Instance?.World?.GetPrimaryPlayer();
             ShowBoard(p);
+            if (p != null) ShowCamp();
             RaidZone z = p == null || p.IsDead() ? null : Extraction.ZoneAt(p.position);
             if (z == shownFor) return;
             Unshow();
@@ -334,11 +313,46 @@ namespace Attrition
             boardShownAt = at;
         }
 
+        private static readonly List<NavObject> campMarks = new List<NavObject>();
+        private static int campMarksFor = -1;
+
+        /// <summary>The trader houses (map) and the build yard (map and compass).</summary>
+        private static void ShowCamp()
+        {
+            int key = Extraction.Huts.Count * 7919 + Extraction.BuildArea.GetHashCode();
+            if (key == campMarksFor || NavObjectManager.Instance == null) return;
+            foreach (NavObject n in campMarks) NavObjectManager.Instance.UnRegisterNavObject(n);
+            campMarks.Clear();
+            campMarksFor = key;
+            foreach (TraderHut h in Extraction.Huts)
+            {
+                NavObject n = NavObjectManager.Instance.RegisterNavObject("waypoint", h.Middle, "ui_game_symbol_map_trader", hiddenOnCompass: true);
+                if (n == null) continue;
+                n.UseOverrideColor = true; n.OverrideColor = new Color(0.55f, 0.85f, 1f);
+                n.name = Localization.Get(h.Trader);
+                campMarks.Add(n);
+            }
+            RectInt r = Extraction.BuildArea;
+            if (r.width > 0)
+            {
+                var at = new Vector3(r.center.x, GameManager.Instance.World.GetPrimaryPlayer()?.position.y ?? 60f, r.center.y);
+                NavObject n = NavObjectManager.Instance.RegisterNavObject("waypoint", at, "ui_game_symbol_map_house", hiddenOnCompass: false);
+                if (n != null)
+                {
+                    n.UseOverrideColor = true; n.OverrideColor = new Color(0.5f, 1f, 0.5f);
+                    n.name = Loc.Get("attritionBuildYard", "Build yard");
+                    campMarks.Add(n);
+                }
+            }
+        }
+
         public static void Forget()
         {
             Unshow();
             if (board != null) NavObjectManager.Instance?.UnRegisterNavObject(board);
             board = null;
+            foreach (NavObject n in campMarks) NavObjectManager.Instance?.UnRegisterNavObject(n);
+            campMarks.Clear(); campMarksFor = -1;
         }
 
         private static void Unshow()

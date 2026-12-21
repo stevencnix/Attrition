@@ -320,6 +320,31 @@
 			<property name="StabilityIgnore" value="true" />
 			<property name="CustomIcon" value="woodLogPillar100" />
 		</block>
+		<!-- Camp buildings (Source/RaidCamp.cs): the trader houses and the build yard fence. Can't be broken. -->
+		<block name="attritionHutWall">
+			<property name="Material" value="Mmetal_shapes" />
+			<property name="Shape" value="New" />
+			<property name="Model" value="@:Shapes/Cube.fbx" />
+			<property name="Texture" value="194" />
+			<property name="Path" value="solid" />
+			<property name="CreativeMode" value="Dev" />
+			<property name="MaxDamage" value="1000000" />
+			<property name="CanPickup" value="false" />
+			<property name="StabilityIgnore" value="true" />
+			<property name="CustomIcon" value="shapeCube" />
+		</block>
+		<block name="attritionFenceWall">
+			<property name="Extends" value="attritionHutWall" />
+			<property name="Material" value="Mwood_shapes" />
+			<property name="Texture" value="241" />
+		</block>
+		<block name="attritionFencePole">
+			<property name="Extends" value="attritionHutWall" />
+			<property name="Material" value="Mwood_shapes" />
+			<property name="Model" value="@:Shapes/pole_square_centered.fbx" />
+			<property name="Texture" value="241" />
+			<property name="CustomIcon" value="shapePoleSquareCentered" />
+		</block>
 		<!-- An exfil gate: put down at each gate when a party drops into the zone. -->
 		<block name="attritionExfilMarker">
 			<property name="Extends" value="roadBarricadeLight" />

@@ -70,8 +70,11 @@ namespace Attrition
         public static Vector3i BoardAt;
         public static bool BoardPlaced, TradersPlaced;
         public static BoundsInt Compound;
+        public static readonly List<TraderHut> Huts = new List<TraderHut>();
+        public static RectInt BuildArea;
+        public static bool CampPlanned, CampBuilt;
         public static readonly List<Vector3i> OldBoards = new List<Vector3i>();
-        private const int LayoutVersion = 2;
+        private const int LayoutVersion = 3;
         private static float boardCheck;
         public static readonly List<RaidZone> Zones = new List<RaidZone>();
 
@@ -150,6 +153,7 @@ namespace Attrition
             Notes.Clear();
             RaidBoardNet.Clear();
             RaidLayout.Forget();
+            RaidCamp.Forget();
         }
 
         /// <summary>Server, at game start: the rules the mode needs, and the camp and zones.</summary>
@@ -188,7 +192,7 @@ namespace Attrition
         private static void Load()
         {
             Zones.Clear(); HasCamp = false; CampRadius = Settings.CampRadius;
-            BoardPlaced = TradersPlaced = hand = false; OldBoards.Clear(); Compound = new BoundsInt(); layoutVersion = 0; BoardAt = Vector3i.zero;
+            BoardPlaced = TradersPlaced = hand = CampPlanned = CampBuilt = false; Huts.Clear(); BuildArea = default; OldBoards.Clear(); Compound = new BoundsInt(); layoutVersion = 0; BoardAt = Vector3i.zero;
             if (file == null || !File.Exists(file)) return;
             try
             {
@@ -205,6 +209,15 @@ namespace Attrition
                     int.TryParse((string)camp.Attribute("layout") ?? "0", out layoutVersion);
                     Vector3 c0 = P((string)camp.Attribute("compound")), c1 = P((string)camp.Attribute("compoundSize"));
                     Compound = new BoundsInt(Mathf.RoundToInt(c0.x), Mathf.RoundToInt(c0.y), Mathf.RoundToInt(c0.z), Mathf.RoundToInt(c1.x), Mathf.RoundToInt(c1.y), Mathf.RoundToInt(c1.z));
+                    CampPlanned = (string)camp.Attribute("planned") == "true";
+                    CampBuilt = (string)camp.Attribute("built") == "true";
+                    Vector3 ba = P((string)camp.Attribute("buildYard")), bs = P((string)camp.Attribute("buildYardSize"));
+                    BuildArea = new RectInt(Mathf.RoundToInt(ba.x), Mathf.RoundToInt(ba.z), Mathf.RoundToInt(bs.x), Mathf.RoundToInt(bs.z));
+                    foreach (XElement he in camp.Elements("hut"))
+                    {
+                        Vector3 o = P((string)he.Attribute("at"));
+                        Huts.Add(new TraderHut { Trader = (string)he.Attribute("trader"), Origin = new Vector3i(Mathf.RoundToInt(o.x), Mathf.RoundToInt(o.y), Mathf.RoundToInt(o.z)), Door = (int?)he.Attribute("door") ?? 0, Built = (string)he.Attribute("built") == "true" });
+                    }
                     foreach (XElement ob in camp.Elements("oldBoard")) { Vector3 o = P((string)ob.Attribute("at")); OldBoards.Add(new Vector3i(Mathf.RoundToInt(o.x), Mathf.RoundToInt(o.y), Mathf.RoundToInt(o.z))); }
                     if (float.TryParse((string)camp.Attribute("radius"), NumberStyles.Float, CultureInfo.InvariantCulture, out float r)) CampRadius = r;
                 }
@@ -234,7 +247,10 @@ namespace Attrition
                 new XAttribute("tradersPlaced", TradersPlaced ? "true" : "false"), new XAttribute("byHand", hand ? "true" : "false"),
                 new XAttribute("layout", hand ? layoutVersion : LayoutVersion),
                 new XAttribute("compound", V(Compound.position)), new XAttribute("compoundSize", V(Compound.size)),
-                OldBoards.Select(o => new XElement("oldBoard", new XAttribute("at", V(o.ToVector3())))))); 
+                new XAttribute("planned", CampPlanned ? "true" : "false"), new XAttribute("built", CampBuilt ? "true" : "false"),
+                new XAttribute("buildYard", V(new Vector3(BuildArea.x, 0, BuildArea.y))), new XAttribute("buildYardSize", V(new Vector3(BuildArea.width, 0, BuildArea.height))),
+                Huts.Select(h => new XElement("hut", new XAttribute("trader", h.Trader), new XAttribute("at", V(h.Origin.ToVector3())), new XAttribute("door", h.Door), new XAttribute("built", h.Built ? "true" : "false"))),
+                OldBoards.Select(o => new XElement("oldBoard", new XAttribute("at", V(o.ToVector3()))))));
             foreach (RaidZone z in Zones)
                 root.Add(new XElement("zone", new XAttribute("name", z.Name), new XAttribute("at", V(z.Center)), new XAttribute("entry", V(z.Entry)),
                     new XAttribute("radius", z.Radius.ToString(CultureInfo.InvariantCulture)), new XAttribute("tier", z.Tier),
@@ -392,8 +408,8 @@ namespace Attrition
 
         private static void PlaceBoard(World w)
         {
-            if (!HasCamp || (BoardPlaced && (TradersPlaced || Compound.size.x == 0) && OldBoards.Count == 0)) return;
-            bool before = BoardPlaced && TradersPlaced;
+            if (!HasCamp || (BoardPlaced && CampBuilt && OldBoards.Count == 0)) return;
+            bool before = BoardPlaced && CampBuilt;
             int olds = OldBoards.Count;
             if (!RaidLayout.FitOut(w)) return;
             if (!before || OldBoards.Count != olds) Save();
@@ -905,7 +921,7 @@ namespace Attrition
     {
         public static void Postfix(Vector3i blockPos, ref bool __result)
         {
-            if (__result && Extraction.On && Extraction.ZoneAt(blockPos.ToVector3()) != null) __result = false;
+            if (__result && Extraction.On && (Extraction.ZoneAt(blockPos.ToVector3()) != null || !RaidCamp.MayBuild(blockPos))) __result = false;
         }
     }
 
@@ -914,7 +930,7 @@ namespace Attrition
     {
         public static void Postfix(Vector3i blockPos, ref bool __result)
         {
-            if (__result && Extraction.On && Extraction.ZoneAt(blockPos.ToVector3()) != null) __result = false;
+            if (__result && Extraction.On && (Extraction.ZoneAt(blockPos.ToVector3()) != null || !RaidCamp.MayBuild(blockPos))) __result = false;
         }
     }
 
@@ -929,6 +945,8 @@ namespace Attrition
         private float campRadius;
         private Vector3i boardAt;
         private bool boardPlaced, on;
+        private RectInt yard;
+        private readonly List<TraderHut> huts = new List<TraderHut>();
         private readonly List<RaidZone> zones = new List<RaidZone>();
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
@@ -937,6 +955,7 @@ namespace Attrition
         {
             hasCamp = Extraction.HasCamp; camp = Extraction.Camp; campRadius = Extraction.CampRadius;
             boardAt = Extraction.BoardAt; boardPlaced = Extraction.BoardPlaced; on = Extraction.On;
+            yard = Extraction.BuildArea; huts.Clear(); huts.AddRange(Extraction.Huts);
             zones.Clear(); zones.AddRange(Extraction.Zones);
             return this;
         }
@@ -949,6 +968,10 @@ namespace Attrition
             on = br.ReadBoolean();
             hasCamp = br.ReadBoolean(); camp = R(br); campRadius = br.ReadSingle();
             boardPlaced = br.ReadBoolean(); boardAt = new Vector3i(br.ReadInt32(), br.ReadInt32(), br.ReadInt32());
+            yard = new RectInt(br.ReadInt32(), br.ReadInt32(), br.ReadInt32(), br.ReadInt32());
+            huts.Clear();
+            int hn = Mathf.Clamp(br.ReadInt32(), 0, 16);
+            for (int i = 0; i < hn; i++) huts.Add(new TraderHut { Trader = br.ReadString(), Origin = new Vector3i(br.ReadInt32(), br.ReadInt32(), br.ReadInt32()), Door = br.ReadInt32(), Built = true });
             zones.Clear();
             int n = br.ReadInt32();
             for (int i = 0; i < n; i++)
@@ -967,6 +990,9 @@ namespace Attrition
             w.Write(on);
             w.Write(hasCamp); W(w, camp); w.Write(campRadius);
             w.Write(boardPlaced); w.Write(boardAt.x); w.Write(boardAt.y); w.Write(boardAt.z);
+            w.Write(yard.x); w.Write(yard.y); w.Write(yard.width); w.Write(yard.height);
+            w.Write(huts.Count);
+            foreach (TraderHut h in huts) { w.Write(h.Trader ?? ""); w.Write(h.Origin.x); w.Write(h.Origin.y); w.Write(h.Origin.z); w.Write(h.Door); }
             w.Write(zones.Count);
             foreach (RaidZone z in zones)
             {
@@ -982,6 +1008,7 @@ namespace Attrition
             Extraction.FromServer(on);
             Extraction.HasCamp = hasCamp; Extraction.Camp = camp; Extraction.CampRadius = campRadius;
             Extraction.BoardAt = boardAt; Extraction.BoardPlaced = boardPlaced;
+            Extraction.BuildArea = yard; Extraction.Huts.Clear(); Extraction.Huts.AddRange(huts);
             Extraction.Zones.Clear(); Extraction.Zones.AddRange(zones);
             Log.Out($"[Attrition] Extraction map: camp {(hasCamp ? camp.ToString() : "none")}, {zones.Count} zones");
         }
