@@ -48,7 +48,7 @@ namespace Attrition
                     return;
                 }
                 if (!r.Fatal && r.Strength < p.Health) return;
-                if (Time.time - upAt < Settings.DownedAgain || !MateNear(p, Settings.DownedMateRange)) return;
+                if (Time.time - upAt < Settings.DownedAgain || !Extraction.MayGoDown(p) || !MateNear(p, Settings.DownedMateRange)) return;
                 r.Strength = Mathf.Max(0, p.Health - 1);
                 r.Fatal = false;
                 GoDown(lp, Team.Cause(p, r));
@@ -66,6 +66,7 @@ namespace Attrition
         {
             down = true;
             mine = p;
+            Extraction.WentDown(p);
             cause = why;
             left = Settings.DownedSeconds;
             helped = 0f;

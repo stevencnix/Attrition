@@ -295,5 +295,18 @@
 		<entity_class name="attritionBossBagHalflife" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagHalflife"/></entity_class>
 		<entity_class name="attritionBossBagHarvest" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagHarvest"/></entity_class>
 		<entity_class name="attritionBossSpoils" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossSpoils"/></entity_class>
+		<!-- Extraction mode: what stays in a raid zone when a raider loses connection. Zombies go after it as
+		     they would a bandit; it doesn't move or fight. (Prototype: it wears a zombie body.) -->
+		<entity_class name="attritionStandIn" extends="zombieBusinessMan">
+			<property name="Class" value="EntityBandit"/>
+			<property name="AITask" value=""/>
+			<property name="AITarget" value=""/>
+			<property name="IsEnemyEntity" value="false"/>
+			<property name="MoveSpeed" value="0"/>
+			<property name="MoveSpeedAggro" value="0, 0"/>
+			<property name="LootList" value=""/>
+			<property name="LootDropProb" value="0"/>
+			<property name="TimeStayAfterDeath" value="5"/>
+		</entity_class>
 	</append>
 </configs>

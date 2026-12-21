@@ -343,3 +343,5 @@ attritionContractParty,ui,Text,,,"Your party's contract: reclaim the {0} distric
 attritionContractShared,ui,Text,,,"{0} took a contract for your party: reclaim the {1} district {2:0} m {3}. Each of you is paid {4} dukes. It's on your map."
 buffAttritionDowned,buffs,Buff,,,"Downed"
 buffAttritionDownedDesc,buffs,Buff,,,"You're down. A teammate crouching beside you can get you up before the time runs out. Hits take time off it."
+buffAttritionDropIn,buffs,Buff,,,"Dropping in"
+buffAttritionDropInDesc,buffs,Buff,,,"You've just arrived in the zone. Nothing can hurt you for a few seconds."

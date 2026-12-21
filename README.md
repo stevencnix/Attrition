@@ -292,6 +292,21 @@ Your team is your party plus your land claim allies.
 
 Blood moons already split by group: players more than 80 m apart each get their own horde, sized for how many are together. Admins can type `atstatus` in the server console to see everyone's version and state, the bosses, districts, revenants and contracts.
 
+### Extraction mode (prototype, off by default)
+
+A different way to play, Tarkov-style. Turn it on with `<Extraction enabled="true">` in settings.xml, on a fresh world.
+
+| | |
+|---|---|
+| **Camp** | One shared, safe area. No zombies or animals spawn or wander in. Respawns and new characters start here. |
+| **Raid board** | In camp, type `/raid` for the zones, `/raid <number>` to pick one for your party, `/ready` to ready up, `/raid cancel` to back out. When everyone is ready, a 10-second countdown runs and the party drops in together. |
+| **Zones** | Reset for every raid: buildings, loot and sleepers are put back as the map made them, and the whole area is regenerated once nobody is near after a raid. No building of any kind. One party per zone, and a 30-minute wait before the same players can go back. |
+| **Getting home** | Stand at an exfil gate for 10 seconds. The gate either sends you to camp or lets you out to walk home (`exfilHome`). Leaving a zone any other way warns you, then hurts. |
+| **Death** | You drop everything where you fall. No revenants, no friendly fire, no vanilla blood moon. You can be downed once per raid; the next fatal hit kills. |
+| **Disconnects** | Your body stays in the zone for 5 minutes, and zombies go after it. Come back in time and you carry on; otherwise you count as dead. |
+
+Admins set it up from the console with `atraid` (see below). Still to come: zones built from the map's towns, the pressure clock, trader levels, camp rules (no farming or mining) and a raid board window.
+
 ## <img src="assets/icons/presets.svg" width="32" align="center"> Difficulty presets
 
 | Preset | Zombies | Learning | Loot bonuses | Kill XP |
@@ -342,6 +357,7 @@ Out-of-range values are flagged in the game log at startup.
 | `atgoal` | progress toward reclaiming the county, milestones, world statistics |
 | `atrevenant` / `atrevenant call` | revenants and how far away they are; `call` brings yours to the edge of spawn range (testing) |
 | `atstatus` | server: every player's Attrition version, whether their settings match, and their state; bosses, districts, revenants and contracts |
+| `atraid …` | extraction mode: `camp [x z] [radius]`, `zone <name> [x z] <radius> <tier>`, `entry <zone> [x z]`, `exfil <zone> [x z\|clear]`, `remove`, `reset`, `wipe`; with no arguments, the camp, zones and raids in progress. Without x z it uses where you stand |
 | `atsettings [Element] [attr] value` | list or change any setting in game (saved to settings.xml) |
 | `atdebug …` | tuning helpers: `xp <name> <amount>`, `area [n]`, `blueprint <skill>`, `reset` (see `help atdebug`) |
 

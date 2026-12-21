@@ -123,6 +123,8 @@ namespace Attrition
         public static bool Downed = true;
         public static float DownedSeconds = 30f, DownedHitCost = 3f, ReviveSeconds = 5f, ReviveHealth = 0.3f, DownedAgain = 120f, DownedMateRange = 60f;
         public static bool BaseAlarms = true;
+        public static bool Extraction = false, ExfilHome = true, ResetTerrain = false;
+        public static float CampRadius = 100f, RaidCountdown = 10f, ExfilSeconds = 10f, EdgeGrace = 10f, EdgeDamage = 5f, AwayGrace = 300f, ZoneCooldown = 1800f;
         public static int AlarmHorde = 12;
         public static float AlarmCooldown = 600f;
 
@@ -540,6 +542,20 @@ namespace Attrition
                     BaseAlarms = AttrBool(alarm, "enabled", BaseAlarms);
                     AlarmHorde = Mathf.Max(1, Mathf.RoundToInt(Float(alarm, "horde", AlarmHorde)));
                     AlarmCooldown = Mathf.Max(30f, Float(alarm, "cooldown", AlarmCooldown));
+                }
+                XElement ex = root.Element("Extraction");
+                if (ex != null)
+                {
+                    Extraction = AttrBool(ex, "enabled", Extraction);
+                    CampRadius = Mathf.Max(30f, Float(ex, "campRadius", CampRadius));
+                    RaidCountdown = Mathf.Max(3f, Float(ex, "countdown", RaidCountdown));
+                    ExfilSeconds = Mathf.Max(1f, Float(ex, "exfilSeconds", ExfilSeconds));
+                    ExfilHome = AttrBool(ex, "exfilHome", ExfilHome);
+                    EdgeGrace = Float(ex, "edgeGrace", EdgeGrace);
+                    EdgeDamage = Float(ex, "edgeDamage", EdgeDamage);
+                    AwayGrace = Mathf.Max(30f, Float(ex, "awayGrace", AwayGrace));
+                    ZoneCooldown = Float(ex, "cooldown", ZoneCooldown);
+                    ResetTerrain = AttrBool(ex, "resetTerrain", ResetTerrain);
                 }
                 XElement eh = root.Element("EarlyHunger");
                 if (eh != null)

@@ -1,0 +1,884 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.Scripting;
+
+namespace Attrition
+{
+    /// <summary>A place raids go to. The server keeps them (atraid) and sends them to every player.</summary>
+    public class RaidZone
+    {
+        public string Name = "";
+        public Vector3 Center, Entry;
+        public float Radius = 80f;
+        public int Tier = 1;
+        public readonly List<Vector3> Exfils = new List<Vector3>();
+
+        public bool Has(Vector3 p) => Extraction.Flat(p - Center) <= Radius;
+        public string Stars => new string('★', Mathf.Clamp(Tier, 1, 5));
+    }
+
+    /// <summary>
+    /// Extraction mode, prototype. A camp with no zombies; parties pick a zone in chat, ready up, are reset
+    /// into it and must get out through an exfil gate. Server-authoritative except building (checked on the
+    /// placing player's game from the zones the server sent) and the one save a raid (the player's own game).
+    /// </summary>
+    public static class Extraction
+    {
+        public static bool On => Settings.Extraction;
+        public static bool HasCamp;
+        public static Vector3 Camp;
+        public static float CampRadius = 100f;
+        public static readonly List<RaidZone> Zones = new List<RaidZone>();
+
+        public const string DropBuff = "buffAttritionDropIn";
+        public const string StandIn = "attritionStandIn";
+
+        public static float Flat(Vector3 d) => new Vector2(d.x, d.z).magnitude;
+        public static bool InCamp(Vector3 p) => HasCamp && Flat(p - Camp) <= CampRadius;
+        public static RaidZone ZoneAt(Vector3 p) { foreach (RaidZone z in Zones) if (z.Has(p)) return z; return null; }
+        public static RaidZone Named(string n)
+        {
+            if (int.TryParse(n, out int i) && i >= 1 && i <= Zones.Count) return Zones[i - 1];
+            return Zones.FirstOrDefault(z => string.Equals(z.Name, n, StringComparison.OrdinalIgnoreCase))
+                ?? Zones.FirstOrDefault(z => z.Name.StartsWith(n, StringComparison.OrdinalIgnoreCase));
+        }
+
+        // ---------------------------------------------------------------- raid state (server)
+
+        public enum State { In, Out, Home, Dead, Away }
+        public enum Phase { Gathering, Countdown, Loading, Running }
+
+        public class Member
+        {
+            public string Pid = "";
+            public int Id;
+            public string Name = "";
+            public State S = State.In;
+            public bool Ready;
+            public float Outside, AtGate, Warned;
+        }
+
+        public class Raid
+        {
+            public RaidZone Zone;
+            public Phase Ph = Phase.Gathering;
+            public float T;
+            public int Said = -1;
+            public readonly List<Member> Members = new List<Member>();
+            public ChunkManager.ChunkObserver Obs;
+            public float ObsUntil;
+            public bool Live => Members.Any(m => m.S == State.In || m.S == State.Away);
+        }
+
+        public class Body
+        {
+            public string Pid = "";
+            public int BodyId;
+            public float Until;
+            public int Health;
+            public Raid Raid;
+            public ChunkManager.ChunkObserver Obs;
+            public bool Set;
+        }
+
+        public static readonly List<Raid> Raids = new List<Raid>();
+        public static readonly Dictionary<string, Body> Bodies = new Dictionary<string, Body>();
+        private static readonly HashSet<string> lost = new HashSet<string>();
+        private static readonly Dictionary<string, int> walking = new Dictionary<string, int>(); // out of a finished raid, on the way home
+        private static readonly Dictionary<string, double> cooldown = new Dictionary<string, double>();
+        private static readonly List<(float at, int id, Action<EntityPlayer> act)> later = new List<(float, int, Action<EntityPlayer>)>();
+        private static float tick, sweep;
+        private static string file;
+
+        public static Raid RaidOf(string pid) => Raids.FirstOrDefault(r => r.Members.Any(m => m.Pid == pid));
+        private static Member MemberOf(Raid r, string pid) => r?.Members.FirstOrDefault(m => m.Pid == pid);
+        private static EntityPlayer Player(World w, Member m) => w.GetEntity(m.Id) as EntityPlayer;
+        private static IEnumerable<EntityPlayer> Players(World w, Raid r) => r.Members.Select(m => Player(w, m)).Where(p => p != null);
+        private static string Loc(string key, string fallback) => Attrition.Loc.Get(key, fallback);
+
+        // ---------------------------------------------------------------- start, load, save
+
+        public static void Clear()
+        {
+            Zones.Clear(); HasCamp = false; Raids.Clear(); Bodies.Clear(); lost.Clear(); cooldown.Clear(); later.Clear(); walking.Clear();
+            sentDownUsed = false;
+        }
+
+        /// <summary>Server, at game start: the rules the mode needs, and the camp and zones.</summary>
+        public static void Begin(World w)
+        {
+            if (!On) return;
+            Settings.DeathMode = "practice"; // no revenants: what you carried stays where you fell (both sides: the respawn screen asks)
+            Settings.BaseAlarms = false;
+            if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
+            GameStats.Set(EnumGameStats.PlayerKillingMode, (int)EnumPlayerKillingMode.NoKilling);
+            GameStats.Set(EnumGameStats.DropOnDeath, 1); // everything
+            AIDirectorBloodMoonComponent.BloodMoonFrequency = 0;
+            try { w.aiDirector?.BloodMoonComponent?.CalcNextDay(); } catch (Exception e) { Log.Warning("[Attrition] Extraction: blood moon off: " + e.Message); }
+            file = Path.Combine(GameIO.GetSaveGameDir(), "Attrition_extraction.xml");
+            Load();
+            Log.Out($"[Attrition] Extraction mode: camp {(HasCamp ? Camp.ToString() : "not set")}, {Zones.Count} zones. PvP off, drop everything, no revenants, no blood moon.");
+        }
+
+        private static string V(Vector3 v) => string.Format(CultureInfo.InvariantCulture, "{0:0.#},{1:0.#},{2:0.#}", v.x, v.y, v.z);
+        private static Vector3 P(string s)
+        {
+            string[] a = (s ?? "").Split(',');
+            float F(int i) => a.Length > i && float.TryParse(a[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float f) ? f : 0f;
+            return new Vector3(F(0), F(1), F(2));
+        }
+
+        private static void Load()
+        {
+            Zones.Clear(); HasCamp = false; CampRadius = Settings.CampRadius;
+            if (file == null || !File.Exists(file)) return;
+            try
+            {
+                XElement root = XElement.Load(file);
+                XElement camp = root.Element("camp");
+                if (camp != null)
+                {
+                    HasCamp = true; Camp = P((string)camp.Attribute("at"));
+                    if (float.TryParse((string)camp.Attribute("radius"), NumberStyles.Float, CultureInfo.InvariantCulture, out float r)) CampRadius = r;
+                }
+                foreach (XElement z in root.Elements("zone"))
+                {
+                    var zone = new RaidZone
+                    {
+                        Name = (string)z.Attribute("name") ?? "Zone",
+                        Center = P((string)z.Attribute("at")),
+                        Entry = P((string)z.Attribute("entry")),
+                        Radius = float.Parse((string)z.Attribute("radius") ?? "80", CultureInfo.InvariantCulture),
+                        Tier = int.Parse((string)z.Attribute("tier") ?? "1", CultureInfo.InvariantCulture),
+                    };
+                    foreach (XElement e in z.Elements("exfil")) zone.Exfils.Add(P((string)e.Attribute("at")));
+                    Zones.Add(zone);
+                }
+            }
+            catch (Exception e) { Log.Error("[Attrition] Extraction: could not read " + file + ": " + e.Message); }
+        }
+
+        private static void Save()
+        {
+            if (file == null) return;
+            var root = new XElement("extraction");
+            if (HasCamp) root.Add(new XElement("camp", new XAttribute("at", V(Camp)), new XAttribute("radius", CampRadius.ToString(CultureInfo.InvariantCulture))));
+            foreach (RaidZone z in Zones)
+                root.Add(new XElement("zone", new XAttribute("name", z.Name), new XAttribute("at", V(z.Center)), new XAttribute("entry", V(z.Entry)),
+                    new XAttribute("radius", z.Radius.ToString(CultureInfo.InvariantCulture)), new XAttribute("tier", z.Tier),
+                    z.Exfils.Select(e => new XElement("exfil", new XAttribute("at", V(e))))));
+            try { root.Save(file); } catch (Exception e) { Log.Error("[Attrition] Extraction: could not save: " + e.Message); }
+            SendMap(null);
+        }
+
+        // ---------------------------------------------------------------- the map, to players
+
+        public static void SendMap(ClientInfo to)
+        {
+            if (!On) return;
+            var pkg = NetPackageManager.GetPackage<NetPackageAttritionRaidMap>().Setup();
+            if (to != null) to.SendPackage(pkg);
+            else SingletonMonoBehaviour<ConnectionManager>.Instance.SendPackage(pkg, _onlyClientsAttachedToAnEntity: true);
+        }
+
+        // ---------------------------------------------------------------- chat: /raid, /ready
+
+        public static ModEvents.EModEventResult OnChat(ref ModEvents.SChatMessageData d)
+        {
+            if (!On || string.IsNullOrEmpty(d.Message)) return ModEvents.EModEventResult.Continue;
+            string m = d.Message.Trim();
+            if (!m.StartsWith("/raid", StringComparison.OrdinalIgnoreCase) && !m.StartsWith("/ready", StringComparison.OrdinalIgnoreCase))
+                return ModEvents.EModEventResult.Continue;
+            World w = GameManager.Instance.World;
+            if (w?.GetEntity(d.SenderEntityId) is EntityPlayer p) Command(w, p, m);
+            return ModEvents.EModEventResult.StopHandlersAndVanilla;
+        }
+
+        public static void Command(World w, EntityPlayer p, string text)
+        {
+            string[] a = text.Trim().Split(new[] { ' ' }, 2, StringSplitOptions.RemoveEmptyEntries);
+            string cmd = a[0].ToLowerInvariant(), arg = a.Length > 1 ? a[1].Trim() : "";
+            if (cmd == "/ready") { Ready(w, p); return; }
+            if (arg == "") { List(w, p); return; }
+            if (arg.Equals("cancel", StringComparison.OrdinalIgnoreCase)) { Cancel(w, p); return; }
+            Pick(w, p, arg);
+        }
+
+        private static void List(World w, EntityPlayer p)
+        {
+            if (Zones.Count == 0) { Team.Chat(p, Loc("attritionRaidNoZones", "[ff8040]Raid board:[-] no zones yet. An admin adds them with atraid.")); return; }
+            var lines = new List<string> { Loc("attritionRaidBoard", "[ffd060]Raid board[-] (type /raid number to pick one):") };
+            for (int i = 0; i < Zones.Count; i++)
+            {
+                RaidZone z = Zones[i];
+                string state = Raids.Any(r => r.Zone == z) ? Loc("attritionRaidTaken", "in use") : Loc("attritionRaidFree", "free");
+                double cd = Cooldown(w, new[] { Registry.PlayerId(p) }, z);
+                if (cd > 0) state = string.Format(Loc("attritionRaidCooling", "you can go back in {0} min"), Mathf.CeilToInt((float)cd / 60f));
+                lines.Add($"{i + 1}. {z.Name} {z.Stars} - {z.Exfils.Count} exfil - {state}");
+            }
+            foreach (string l in lines) Team.Chat(p, l);
+        }
+
+        private static List<EntityPlayer> PartyOf(EntityPlayer p) =>
+            p.Party != null && p.Party.MemberList.Count > 0 ? p.Party.MemberList.Where(q => q != null).ToList() : new List<EntityPlayer> { p };
+
+        private static double Cooldown(World w, IEnumerable<string> pids, RaidZone z)
+        {
+            double now = Time.time, most = 0;
+            foreach (string pid in pids)
+                if (cooldown.TryGetValue(z.Name + "|" + pid, out double until) && until > now) most = Math.Max(most, until - now);
+            return most;
+        }
+
+        private static void Pick(World w, EntityPlayer p, string which)
+        {
+            RaidZone z = Named(which);
+            if (z == null) { Team.Chat(p, Loc("attritionRaidNoSuch", "[ff8040]Raid board:[-] no such zone. Type /raid for the list.")); return; }
+            if (!InCamp(p.position)) { Team.Chat(p, Loc("attritionRaidFromCamp", "[ff8040]Raid board:[-] raids start from camp.")); return; }
+            List<EntityPlayer> party = PartyOf(p);
+            foreach (EntityPlayer q in party)
+            {
+                if (RaidOf(Registry.PlayerId(q)) != null) { Team.Chat(p, string.Format(Loc("attritionRaidBusy", "[ff8040]Raid board:[-] {0} is already in a raid."), q.EntityName)); return; }
+                if (lost.Contains(Registry.PlayerId(q)) || Bodies.ContainsKey(Registry.PlayerId(q))) { Team.Chat(p, string.Format(Loc("attritionRaidBusy", "[ff8040]Raid board:[-] {0} is already in a raid."), q.EntityName)); return; }
+            }
+            if (Raids.Any(r => r.Zone == z)) { Team.Chat(p, string.Format(Loc("attritionRaidZoneTaken", "[ff8040]Raid board:[-] another party is in {0}."), z.Name)); return; }
+            double cd = Cooldown(w, party.Select(Registry.PlayerId), z);
+            if (cd > 0) { Team.Chat(p, string.Format(Loc("attritionRaidCooldown", "[ff8040]Raid board:[-] your party was just in {0}. Back in {1} min."), z.Name, Mathf.CeilToInt((float)cd / 60f))); return; }
+
+            var raid = new Raid { Zone = z };
+            foreach (EntityPlayer q in party) raid.Members.Add(new Member { Pid = Registry.PlayerId(q), Id = q.entityId, Name = q.EntityName, Ready = q == p });
+            Raids.Add(raid);
+            Log.Out($"[Attrition] Raid: {p.EntityName} picked {z.Name} for {string.Join(", ", raid.Members.Select(m => m.Name))}");
+            if (party.Count == 1) { StartCountdown(w, raid); return; }
+            Team.Chat(party, string.Format(Loc("attritionRaidPicked", "[ffd060]Raid:[-] {0} picked {1} {2}. Type /ready in camp when you're set, or /raid cancel."), p.EntityName, z.Name, z.Stars));
+        }
+
+        private static void Ready(World w, EntityPlayer p)
+        {
+            Raid r = RaidOf(Registry.PlayerId(p));
+            if (r == null || r.Ph != Phase.Gathering) { Team.Chat(p, Loc("attritionRaidNothing", "[ff8040]Raid board:[-] no raid waiting for you. Type /raid.")); return; }
+            if (!InCamp(p.position)) { Team.Chat(p, Loc("attritionRaidFromCamp", "[ff8040]Raid board:[-] raids start from camp.")); return; }
+            MemberOf(r, Registry.PlayerId(p)).Ready = true;
+            var waiting = r.Members.Where(m => !m.Ready).Select(m => m.Name).ToList();
+            if (waiting.Count == 0) { StartCountdown(w, r); return; }
+            Team.Chat(Players(w, r), string.Format(Loc("attritionRaidWaiting", "[ffd060]Raid:[-] {0} is ready. Waiting for {1}."), p.EntityName, string.Join(", ", waiting)));
+        }
+
+        private static void Cancel(World w, EntityPlayer p)
+        {
+            Raid r = RaidOf(Registry.PlayerId(p));
+            if (r == null || r.Ph == Phase.Loading || r.Ph == Phase.Running) { Team.Chat(p, Loc("attritionRaidCantCancel", "[ff8040]Raid board:[-] nothing to cancel.")); return; }
+            Team.Chat(Players(w, r), string.Format(Loc("attritionRaidCancelled", "[ffd060]Raid:[-] {0} called it off."), p.EntityName));
+            Raids.Remove(r);
+        }
+
+        private static void StartCountdown(World w, Raid r)
+        {
+            r.Ph = Phase.Countdown; r.T = Settings.RaidCountdown; r.Said = -1;
+            Team.Chat(Players(w, r), string.Format(Loc("attritionRaidGo", "[ffd060]Raid:[-] everyone's ready. Dropping into {0} in {1} seconds. Stay in camp."), r.Zone.Name, Mathf.RoundToInt(r.T)));
+        }
+
+        // ---------------------------------------------------------------- the server's clock
+
+        public static void Tick(World w, float dt)
+        {
+            if (!On) return;
+            for (int i = later.Count - 1; i >= 0; i--)
+                if (Time.time >= later[i].at) { var (_, id, act) = later[i]; later.RemoveAt(i); if (w.GetEntity(id) is EntityPlayer lp) act(lp); }
+
+            sweep += dt;
+            if (sweep >= 0.5f) { sweep = 0f; ClearCamp(w); }
+
+            tick += dt;
+            if (tick < 0.25f) return;
+            float step = tick; tick = 0f;
+            foreach (Raid r in Raids.ToList()) Step(w, r, step);
+            foreach (Body b in Bodies.Values.ToList()) Watch(w, b);
+            foreach (var kv in walking.ToList())
+            {
+                var p = w.GetEntity(kv.Value) as EntityPlayer;
+                if (p == null || p.IsDead()) { walking.Remove(kv.Key); continue; }
+                if (InCamp(p.position)) { walking.Remove(kv.Key); Team.Chat(p, Loc("attritionRaidHome", "[60ff60]Home.[-] You made it back alive.")); }
+            }
+        }
+
+        /// <summary>Nothing hostile and no animals inside camp: what spawns or wanders in is gone.</summary>
+        private static void ClearCamp(World w)
+        {
+            if (!HasCamp) return;
+            List<Entity> list = w.Entities.list;
+            List<int> gone = null;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (!(list[i] is EntityAlive e) || e is EntityPlayer || e.IsDead()) continue;
+                if (!(e is EntityEnemy || e is EntityAnimal) || e.EntityClass?.entityClassName == StandIn) continue;
+                if (!InCamp(e.position)) continue;
+                (gone ?? (gone = new List<int>())).Add(e.entityId);
+            }
+            if (gone == null) return;
+            foreach (int id in gone) w.RemoveEntity(id, EnumRemoveEntityReason.Despawned);
+        }
+
+        private static void Step(World w, Raid r, float dt)
+        {
+            switch (r.Ph)
+            {
+                case Phase.Gathering:
+                    r.T += dt;
+                    if (r.T > 180f) { Team.Chat(Players(w, r), Loc("attritionRaidTimeout", "[ffd060]Raid:[-] not everyone readied up in time. Called off.")); Raids.Remove(r); }
+                    else if (r.Members.Any(m => Player(w, m) == null)) { Raids.Remove(r); Team.Chat(Players(w, r), Loc("attritionRaidLeft", "[ffd060]Raid:[-] someone left. Called off.")); }
+                    return;
+                case Phase.Countdown:
+                    foreach (Member m in r.Members)
+                    {
+                        EntityPlayer p = Player(w, m);
+                        if (p == null || p.IsDead() || !InCamp(p.position))
+                        {
+                            Team.Chat(Players(w, r), string.Format(Loc("attritionRaidLeftCamp", "[ffd060]Raid:[-] {0} isn't in camp. Called off."), m.Name));
+                            Raids.Remove(r); return;
+                        }
+                    }
+                    r.T -= dt;
+                    int s = Mathf.CeilToInt(r.T);
+                    if (s != r.Said && (s == 5 || s == 3 || s == 2 || s == 1)) { r.Said = s; Team.Chat(Players(w, r), $"[ffd060]{s}...[-]"); }
+                    if (r.T <= 0f) { r.Ph = Phase.Loading; GameManager.Instance.StartCoroutine(DropIn(w, r)); }
+                    return;
+                case Phase.Loading:
+                    r.T -= dt;
+                    if (r.T < -120f)
+                    {
+                        Team.Chat(Players(w, r), string.Format(Loc("attritionRaidStuck", "[ff8040]Raid:[-] {0} couldn't be got ready. Called off; try again."), r.Zone.Name));
+                        Log.Warning($"[Attrition] Raid: {r.Zone.Name} reset took too long; called off");
+                        Raids.Remove(r);
+                    }
+                    return;
+                case Phase.Running:
+                    if (r.Obs != null && Time.time > r.ObsUntil) { w.m_ChunkManager.RemoveChunkObserver(r.Obs); r.Obs = null; }
+                    foreach (Member m in r.Members) Follow(w, r, m, dt);
+                    if (!r.Live) End(w, r);
+                    return;
+            }
+        }
+
+        private static void Follow(World w, Raid r, Member m, float dt)
+        {
+            if (m.S != State.In && m.S != State.Out) return;
+            EntityPlayer p = Player(w, m);
+            if (p == null) return; // disconnects are handled by OnDisconnected
+            if (p.IsDead())
+            {
+                m.S = State.Dead;
+                Team.Chat(Players(w, r).Where(q => q != p), string.Format(Loc("attritionRaidDied", "[ff6060]Raid:[-] {0} died in {1}. Their gear is where they fell."), m.Name, r.Zone.Name));
+                Log.Out($"[Attrition] Raid: {m.Name} died in {r.Zone.Name}");
+                return;
+            }
+            if (m.S == State.Out)
+            {
+                if (InCamp(p.position)) { m.S = State.Home; Team.Chat(p, Loc("attritionRaidHome", "[60ff60]Home.[-] You made it back alive.")); Log.Out($"[Attrition] Raid: {m.Name} walked home"); }
+                return;
+            }
+
+            // At a gate?
+            bool atGate = r.Zone.Exfils.Any(g => Flat(p.position - g) <= 4f);
+            if (atGate)
+            {
+                int before = Mathf.CeilToInt(Settings.ExfilSeconds - m.AtGate);
+                if (m.AtGate == 0f) Team.Chat(p, string.Format(Loc("attritionExfilHold", "[60ff60]Exfil:[-] hold here for {0} seconds."), Mathf.RoundToInt(Settings.ExfilSeconds)));
+                m.AtGate += dt;
+                int after = Mathf.CeilToInt(Settings.ExfilSeconds - m.AtGate);
+                if (after != before && after > 0 && after <= 3) Team.Chat(p, $"[60ff60]{after}...[-]");
+                if (m.AtGate >= Settings.ExfilSeconds) Exfil(w, r, m, p);
+                return;
+            }
+            if (m.AtGate > 0f) { m.AtGate = 0f; Team.Chat(p, Loc("attritionExfilLeft", "[ff8040]Exfil:[-] you left the gate.")); }
+
+            // Off the edge?
+            if (r.Zone.Has(p.position)) { m.Outside = 0f; return; }
+            m.Outside += dt;
+            if (Time.time - m.Warned > 3f)
+            {
+                m.Warned = Time.time;
+                Team.Chat(p, Loc("attritionRaidEdge", "[ff6060]Turn back.[-] The only way out is an exfil gate."));
+            }
+            if (m.Outside > Settings.EdgeGrace && Settings.EdgeDamage > 0f)
+            {
+                int dmg = Mathf.Max(1, Mathf.RoundToInt(Settings.EdgeDamage * dt));
+                p.DamageEntity(new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Radiation), dmg, false);
+            }
+        }
+
+        private static void Exfil(World w, Raid r, Member m, EntityPlayer p)
+        {
+            m.AtGate = 0f;
+            Log.Out($"[Attrition] Raid: {m.Name} reached an exfil gate in {r.Zone.Name}");
+            if (Settings.ExfilHome && HasCamp)
+            {
+                m.S = State.Home;
+                Send(p, CampSpot(w), false);
+                Team.Chat(p, Loc("attritionRaidHomeGate", "[60ff60]Extracted.[-] You're back in camp with what you carried."));
+            }
+            else
+            {
+                m.S = State.Out;
+                Team.Chat(p, Loc("attritionRaidOut", "[60ff60]You're out.[-] Now make it back to camp alive."));
+            }
+            Team.Chat(Players(w, r).Where(q => q != p), string.Format(Loc("attritionRaidMateOut", "[60ff60]Raid:[-] {0} got out."), m.Name));
+        }
+
+        private static void End(World w, Raid r)
+        {
+            double until = Time.time + Settings.ZoneCooldown;
+            foreach (Member m in r.Members) { cooldown[r.Zone.Name + "|" + m.Pid] = until; if (m.S == State.Out) walking[m.Pid] = m.Id; }
+            if (r.Obs != null) { w.m_ChunkManager.RemoveChunkObserver(r.Obs); r.Obs = null; }
+            Raids.Remove(r);
+            Wipe(w, r.Zone);
+            Log.Out($"[Attrition] Raid over in {r.Zone.Name}: {string.Join(", ", r.Members.Select(m => m.Name + " " + m.S))}");
+        }
+
+        // ---------------------------------------------------------------- reset and drop in
+
+        private static HashSetLong ChunksOf(RaidZone z)
+        {
+            var set = new HashSetLong();
+            int r = Mathf.CeilToInt(z.Radius);
+            for (int x = (int)z.Center.x - r; x <= (int)z.Center.x + r + 15; x += 16)
+                for (int zz = (int)z.Center.z - r; zz <= (int)z.Center.z + r + 15; zz += 16)
+                    set.Add(WorldChunkCache.MakeChunkKey(World.toChunkXZ(x), World.toChunkXZ(zz)));
+            return set;
+        }
+
+        /// <summary>
+        /// The full reset: the game regenerates these chunks from the map (ground, trees, buildings, loot,
+        /// sleepers) at its next save once nobody has them loaded. Until then the building reset at drop-in covers it.
+        /// </summary>
+        public static int Wipe(World w, RaidZone z)
+        {
+            if (!(w.ChunkCache.ChunkProvider is ChunkProviderGenerateWorld gen)) return 0;
+            var all = ChunksOf(z);
+            foreach (PrefabInstance pi in BuildingsOf(z)) foreach (long k in pi.GetOccupiedChunks()) all.Add(k);
+            foreach (long k in all) gen.RequestChunkReset(k);
+            return all.Count;
+        }
+
+        private static List<PrefabInstance> BuildingsOf(RaidZone z)
+        {
+            var pois = new List<PrefabInstance>();
+            DynamicPrefabDecorator dec = GameManager.Instance.GetDynamicPrefabDecorator();
+            if (dec == null) return pois;
+            foreach (PrefabInstance pi in dec.allPrefabs)
+            {
+                Vector3 mid = pi.boundingBoxPosition.ToVector3() + pi.boundingBoxSize.ToVector3() * 0.5f;
+                if (Flat(mid - z.Center) <= z.Radius) pois.Add(pi);
+            }
+            return pois;
+        }
+
+        /// <summary>
+        /// Loads the zone and every building in it, clears what's lying about, puts the ground and buildings back
+        /// as the map made them. The game's building reset fails on a building with a part not loaded, so every
+        /// chunk is loaded first and a building that still isn't is left alone (and the ground under it too).
+        /// </summary>
+        public static IEnumerator Reset(World w, RaidZone z, Action<ChunkManager.ChunkObserver> done)
+        {
+            List<PrefabInstance> pois = BuildingsOf(z);
+            HashSetLong ground = ChunksOf(z), all = new HashSetLong();
+            foreach (long k in ground) all.Add(k);
+            foreach (PrefabInstance pi in pois) foreach (long k in pi.GetOccupiedChunks()) all.Add(k);
+            float far = 0f;
+            foreach (long k in all)
+            {
+                Vector3 c = new Vector3(WorldChunkCache.extractX(k) * 16 + 8, 0f, WorldChunkCache.extractZ(k) * 16 + 8);
+                far = Mathf.Max(far, Mathf.Max(Mathf.Abs(c.x - z.Center.x), Mathf.Abs(c.z - z.Center.z)));
+            }
+            var obs = w.m_ChunkManager.AddChunkObserver(z.Center, false, Mathf.CeilToInt(far / 16f) + 1, -1);
+            float waited = 0f;
+            while (waited < 60f && all.Any(k => w.ChunkCache.GetChunkSync(k) == null)) { waited += 0.5f; yield return new WaitForSeconds(0.5f); }
+            bool Loaded(long k) => w.ChunkCache.GetChunkSync(k) != null;
+
+            var skipped = pois.Where(pi => !pi.GetOccupiedChunks().All(Loaded)).ToList();
+            pois.RemoveAll(skipped.Contains);
+            var keep = new HashSetLong(); // ground under a building that can't be reset stays as it is
+            foreach (PrefabInstance pi in skipped) foreach (long k in pi.GetOccupiedChunks()) keep.Add(k);
+
+            int removed = 0;
+            foreach (Entity e in w.Entities.list.ToList())
+            {
+                if (e is EntityPlayer || !z.Has(e.position)) continue;
+                if (e is EntityAlive a && a.EntityClass?.entityClassName == StandIn) continue;
+                if (e is EntityEnemy || e is EntityAnimal || e is EntityItem || e is EntityBackpack || e is EntityLootContainer)
+                { w.RemoveEntity(e.entityId, EnumRemoveEntityReason.Despawned); removed++; }
+            }
+
+            int rebuilt = 0;
+            if (Settings.ResetTerrain)
+            {
+                var redo = new HashSetLong();
+                foreach (long k in ground) if (Loaded(k) && !keep.Contains(k)) redo.Add(k);
+                foreach (PrefabInstance pi in pois) foreach (long k in pi.GetOccupiedChunks()) if (!keep.Contains(k)) redo.Add(k);
+                w.RebuildTerrain(redo, Vector3i.zero, Vector3i.zero, _bStopStabilityUpdate: false, _bRegenerateChunk: true, _bFillEmptyBlocks: true);
+                w.m_ChunkManager.ResendChunksToClients(redo);
+                rebuilt = redo.Count;
+            }
+            if (pois.Count > 0) yield return w.ResetPOIS(pois, QuestEventManager.manualResetTag, -1, null, null);
+            Log.Out($"[Attrition] Raid: reset {z.Name}: ground {rebuilt} of {ground.Count} chunks, {pois.Count} buildings ({skipped.Count} not loaded, left alone), {removed} things cleared, waited {waited:0} s");
+            done?.Invoke(obs);
+        }
+
+        private static IEnumerator DropIn(World w, Raid r)
+        {
+            ChunkManager.ChunkObserver obs = null;
+            yield return Reset(w, r.Zone, o => obs = o);
+            if (!Raids.Contains(r)) { if (obs != null) w.m_ChunkManager.RemoveChunkObserver(obs); yield break; }
+            r.Obs = obs; r.ObsUntil = Time.time + 30f;
+            Vector3 entry = r.Zone.Entry == Vector3.zero ? r.Zone.Center : r.Zone.Entry;
+            int i = 0;
+            foreach (Member m in r.Members)
+            {
+                EntityPlayer p = Player(w, m);
+                if (p == null) { m.S = State.Dead; continue; }
+                m.S = State.In;
+                float ang = i++ * 1.3f;
+                Vector3 at = entry + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * (i == 1 ? 0f : 2f);
+                Send(p, at, true);
+            }
+            r.Ph = Phase.Running;
+            Team.Chat(Players(w, r), string.Format(Loc("attritionRaidIn", "[ffd060]{0}[-] {1}. Find what you came for, then get to an exfil gate."), r.Zone.Name, r.Zone.Stars));
+            Log.Out($"[Attrition] Raid: {string.Join(", ", r.Members.Select(m => m.Name))} dropped into {r.Zone.Name}");
+        }
+
+        private static Vector3 CampSpot(World w)
+        {
+            Vector2 o = UnityEngine.Random.insideUnitCircle * Mathf.Min(8f, CampRadius * 0.2f);
+            return Camp + new Vector3(o.x, 0f, o.y);
+        }
+
+        /// <summary>Moves a player to x, z: loads the spot first so the ground height is known.</summary>
+        public static void Send(EntityPlayer p, Vector3 at, bool dropIn) => GameManager.Instance.StartCoroutine(SendWhenLoaded(p, at, dropIn));
+
+        private static IEnumerator SendWhenLoaded(EntityPlayer p, Vector3 at, bool dropIn)
+        {
+            World w = GameManager.Instance.World;
+            ChunkManager.ChunkObserver obs = null;
+            long key = WorldChunkCache.MakeChunkKey(World.toChunkXZ((int)at.x), World.toChunkXZ((int)at.z));
+            if (w.ChunkCache.GetChunkSync(key) == null)
+            {
+                obs = w.m_ChunkManager.AddChunkObserver(at, false, 1, -1);
+                for (float t = 0f; t < 20f && w.ChunkCache.GetChunkSync(key) == null; t += 0.25f) yield return new WaitForSeconds(0.25f);
+            }
+            at.y = w.GetHeight((int)at.x, (int)at.z) + 1.5f;
+            if (p != null && w.GetEntity(p.entityId) == p) Move(p, at, dropIn);
+            if (obs != null) { yield return new WaitForSeconds(15f); w.m_ChunkManager.RemoveChunkObserver(obs); }
+        }
+
+        private static void Move(EntityPlayer p, Vector3 at, bool dropIn)
+        {
+            if (dropIn) p.Buffs.AddBuff(DropBuff);
+            ClientInfo ci = SingletonMonoBehaviour<ConnectionManager>.Instance.Clients.ForEntityId(p.entityId);
+            if (ci != null) ci.SendPackage(NetPackageManager.GetPackage<NetPackageTeleportPlayer>().Setup(at));
+            else if (p is EntityPlayerLocal) p.Teleport(at);
+            else p.SetPosition(at);
+        }
+
+        // ---------------------------------------------------------------- deaths, respawns, disconnects
+
+        public static void OnSpawned(ref ModEvents.SPlayerSpawnedInWorldData d)
+        {
+            if (!On || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
+            World w = GameManager.Instance.World;
+            if (!(w?.GetEntity(d.EntityId) is EntityPlayer p)) return;
+            if (d.ClientInfo != null) SendMap(d.ClientInfo);
+            Spawned(w, p, d.RespawnType);
+        }
+
+        public static void Spawned(World w, EntityPlayer p, RespawnType how)
+        {
+            string pid = Registry.PlayerId(p);
+            if (how == RespawnType.Died || how == RespawnType.NewGame || how == RespawnType.JoinMultiplayer)
+            {
+                if (HasCamp && !InCamp(p.position)) later.Add((Time.time + 1f, p.entityId, q => Send(q, CampSpot(w), false)));
+                if (how != RespawnType.Died) later.Add((Time.time + 8f, p.entityId, q => Team.Chat(q, Loc("attritionRaidHelp", "[ffd060]Extraction mode:[-] camp is safe. Type /raid in camp for the raid board."))));
+                return;
+            }
+            if (how != RespawnType.EnterMultiplayer && how != RespawnType.LoadedGame) return;
+            if (RaidOf(pid) == null && !lost.Contains(pid) && !Bodies.ContainsKey(pid))
+                later.Add((Time.time + 8f, p.entityId, q => Team.Chat(q, Loc("attritionRaidHelp", "[ffd060]Extraction mode:[-] camp is safe. Type /raid in camp for the raid board."))));
+
+            if (lost.Remove(pid))
+            {
+                later.Add((Time.time + 3f, p.entityId, q =>
+                {
+                    Team.Chat(q, Loc("attritionAwayLost", "[ff6060]You didn't make it.[-] Your body was left in the zone too long, or the zombies found it."));
+                    q.DamageEntity(new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Suicide), 99999, false);
+                }));
+                Log.Out($"[Attrition] Raid: {p.EntityName} came back to a lost body");
+                return;
+            }
+            if (!Bodies.TryGetValue(pid, out Body b)) return;
+            Bodies.Remove(pid);
+            int hurt = 0;
+            if (w.GetEntity(b.BodyId) is EntityAlive body) { hurt = Mathf.Max(0, b.Health - body.Health); w.RemoveEntity(b.BodyId, EnumRemoveEntityReason.Despawned); }
+            if (b.Obs != null) w.m_ChunkManager.RemoveChunkObserver(b.Obs);
+            Member m = MemberOf(b.Raid, pid);
+            if (m != null) { m.Id = p.entityId; m.S = State.In; m.Outside = 0f; m.AtGate = 0f; }
+            if (hurt > 0) later.Add((Time.time + 3f, p.entityId, q => q.DamageEntity(new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Bashing), hurt, false)));
+            later.Add((Time.time + 2f, p.entityId, q => Team.Chat(q, string.Format(Loc("attritionAwayBack", "[ffd060]You're back in {0}.[-] Your body took {1} damage while you were gone."), b.Raid?.Zone?.Name ?? "the zone", hurt))));
+            Log.Out($"[Attrition] Raid: {p.EntityName} came back to their body ({hurt} damage)");
+        }
+
+        public static void OnDisconnected(ref ModEvents.SPlayerDisconnectedData d)
+        {
+            if (!On || d.GameShuttingDown || d.ClientInfo == null) return;
+            World w = GameManager.Instance.World;
+            if (w?.GetEntity(d.ClientInfo.entityId) is EntityPlayer p) LeftGame(w, p);
+        }
+
+        /// <summary>A raider logged out: in a zone, a body stays for zombies to find, for a while.</summary>
+        public static void LeftGame(World w, EntityPlayer p)
+        {
+            string pid = Registry.PlayerId(p);
+            Raid r = RaidOf(pid);
+            Member m = MemberOf(r, pid);
+            if (r == null || m == null) return;
+            if (r.Ph != Phase.Running) { Raids.Remove(r); Team.Chat(Players(w, r).Where(q => q != p), Loc("attritionRaidLeft", "[ffd060]Raid:[-] someone left. Called off.")); return; }
+            if (m.S != State.In || p.IsDead()) return;
+
+            m.S = State.Away;
+            var e = EntityFactory.CreateEntity(EntityClass.FromString(StandIn), p.position, new Vector3(0f, p.rotation.y, 0f)) as EntityAlive;
+            if (e == null) { m.S = State.Dead; lost.Add(pid); return; }
+            e.SetSpawnerSource(EnumSpawnerSource.StaticSpawner); // the game never despawns these: it waits for us
+            w.SpawnEntityInWorld(e);
+            e.Health = Mathf.Max(1, p.Health);
+            e.SetEntityName(p.EntityName);
+            var b = new Body { Pid = pid, BodyId = e.entityId, Until = Time.time + Settings.AwayGrace, Health = e.Health, Raid = r };
+            b.Obs = w.m_ChunkManager.AddChunkObserver(p.position, false, 2, -1);
+            Bodies[pid] = b;
+            Team.Chat(Players(w, r).Where(q => q != p), string.Format(Loc("attritionAwayMates", "[ffd060]Raid:[-] {0} lost connection. Their body is still here: keep it safe."), m.Name));
+            Log.Out($"[Attrition] Raid: {m.Name} disconnected in {r.Zone.Name}; body {e.entityId} with {e.Health} health for {Settings.AwayGrace:0} s");
+        }
+
+        private static void Watch(World w, Body b)
+        {
+            var body = w.GetEntity(b.BodyId) as EntityAlive;
+            if (body != null && !body.IsDead() && !b.Set) { b.Set = true; body.Health = b.Health; } // its own stats load a tick late
+            bool dead = body == null || body.IsDead();
+            if (!dead && Time.time < b.Until) return;
+            if (!dead) w.RemoveEntity(b.BodyId, EnumRemoveEntityReason.Despawned);
+            if (b.Obs != null) w.m_ChunkManager.RemoveChunkObserver(b.Obs);
+            Bodies.Remove(b.Pid);
+            lost.Add(b.Pid);
+            Member m = MemberOf(b.Raid, b.Pid);
+            if (m != null) m.S = State.Dead;
+            if (b.Raid != null) Team.Chat(Players(w, b.Raid), string.Format(dead
+                ? Loc("attritionAwayKilled", "[ff6060]Raid:[-] {0}'s body was torn apart.")
+                : Loc("attritionAwayGone", "[ff6060]Raid:[-] {0} didn't come back in time."), m?.Name ?? "?"));
+            Log.Out($"[Attrition] Raid: body of {m?.Name ?? b.Pid} {(dead ? "killed" : "timed out")}");
+        }
+
+        // ---------------------------------------------------------------- one save a raid (the player's own game)
+
+        private static bool sentDownUsed;
+
+        /// <summary>Downed asks: may this player go down? Once per raid; home gives it back.</summary>
+        public static bool MayGoDown(EntityPlayer p) => !On || ZoneAt(p.position) == null || !sentDownUsed;
+        public static void WentDown(EntityPlayer p) { if (On && ZoneAt(p.position) != null) sentDownUsed = true; }
+
+        public static void OnUpdate(ref ModEvents.SGameUpdateData _d)
+        {
+            if (!On || !sentDownUsed) return;
+            EntityPlayerLocal p = GameManager.Instance?.World?.GetPrimaryPlayer();
+            if (p != null && (InCamp(p.position) || p.IsDead())) sentDownUsed = false;
+        }
+
+        // ---------------------------------------------------------------- status for atraid
+
+        public static IEnumerable<string> Status(World w)
+        {
+            yield return $"Extraction {(On ? "on" : "off")}; camp {(HasCamp ? V(Camp) + " r" + CampRadius.ToString("0", CultureInfo.InvariantCulture) : "not set")}";
+            for (int i = 0; i < Zones.Count; i++)
+            {
+                RaidZone z = Zones[i];
+                yield return $"{i + 1}. {z.Name} {z.Stars} at {V(z.Center)} r{z.Radius:0}, entry {V(z.Entry)}, exfils {string.Join(" ", z.Exfils.Select(V))}";
+            }
+            foreach (Raid r in Raids)
+                yield return $"raid {r.Zone.Name} {r.Ph}: {string.Join(", ", r.Members.Select(m => m.Name + " " + m.S + (m.Ready ? " ready" : "")))}";
+            foreach (Body b in Bodies.Values)
+                yield return $"body of {b.Pid}: entity {b.BodyId}, {Mathf.Max(0f, b.Until - Time.time):0} s left";
+            foreach (string l in lost) yield return "lost: " + l;
+        }
+
+        // ---------------------------------------------------------------- admin
+
+        public static string Admin(World w, List<string> a, Vector3? here)
+        {
+            if (a.Count == 0 || a[0] == "status") return string.Join("\n", Status(w));
+            Vector3 At(int i)
+            {
+                if (a.Count > i + 1 && float.TryParse(a[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) && float.TryParse(a[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out float z))
+                    return new Vector3(x, 0f, z);
+                if (here.HasValue) return here.Value;
+                throw new ArgumentException("give x z (no player position from the server console)");
+            }
+            bool Coords(int i) => a.Count > i + 1 && float.TryParse(a[i], NumberStyles.Float, CultureInfo.InvariantCulture, out _) && float.TryParse(a[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out _);
+            RaidZone Zone(int i) => (a.Count > i ? Named(a[i]) : null) ?? throw new ArgumentException("no zone '" + (a.Count > i ? a[i] : "") + "'");
+            switch (a[0])
+            {
+                case "camp":
+                {
+                    Vector3 at = At(1);
+                    int ri = Coords(1) ? 3 : 1;
+                    float rad = CampRadius;
+                    if (a.Count > ri && float.TryParse(a[ri], NumberStyles.Float, CultureInfo.InvariantCulture, out float rr)) rad = Mathf.Max(30f, rr);
+                    RaidZone hit = Zones.FirstOrDefault(q => Flat(q.Center - at) < q.Radius + rad);
+                    if (hit != null) return $"the camp would overlap {hit.Name}: move it or make it smaller";
+                    Camp = at; HasCamp = true; CampRadius = rad;
+                    Save(); return $"camp at {V(Camp)} radius {CampRadius:0}";
+                }
+                case "zone":
+                {
+                    // atraid zone <name> [x z] <radius> <tier>
+                    if (a.Count < 4) return "atraid zone <name> [x z] <radius> <tier>";
+                    string name = a[1];
+                    Vector3 c = At(2);
+                    int ri = Coords(2) ? 4 : 2;
+                    float radius = float.Parse(a[ri], CultureInfo.InvariantCulture);
+                    int tier = a.Count > ri + 1 ? int.Parse(a[ri + 1], CultureInfo.InvariantCulture) : 1;
+                    if (HasCamp && Flat(c - Camp) < CampRadius + radius) return $"{name} would overlap the camp: move it or make it smaller";
+                    RaidZone other = Zones.FirstOrDefault(q => !q.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && Flat(q.Center - c) < q.Radius + radius);
+                    if (other != null) return $"{name} would overlap {other.Name}: move it or make it smaller";
+                    RaidZone z = Zones.FirstOrDefault(q => q.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+                    if (z == null) { z = new RaidZone { Name = name }; Zones.Add(z); }
+                    z.Center = c; z.Radius = Mathf.Max(20f, radius); z.Tier = Mathf.Clamp(tier, 1, 5);
+                    if (z.Entry == Vector3.zero || !z.Has(z.Entry))
+                    {
+                        Vector3 toward = HasCamp ? (Camp - c) : Vector3.forward; toward.y = 0f;
+                        z.Entry = c + toward.normalized * z.Radius * 0.75f;
+                    }
+                    Save(); return $"zone {z.Name} {z.Stars} at {V(z.Center)} r{z.Radius:0}, entry {V(z.Entry)}";
+                }
+                case "entry": { RaidZone z = Zone(1); z.Entry = At(2); Save(); return $"{z.Name} entry {V(z.Entry)}"; }
+                case "exfil":
+                {
+                    RaidZone z = Zone(1);
+                    if (a.Count > 2 && a[2] == "clear") z.Exfils.Clear(); else z.Exfils.Add(At(2));
+                    Save(); return $"{z.Name} exfils: {string.Join(" ", z.Exfils.Select(V))}";
+                }
+                case "wipe": { RaidZone z = Zone(1); return $"{z.Name}: {Wipe(w, z)} chunks will be regenerated once nobody is near (at the next save)"; }
+                case "remove": { RaidZone z = Zone(1); Zones.Remove(z); Save(); return "removed " + z.Name; }
+                case "reset": { RaidZone z = Zone(1); GameManager.Instance.StartCoroutine(Reset(w, z, o => GameManager.Instance.StartCoroutine(Drop(w, o)))); return "resetting " + z.Name; }
+                default: return "atraid [status] | camp [x z] [radius] | zone <name> [x z] <radius> <tier> | entry <zone> [x z] | exfil <zone> [x z|clear] | remove <zone> | reset <zone> | wipe <zone>";
+            }
+        }
+
+        private static IEnumerator Drop(World w, ChunkManager.ChunkObserver o)
+        {
+            yield return new WaitForSeconds(10f);
+            if (o != null) w.m_ChunkManager.RemoveChunkObserver(o);
+        }
+    }
+
+    // ---------------------------------------------------------------- patches
+
+    /// <summary>No building in raid zones: blocks, crates, bedrolls, claims, vehicles.</summary>
+    [HarmonyPatch(typeof(World), nameof(World.CanPlaceBlockAt))]
+    public static class Patch_RaidNoBuild
+    {
+        public static void Postfix(Vector3i blockPos, ref bool __result)
+        {
+            if (__result && Extraction.On && Extraction.ZoneAt(blockPos.ToVector3()) != null) __result = false;
+        }
+    }
+
+    [HarmonyPatch(typeof(World), nameof(World.CanPlaceLandProtectionBlockAt))]
+    public static class Patch_RaidNoClaim
+    {
+        public static void Postfix(Vector3i blockPos, ref bool __result)
+        {
+            if (__result && Extraction.On && Extraction.ZoneAt(blockPos.ToVector3()) != null) __result = false;
+        }
+    }
+
+    // ---------------------------------------------------------------- packets and command
+
+    /// <summary>Server to players: the camp and the zones.</summary>
+    [Preserve]
+    public class NetPackageAttritionRaidMap : NetPackage
+    {
+        private bool hasCamp;
+        private Vector3 camp;
+        private float campRadius;
+        private readonly List<RaidZone> zones = new List<RaidZone>();
+
+        public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
+
+        public NetPackageAttritionRaidMap Setup()
+        {
+            hasCamp = Extraction.HasCamp; camp = Extraction.Camp; campRadius = Extraction.CampRadius;
+            zones.Clear(); zones.AddRange(Extraction.Zones);
+            return this;
+        }
+
+        private static void W(BinaryWriter w, Vector3 v) { w.Write(v.x); w.Write(v.y); w.Write(v.z); }
+        private static Vector3 R(BinaryReader r) => new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+
+        public override void read(PooledBinaryReader br)
+        {
+            hasCamp = br.ReadBoolean(); camp = R(br); campRadius = br.ReadSingle();
+            zones.Clear();
+            int n = br.ReadInt32();
+            for (int i = 0; i < n; i++)
+            {
+                var z = new RaidZone { Name = br.ReadString(), Center = R(br), Entry = R(br), Radius = br.ReadSingle(), Tier = br.ReadInt32() };
+                int e = br.ReadInt32();
+                for (int j = 0; j < e; j++) z.Exfils.Add(R(br));
+                zones.Add(z);
+            }
+        }
+
+        public override void write(PooledBinaryWriter bw)
+        {
+            base.write(bw);
+            BinaryWriter w = bw;
+            w.Write(hasCamp); W(w, camp); w.Write(campRadius);
+            w.Write(zones.Count);
+            foreach (RaidZone z in zones)
+            {
+                w.Write(z.Name ?? ""); W(w, z.Center); W(w, z.Entry); w.Write(z.Radius); w.Write(z.Tier);
+                w.Write(z.Exfils.Count);
+                foreach (Vector3 e in z.Exfils) W(w, e);
+            }
+        }
+
+        public override void ProcessPackage(World _world, GameManager _callbacks)
+        {
+            if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
+            Extraction.HasCamp = hasCamp; Extraction.Camp = camp; Extraction.CampRadius = campRadius;
+            Extraction.Zones.Clear(); Extraction.Zones.AddRange(zones);
+            Log.Out($"[Attrition] Extraction map: camp {(hasCamp ? camp.ToString() : "none")}, {zones.Count} zones");
+        }
+    }
+
+    /// <summary>Console: atraid. Sets the camp and zones; shows raids in progress.</summary>
+    public class ConsoleCmdAtRaid : ConsoleCmdAbstract
+    {
+        public override string[] getCommands() => new[] { "atraid" };
+        public override string getDescription() => "Attrition extraction: camp, zones, exfils and raids";
+        public override string getHelp() => "atraid [status] | camp [x z] [radius] | zone <name> [x z] <radius> <tier> | entry <zone> [x z] | exfil <zone> [x z|clear] | remove <zone> | reset <zone> | wipe <zone>\nWithout x z, uses where you stand.";
+
+        public override void Execute(List<string> _params, CommandSenderInfo _senderInfo)
+        {
+            World w = GameManager.Instance.World;
+            Vector3? here = null;
+            if (_senderInfo.RemoteClientInfo != null && w.GetEntity(_senderInfo.RemoteClientInfo.entityId) is EntityPlayer rp) here = rp.position;
+            else if (w.GetPrimaryPlayer() is EntityPlayerLocal lp) here = lp.position;
+            try { foreach (string line in Extraction.Admin(w, _params, here).Split('\n')) SingletonMonoBehaviour<SdtdConsole>.Instance.Output(line); }
+            catch (Exception e) { SingletonMonoBehaviour<SdtdConsole>.Instance.Output("atraid: " + e.Message); }
+        }
+    }
+}

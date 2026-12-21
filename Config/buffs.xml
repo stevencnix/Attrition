@@ -194,5 +194,17 @@
 		<buff name="buffAttritionTrophyRime" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="HypothermalResist" operation="base_add" value="15"/><passive_effect name="ElementalDamageResist" operation="base_add" value="25" tags="cold"/></effect_group></buff>
 		<buff name="buffAttritionTrophyHalflife" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="StaminaChangeOT" operation="perc_add" value=".08"/></effect_group></buff>
 		<buff name="buffAttritionTrophyHarvest" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="EntityDamage" operation="perc_add" value=".06"/><passive_effect name="HealthMax" operation="base_add" value="15"/></effect_group></buff>
+		<buff name="buffAttritionDropIn" name_key="buffAttritionDropIn" description_key="buffAttritionDropInDesc" icon="ui_game_symbol_run" icon_color="255,210,96" remove_on_death="true">
+			<stack_type value="replace"/>
+			<duration value="8"/>
+			<effect_group>
+				<passive_effect name="GeneralDamageResist" operation="base_add" value="1"/>
+				<passive_effect name="PhysicalDamageResist" operation="base_add" value="200"/>
+				<passive_effect name="ElementalDamageResist" operation="base_add" value="200"/>
+				<triggered_effect trigger="onSelfBuffStart" action="ModifyScreenEffect" effect_name="Dark" intensity="1" fade="0"/>
+				<triggered_effect trigger="onSelfBuffStart" action="ModifyScreenEffect" effect_name="Dark" intensity="0" fade="4"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="ModifyScreenEffect" effect_name="Dark" intensity="0" fade="0"/>
+			</effect_group>
+		</buff>
 	</append>
 </configs>
