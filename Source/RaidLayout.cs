@@ -261,19 +261,163 @@ namespace Attrition
         }
 
         /// <summary>Server, at drop-in (the zone is loaded): a lit barricade at each exfil gate.</summary>
+        /// <summary>What an exfil looks like: a vanilla part set down on levelled ground, and its name on the compass.</summary>
+        public static readonly (string part, string key, string name)[] ExfilKinds =
+        {
+            ("part_helipad_01", "attritionExfilHeli", "Helipad exfil"),
+            ("part_bus_stop_01", "attritionExfilBus", "Bus stop exfil"),
+            ("roadblock_01", "attritionExfilRoadblock", "Roadblock exfil"),
+            ("part_armytruck_01", "attritionExfilTruck", "Army truck exfil"),
+            ("part_wilderness_filler_02_tent_01", "attritionExfilTent", "Medical tent exfil"),
+            ("part_bus_stop_02", "attritionExfilBus", "Bus stop exfil"),
+        };
+
+        /// <summary>Which kind exfil i of a zone is: the same on the server and every client.</summary>
+        public static int ExfilKind(RaidZone z, int i)
+        {
+            int h = 17;
+            foreach (char c in z.Name ?? "") h = h * 31 + c;
+            return (int)((uint)(h + i * 7) % (uint)ExfilKinds.Length);
+        }
+
+        private static readonly HashSet<string> exfilWaiting = new HashSet<string>();
+
+        /// <summary>
+        /// Server: build each of a zone's exfils that isn't there yet (its chunks have to be loaded and finished):
+        /// a spot near the planned one that's fairly flat and clear of buildings, the ground levelled, the part
+        /// set down, and the lit marker where you stand to get out. Safe to call again and again.
+        /// </summary>
         public static void MarkExfils(World w, RaidZone z)
         {
-            BlockValue bv = Block.GetBlockValue(ExfilBlock);
-            if (bv.isair) return;
-            foreach (Vector3 g in z.Exfils)
+            BlockValue marker = Block.GetBlockValue(ExfilBlock);
+            if (marker.isair) return;
+            bool moved = false;
+            for (int i = 0; i < z.Exfils.Count; i++)
             {
+                Vector3 g = z.Exfils[i];
                 int x = Mathf.FloorToInt(g.x), zz = Mathf.FloorToInt(g.z);
-                if (w.GetChunkFromWorldPos(x, 0, zz) == null) continue;
-                var at = new Vector3i(x, w.GetHeight(x, zz) + 1, zz);
-                if (w.GetBlock(at).Block.GetBlockName() == ExfilBlock || w.GetBlock(at - new Vector3i(0, 1, 0)).Block.GetBlockName() == ExfilBlock) continue;
-                if (!w.GetBlock(at).isair) continue;
-                w.SetBlockRPC(at, bv);
+                if (HasMarker(w, x, zz)) continue;
+                var kind = ExfilKinds[ExfilKind(z, i)];
+                var pf = new Prefab();
+                if (!pf.Load(kind.part)) { PlainMarker(w, x, zz, marker); continue; }
+                int sx = pf.size.x, sz = pf.size.z;
+                if (!Ready(w, x - sx / 2 - 14, zz - sz / 2 - 14, sx + 28, sz + 28))
+                {
+                    if (exfilWaiting.Add(z.Name + i)) Log.Out($"[Attrition] Raid: exfil {i + 1} of {z.Name} waits for its ground to load");
+                    continue;
+                }
+                exfilWaiting.Remove(z.Name + i);
+                Vector2Int c = BestSpot(w, x, zz, sx, sz);
+                if (c.x != x || c.y != zz) { z.Exfils[i] = new Vector3(c.x + 0.5f, 0f, c.y + 0.5f); moved = true; }
+                Vector3i at = Build(w, c.x, c.y, pf, marker, kind.part.Contains("helipad"));
+                Log.Out($"[Attrition] Raid: {kind.name} {i + 1} of {z.Name} built at {at}");
             }
+            if (moved) { Extraction.SaveNow(); Extraction.SendMap(null); shownFor = null; }
+        }
+
+        private static bool HasMarker(World w, int x, int z)
+        {
+            if (w.GetChunkFromWorldPos(x, 0, z) == null) return true; // can't tell: leave it
+            int top = w.GetHeight(x, z) + 1;
+            for (int y = top; y > top - 10 && y > 1; y--)
+                if (w.GetBlock(x, y, z).Block.GetBlockName() == ExfilBlock) return true;
+            return false;
+        }
+
+        private static void PlainMarker(World w, int x, int z, BlockValue marker)
+        {
+            var at = new Vector3i(x, w.GetHeight(x, z) + 1, z);
+            if (w.GetBlock(at).isair) w.SetBlockRPC(at, marker);
+        }
+
+        private static bool Ready(World w, int x0, int z0, int sx, int sz)
+        {
+            for (int cx = World.toChunkXZ(x0); cx <= World.toChunkXZ(x0 + sx); cx++)
+                for (int cz = World.toChunkXZ(z0); cz <= World.toChunkXZ(z0 + sz); cz++)
+                    if (!(w.GetChunkSync(cx, cz) is Chunk ch) || ch.NeedsDecoration) return false;
+            return true;
+        }
+
+        /// <summary>Within 12 m of the planned spot: the footprint with the fewest built blocks on it and the flattest ground.</summary>
+        private static Vector2Int BestSpot(World w, int x, int z, int sx, int sz)
+        {
+            Vector2Int best = new Vector2Int(x, z);
+            float bestScore = float.MaxValue;
+            for (int dx = -12; dx <= 12; dx += 3)
+                for (int dz = -12; dz <= 12; dz += 3)
+                {
+                    int cx = x + dx, cz = z + dz, lo = int.MaxValue, hi = int.MinValue, built = 0;
+                    for (int px = cx - sx / 2 - 1; px <= cx - sx / 2 + sx; px += 2)
+                        for (int pz = cz - sz / 2 - 1; pz <= cz - sz / 2 + sz; pz += 2)
+                        {
+                            int gy = RaidCamp.Ground(w, px, pz);
+                            BlockValue b = w.GetBlock(px, gy, pz);
+                            if (!b.isair && !b.Block.shape.IsTerrain()) { built++; continue; }
+                            if (w.GetWater(px, gy + 1, pz).HasMass()) built++;
+                            lo = Mathf.Min(lo, gy); hi = Mathf.Max(hi, gy);
+                        }
+                    float score = built * 10f + (hi >= lo ? hi - lo : 20) * 3f + Mathf.Sqrt(dx * dx + dz * dz);
+                    if (score < bestScore) { bestScore = score; best = new Vector2Int(cx, cz); }
+                }
+            return best;
+        }
+
+        /// <summary>Levels the footprint, sets the part down centred on x, z and puts the marker where you stand. Returns the marker's spot.</summary>
+        private static Vector3i Build(World w, int x, int z, Prefab pf, BlockValue marker, bool onTop)
+        {
+            GameManager gm = GameManager.Instance;
+            bool physics = GameManager.bPhysicsActive;
+            GameManager.bPhysicsActive = false;
+            try
+            {
+                int sx = pf.size.x, sz = pf.size.z, x0 = x - sx / 2, z0 = z - sz / 2;
+                var hs = new List<int>();
+                for (int px = x0; px < x0 + sx; px += 2)
+                    for (int pz = z0; pz < z0 + sz; pz += 2) hs.Add(RaidCamp.Ground(w, px, pz));
+                hs.Sort();
+                int level = hs[hs.Count / 2];
+                BlockValue dirt = Block.GetBlockValue("terrDirt");
+                var changes = new List<BlockChangeInfo>();
+                for (int px = x0 - 1; px <= x0 + sx; px++)
+                    for (int pz = z0 - 1; pz <= z0 + sz; pz++)
+                    {
+                        int h = w.GetHeight(px, pz);
+                        for (int y = level + 1; y <= Mathf.Max(h, level + 1) + 1; y++)
+                            if (!w.GetBlock(px, y, pz).isair) changes.Add(new BlockChangeInfo(new Vector3i(px, y, pz), BlockValue.Air, MarchingCubes.DensityAir));
+                        BlockValue topb = w.GetBlock(px, level, pz);
+                        BlockValue fill = !topb.isair && topb.Block.shape.IsTerrain() ? topb : dirt;
+                        for (int y = level - 3; y <= level; y++)
+                        {
+                            BlockValue b = w.GetBlock(px, y, pz);
+                            if (b.isair || !b.Block.shape.IsTerrain()) changes.Add(new BlockChangeInfo(new Vector3i(px, y, pz), y == level ? fill : dirt, MarchingCubes.DensityTerrain));
+                        }
+                    }
+                if (changes.Count > 0) gm.SetBlocksRPC(changes);
+                pf.CopyIntoRPC(gm, new Vector3i(x0, level + 1 + pf.yOffset, z0), true);
+
+                // The marker: the first free cell with a floor under it, from the ground up, at the middle.
+                Vector3i at = new Vector3i(x, level + 1, z);
+                if (onTop)
+                {
+                    for (int y = level + pf.size.y + 1; y > level; y--)
+                        if (w.GetBlock(x, y, z).isair && !w.GetBlock(x, y - 1, z).isair) { at = new Vector3i(x, y, z); break; }
+                }
+                else
+                    for (int y = level + 1; y <= level + 8; y++)
+                        if (w.GetBlock(x, y, z).isair && w.GetBlock(x, y + 1, z).isair && !w.GetBlock(x, y - 1, z).isair) { at = new Vector3i(x, y, z); break; }
+                if (!w.GetBlock(at).isair) at = new Vector3i(x, w.GetHeight(x, z) + 1, z);
+                w.SetBlockRPC(at, marker);
+
+                var si = new StabilityInitializer(w);
+                var chunks = new List<Chunk>();
+                for (int cx = World.toChunkXZ(x0 - 2); cx <= World.toChunkXZ(x0 + sx + 2); cx++)
+                    for (int cz = World.toChunkXZ(z0 - 2); cz <= World.toChunkXZ(z0 + sz + 2); cz++)
+                        if (w.GetChunkSync(cx, cz) is Chunk ch) chunks.Add(ch);
+                foreach (Chunk ch in chunks) ch.ResetStability();
+                foreach (Chunk ch in chunks) si.DistributeStability(ch);
+                return at;
+            }
+            finally { GameManager.bPhysicsActive = physics; }
         }
 
         // ---- Compass markers for the exfils of the zone you're in (each player's own game) ----
@@ -299,9 +443,11 @@ namespace Attrition
             Unshow();
             shownFor = z;
             if (z == null || NavObjectManager.Instance == null) return;
-            string label = Loc.Get("attritionExfilMarker", "Exfil");
-            foreach (Vector3 g in z.Exfils)
+            for (int i = 0; i < z.Exfils.Count; i++)
             {
+                Vector3 g = z.Exfils[i];
+                var kind = ExfilKinds[ExfilKind(z, i)];
+                string label = Loc.Get(kind.key, kind.name);
                 Vector3 at = new Vector3(g.x, p.position.y, g.z);
                 NavObject nav = NavObjectManager.Instance.RegisterNavObject("waypoint", at, "ui_game_symbol_run", hiddenOnCompass: false);
                 if (nav == null) continue;

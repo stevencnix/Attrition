@@ -429,6 +429,12 @@ namespace Attrition
             if (tick < 0.25f) return;
             float step = tick; tick = 0f;
             foreach (Raid r in Raids.ToList()) Step(w, r, step);
+            exfilCheck += step;
+            if (exfilCheck >= 3f)
+            {
+                exfilCheck = 0f;
+                foreach (RaidZone z in Raids.Where(r => r.Obs != null || r.Members.Any(m => m.S == State.In)).Select(r => r.Zone).Distinct().ToList()) RaidLayout.MarkExfils(w, z);
+            }
             foreach (Body b in Bodies.Values.ToList()) Watch(w, b);
             foreach (var kv in walking.ToList())
             {
@@ -439,7 +445,7 @@ namespace Attrition
         }
 
         /// <summary>The raid board goes up by itself once its spot is loaded (someone is near the camp).</summary>
-        private static float sealCheck;
+        private static float sealCheck, exfilCheck;
         private static readonly HashSet<int> waitingForCamp = new HashSet<int>();
 
         /// <summary>Server: the camp has just been built: bring in everyone who was waiting for it.</summary>
