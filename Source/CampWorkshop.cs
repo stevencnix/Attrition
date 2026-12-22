@@ -603,7 +603,7 @@ namespace Attrition
             TryBuild(w);
             CampBase.ServerTick(w, dt);
             powerTick += dt;
-            if (powerTick >= 1f && ++widenTick % 5 == 0) { RaidCamp.WidenPieces(w); RaidCamp.Gates(w); RaidCamp.WallDensity(w); RaidCamp.Ramps(w); if (widenTick % 60 == 0) RaidCamp.FloatingTrees(w); }
+            if (powerTick >= 1f && ++widenTick % 5 == 0) { RaidCamp.WidenPieces(w); RaidCamp.Gates(w); RaidCamp.WallDensity(w); RaidCamp.Ramps(w); CampLooks.Roads(w); if (widenTick % 60 == 0) RaidCamp.FloatingTrees(w); }
             if (powerTick >= 1f)
             {
                 powerTick = 0f;
