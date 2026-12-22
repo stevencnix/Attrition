@@ -129,8 +129,6 @@ namespace Attrition
         public static float ExfilChance = 0.5f;            // how often a chance exfil is running
         public static float RaidTime = 45f, RaidTimeTier = 5f; // minutes a raid lasts in a tier 1 zone, and how many fewer each tier up (0 = no clock)
         public static float CampRadius = 60f, RaidCountdown = 10f, ExfilSeconds = 10f, EdgeGrace = 10f, EdgeDamage = 5f, AwayGrace = 300f, ZoneCooldown = 1800f;
-        public static int RaidZombies = 10, RaidZombiesTier = 8; // open-world zombies near a raider: in a tier 1 zone, and how many more each tier up
-        public static float DropGrace = 60f, DropClear = 25f;     // seconds after a drop with none brought in; metres a drop lands from any building
         public static int AlarmHorde = 12;
         public static float AlarmCooldown = 600f;
 
@@ -565,10 +563,6 @@ namespace Attrition
                     RaidTimeTier = Mathf.Max(0f, Float(ex, "raidTimeTier", RaidTimeTier));
                     ExfilPay = Mathf.Max(0, Mathf.RoundToInt(Float(ex, "exfilPay", ExfilPay)));
                     ExfilChance = Mathf.Clamp01(Float(ex, "exfilChance", ExfilChance));
-                    RaidZombies = Mathf.Max(0, Mathf.RoundToInt(Float(ex, "raidZombies", RaidZombies)));
-                    RaidZombiesTier = Mathf.Max(0, Mathf.RoundToInt(Float(ex, "raidZombiesTier", RaidZombiesTier)));
-                    DropGrace = Mathf.Max(0f, Float(ex, "dropGrace", DropGrace));
-                    DropClear = Mathf.Clamp(Float(ex, "dropClear", DropClear), 0f, 60f);
                     ResetTerrain = AttrBool(ex, "resetTerrain", ResetTerrain);
                     RaidZones = Mathf.Clamp(Mathf.RoundToInt(Float(ex, "zones", RaidZones)), 1, 30);
                     Sealed = AttrBool(ex, "sealed", Sealed);

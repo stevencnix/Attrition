@@ -321,9 +321,9 @@
 	     the whole zone is regenerated from the map once nobody is near; at drop-in its buildings are reset
 	     too. resetTerrain: also rebuild the ground at drop-in (loses trees; leave false). raidTime: minutes a raid
 	     lasts in a tier 1 zone; raidTimeTier: how many fewer for each tier up (45, 40, 35, 30, 25). Anyone still in
-	     the zone when the clock runs out is missing in action: they die there and lose what they carried. raidTime="0": no clock. exfilPay: Dukes a pay exfil's pilot wants. exfilChance: how often (0 to 1) a chance exfil is running. raidZombies: open-world zombies kept within 160 m of a raider in a tier 1 zone, raidZombiesTier: how many more each tier up (building sleepers are not counted). dropGrace: seconds after the drop before any are brought in. dropClear: metres from any building a drop lands. campRadius: only
+	     the zone when the clock runs out is missing in action: they die there and lose what they carried. raidTime="0": no clock. exfilPay: Dukes a pay exfil's pilot wants. exfilChance: how often (0 to 1) a chance exfil is running. campRadius: only
 	     for camps without a wall. -->
-	<Extraction enabled="false" sealed="false" zones="8" buildYard="50" campRadius="60" countdown="10" exfilSeconds="10" exfilHome="true" edgeGrace="10" edgeDamage="5" awayGrace="300" cooldown="1800" raidTime="45" raidTimeTier="5" exfilPay="500" exfilChance="0.5" resetTerrain="false" raidZombies="10" raidZombiesTier="8" dropGrace="60" dropClear="25" />
+	<Extraction enabled="false" sealed="false" zones="8" buildYard="50" campRadius="60" countdown="10" exfilSeconds="10" exfilHome="true" edgeGrace="10" edgeDamage="5" awayGrace="300" cooldown="1800" raidTime="45" raidTimeTier="5" exfilPay="500" exfilChance="0.5" resetTerrain="false" />
 
 	<!-- New Game+: reclaim goalPercent of the county's districts to unlock the next run. Your next
 	     character in a NEW world starts from nothing (no items, levels or recipes) but learns
