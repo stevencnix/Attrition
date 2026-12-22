@@ -29,7 +29,8 @@ namespace Attrition
     {
         public const string WallBlock = "attritionCampWall", FenceBlock = "attritionFenceWall", PoleBlock = "attritionFencePole", Lantern = "lanternDecorLightYellow";
         public static readonly string[] Order = { "trader_rekt", "trader_joel", "trader_bob", "trader_hugh", "trader_jen" };
-        private const int Gap = 6, Margin = 6, Plaza = 24, WallHigh = 6;
+        private const int Gap = 6, Margin = 6, Plaza = 24;
+        internal const int WallHigh = 6;
 
         private static bool Clearable(BlockValue b) => b.isair || b.Block is BlockPlant || b.Block.IsTerrainDecoration;
 
@@ -204,7 +205,7 @@ namespace Attrition
         }
 
         public const string GateBlock = "attritionCampGate";
-        private const int GateWide = 5, GateHigh = 5;
+        internal const int GateWide = 5, GateHigh = 5;
 
         /// <summary>The middle of the gate in the west wall (west) or east wall, at the camp's centre line.</summary>
         public static Vector3i GateAt(bool west)
@@ -235,7 +236,7 @@ namespace Attrition
                     if ((c.x == gw.x || c.x == ge.x) && Mathf.Abs(c.y - gw.z) <= GateWide / 2 && y < gw.y + GateHigh) continue; // the gate
                     BlockValue b = w.GetBlock(at);
                     string name = b.Block.GetBlockName();
-                    if (name == WallBlock) { if (w.GetDensity(c.x, y, c.y) < 0) fix.Add(new BlockChangeInfo(at, b, MarchingCubes.DensityAir)); continue; }
+                    if (name == WallBlock || name == CampLooks.Pillar || name == CampLooks.Foot) { if (w.GetDensity(c.x, y, c.y) < 0) fix.Add(new BlockChangeInfo(at, b, MarchingCubes.DensityAir)); continue; }
                     if (name == GateBlock || wall.isair) continue;
                     if (b.ischild) gone.Add(new BlockChangeInfo(at + b.parent, BlockValue.Air, MarchingCubes.DensityAir));
                     else if (!b.isair) gone.Add(new BlockChangeInfo(at, BlockValue.Air, MarchingCubes.DensityAir));
@@ -245,7 +246,7 @@ namespace Attrition
             if (fix.Count > 0) { GameManager.Instance.SetBlocksRPC(fix); Log.Out($"[Attrition] Extraction: mended {fix.Count} wall blocks ({gone.Count} things growing in it taken out)"); }
         }
 
-        public const int LooksVersion = 2; // 1: ramps up to the gates; 2: roads and plaza (CampLooks)
+        public const int LooksVersion = 3; // 1: ramps up to the gates; 2: roads and plaza; 3: the wall dressed (CampLooks)
         public static int Looks;            // how far an existing camp's looks have come (saved with the workshop)
         private static bool rampsCleared;
 
@@ -724,7 +725,7 @@ namespace Attrition
             return best;
         }
 
-        private static IEnumerable<Vector2Int> Perimeter(RectInt r)
+        public static IEnumerable<Vector2Int> Perimeter(RectInt r)
         {
             for (int x = r.xMin; x < r.xMax; x++) { yield return new Vector2Int(x, r.yMin); yield return new Vector2Int(x, r.yMax - 1); }
             for (int z = r.yMin + 1; z < r.yMax - 1; z++) { yield return new Vector2Int(r.xMin, z); yield return new Vector2Int(r.xMax - 1, z); }

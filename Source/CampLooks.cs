@@ -109,5 +109,98 @@ namespace Attrition
             }
             return true;
         }
+
+        public const string Pillar = "attritionCampWallPillar", Foot = "attritionCampWallBase", Wire = "attritionCampWire", Ladder = "attritionCampLadder";
+        private const int PillarEvery = 8;
+
+        /// <summary>
+        /// Server, once: the wall dressed. A pillar every PillarEvery blocks (a block higher, standing out a block inside,
+        /// a lamp on top, in place of the old lamps along the top), a band of concrete blocks along its foot, barbed wire
+        /// along its top, and a bastion each side of each gate, a ladder up its inner face, to look out over the wall from.
+        /// </summary>
+        public static void Wall(World w)
+        {
+            if (RaidCamp.Looks < 2 || RaidCamp.Looks >= 3 || !Extraction.CampBuilt || Extraction.Walls.width == 0) return;
+            RectInt r = Extraction.Walls;
+            for (int x = r.xMin; x < r.xMax; x += 16)
+                for (int z = r.yMin; z < r.yMax; z += 16)
+                    if (w.GetChunkFromWorldPos(new Vector3i(x, Extraction.Level, z)) == null) return;
+            BlockValue pillar = Block.GetBlockValue(Pillar), foot = Block.GetBlockValue(Foot), wire = Block.GetBlockValue(Wire),
+                ladder = Block.GetBlockValue(Ladder), lamp = Block.GetBlockValue(RaidCamp.Lantern), pole = Block.GetBlockValue(RaidCamp.PoleBlock);
+            if (pillar.isair || foot.isair || wire.isair || ladder.isair) return;
+            int level = Extraction.Level, top = level + RaidCamp.WallHigh;
+            var gone = new List<BlockChangeInfo>();
+            var set = new List<BlockChangeInfo>();
+            void Put(int x, int y, int z, BlockValue b) => set.Add(new BlockChangeInfo(new Vector3i(x, y, z), b, MarchingCubes.DensityAir));
+            bool Free(int x, int y, int z) => CampGround.Soft(w.GetBlock(x, y, z)) && !w.GetBlock(x, y, z).Block.shape.IsTerrain();
+
+            // The bastions: 3 x 3, a block in from the wall, either side of each gate.
+            var bastions = new List<RectInt>();
+            int gz = RaidCamp.GateAt(true).z, off = RaidCamp.GateWide / 2 + 2;
+            foreach (bool west in new[] { true, false })
+                foreach (int side in new[] { -1, 1 })
+                {
+                    int bx = west ? r.xMin + 1 : r.xMax - 4;
+                    int bz = side < 0 ? gz - off - 2 : gz + off;
+                    bastions.Add(new RectInt(bx, bz, 3, 3));
+                }
+            bool NearBastion(int x, int z) => bastions.Any(b => x >= b.xMin - 1 && x <= b.xMax && z >= b.yMin - 1 && z <= b.yMax);
+            bool AtGate(Vector2Int c) => (c.x == r.xMin || c.x == r.xMax - 1) && Mathf.Abs(c.y - gz) <= RaidCamp.GateWide / 2 + 1;
+
+            int pillars = 0;
+            foreach (Vector2Int c in RaidCamp.Perimeter(r))
+            {
+                bool ns = c.y == r.yMin || c.y == r.yMax - 1; // the north and south walls run along x
+                bool corner = (c.x == r.xMin || c.x == r.xMax - 1) && ns;
+                int along = ns ? c.x - r.xMin : c.y - r.yMin;
+                // the old lamps along the top go
+                if (w.GetBlock(c.x, top + 1, c.y).Block.GetBlockName() == RaidCamp.Lantern) gone.Add(new BlockChangeInfo(new Vector3i(c.x, top + 1, c.y), BlockValue.Air, MarchingCubes.DensityAir));
+                if (AtGate(c)) continue;
+                if (w.GetBlock(c.x, level + 1, c.y).Block.GetBlockName() == RaidCamp.WallBlock) Put(c.x, level + 1, c.y, foot);
+                bool isPillar = corner || along % PillarEvery == 0 && !NearBastion(c.x, c.y);
+                if (isPillar)
+                {
+                    for (int y = level + 2; y <= top + 1; y++) Put(c.x, y, c.y, pillar);
+                    if (!lamp.isair) Put(c.x, top + 2, c.y, lamp);
+                    // standing out a block on the inside
+                    int ix = c.x == r.xMin ? c.x + 1 : c.x == r.xMax - 1 ? c.x - 1 : c.x;
+                    int iz = c.y == r.yMin ? c.y + 1 : c.y == r.yMax - 1 ? c.y - 1 : c.y;
+                    if (!corner && Free(ix, level + 1, iz)) for (int y = level + 1; y <= top; y++) if (Free(ix, y, iz)) Put(ix, y, iz, y == level + 1 ? foot : pillar);
+                    pillars++;
+                }
+                else if (!NearBastion(c.x, c.y))
+                {
+                    BlockValue b = wire;
+                    b.rotation = (byte)(ns ? 2 : 1);
+                    if (Free(c.x, top + 1, c.y)) Put(c.x, top + 1, c.y, b);
+                }
+            }
+
+            // The bastions: solid to the wall's height, a post with a lamp at each outer corner of the top, a ladder up the inside.
+            foreach (RectInt b in bastions)
+            {
+                bool west = b.xMin == r.xMin + 1;
+                for (int x = b.xMin; x < b.xMax; x++)
+                    for (int z = b.yMin; z < b.yMax; z++)
+                        for (int y = level + 1; y <= top; y++)
+                            if (Free(x, y, z)) Put(x, y, z, y == level + 1 ? foot : pillar);
+                int far = west ? b.xMax - 1 : b.xMin; // the side toward the camp
+                foreach (int z in new[] { b.yMin, b.yMax - 1 })
+                {
+                    if (Free(far, top + 1, z)) Put(far, top + 1, z, pole);
+                    if (Free(far, top + 2, z) && !lamp.isair) Put(far, top + 2, z, lamp);
+                }
+                int lx = west ? b.xMax : b.xMin - 1, lz = b.yMin + 1;
+                BlockValue l = ladder;
+                l.rotation = (byte)(west ? 1 : 3); // against the bastion: west of it (1) or east of it (3)
+                for (int y = level + 1; y <= top + 1; y++) if (Free(lx, y, lz)) Put(lx, y, lz, l);
+            }
+
+            if (gone.Count > 0) GameManager.Instance.SetBlocksRPC(gone);
+            if (set.Count > 0) GameManager.Instance.SetBlocksRPC(set);
+            RaidCamp.Looks = 3;
+            Extraction.SaveNow();
+            Log.Out($"[Attrition] Extraction: the wall dressed: {pillars} pillars, {bastions.Count} bastions ({set.Count} blocks)");
+        }
     }
 }
