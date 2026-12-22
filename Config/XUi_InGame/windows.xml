@@ -56,6 +56,13 @@
 
 	<!-- Extraction mode: the raid board (Source/RaidBoard.cs). Click a zone, then Pick zone; everyone in the party presses Ready. -->
 	<append xpath="/windows">
+	<!-- Extraction mode: the raid clock, top middle of the HUD while you're in a zone (Source/RaidClock.cs). -->
+	<window name="windowAttritionRaidClock" anchor="Top" pos="-200,-110" width="400" height="34" depth="-20" controller="Attrition.RaidClock, Attrition" cursor_area="false">
+		<rect name="box" visible="{clockvis}">
+			<sprite depth="1" name="bg" width="400" height="34" color="0,0,0,150" type="sliced" />
+			<label depth="3" name="text" pos="0,-5" width="400" height="26" font_size="24" justify="center" color="{clockcolor}" text="{clocktext}" />
+		</rect>
+	</window>
 	<window name="windowAttritionRaidBoard" anchor="Center" pos="-390,330" width="780" height="660" depth="30" controller="Attrition.RaidBoard, Attrition" cursor_area="true">
 		<rect name="frame" depth="1">
 			<sprite depth="1" name="bg" width="780" height="660" color="20,18,16,235" type="sliced" />

@@ -3,6 +3,7 @@
 	<!-- The practice feed (windowAttritionXP) is part of the always-on HUD. -->
 	<append xpath="/xui/window_group[@name='toolbelt']">
 		<window name="windowAttritionXP" />
+		<window name="windowAttritionRaidClock" />
 	</append>
 
 	<!-- Electric forge: the forge's window without the fuel slots. The stove and chemistry station use

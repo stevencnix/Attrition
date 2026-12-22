@@ -319,9 +319,11 @@
 	     before it hurts, and how much each second. awayGrace: seconds a disconnected player's body waits in
 	     the zone. cooldown: seconds before the same players can raid the same zone again. When a raid ends
 	     the whole zone is regenerated from the map once nobody is near; at drop-in its buildings are reset
-	     too. resetTerrain: also rebuild the ground at drop-in (loses trees; leave false). campRadius: only
+	     too. resetTerrain: also rebuild the ground at drop-in (loses trees; leave false). raidTime: minutes a raid
+	     lasts in a tier 1 zone; raidTimeTier: how many fewer for each tier up (45, 40, 35, 30, 25). Anyone still in
+	     the zone when the clock runs out is missing in action: they die there and lose what they carried. raidTime="0": no clock. campRadius: only
 	     for camps without a wall. -->
-	<Extraction enabled="false" sealed="false" zones="8" buildYard="50" campRadius="60" countdown="10" exfilSeconds="10" exfilHome="true" edgeGrace="10" edgeDamage="5" awayGrace="300" cooldown="1800" resetTerrain="false" />
+	<Extraction enabled="false" sealed="false" zones="8" buildYard="50" campRadius="60" countdown="10" exfilSeconds="10" exfilHome="true" edgeGrace="10" edgeDamage="5" awayGrace="300" cooldown="1800" raidTime="45" raidTimeTier="5" resetTerrain="false" />
 
 	<!-- New Game+: reclaim goalPercent of the county's districts to unlock the next run. Your next
 	     character in a NEW world starts from nothing (no items, levels or recipes) but learns

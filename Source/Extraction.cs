@@ -100,7 +100,7 @@ namespace Attrition
 
         // ---------------------------------------------------------------- raid state (server)
 
-        public enum State { In, Out, Home, Dead, Away }
+        public enum State { In, Out, Home, Dead, Away, MIA }
         public enum Phase { Gathering, Countdown, Loading, Running }
 
         public class Member
@@ -119,6 +119,8 @@ namespace Attrition
             public Phase Ph = Phase.Gathering;
             public float T;
             public int Said = -1;
+            public float Left = -1f;   // seconds of raid left (-1: no clock)
+            public float Synced;       // seconds since the members' clocks were last set
             public readonly List<Member> Members = new List<Member>();
             public ChunkManager.ChunkObserver Obs;
             public float ObsUntil;
@@ -544,8 +546,84 @@ namespace Attrition
                 case Phase.Running:
                     if (r.Obs != null && Time.time > r.ObsUntil) { w.m_ChunkManager.RemoveChunkObserver(r.Obs); r.Obs = null; }
                     foreach (Member m in r.Members) Follow(w, r, m, dt);
+                    Clock(w, r, dt);
                     if (!r.Live) End(w, r);
                     return;
+            }
+        }
+
+        // ---------------------------------------------------------------- the raid clock
+
+        /// <summary>How long a raid in this zone lasts: shorter the harder the zone. 0 = no clock.</summary>
+        public static float RaidSeconds(RaidZone z)
+        {
+            if (Settings.RaidTime <= 0f) return -1f;
+            float min = Mathf.Max(10f, Settings.RaidTime - (Mathf.Clamp(z.Tier, 1, 5) - 1) * Settings.RaidTimeTier);
+            return min * 60f;
+        }
+
+        private static readonly int[] warnAt = { 600, 300, 120, 60, 30, 10 };
+
+        private static void Clock(World w, Raid r, float dt)
+        {
+            if (r.Left < 0f) return;
+            float before = r.Left;
+            r.Left -= dt;
+            r.Synced += dt;
+            if (r.Synced >= 30f) Clocks(w, r);
+            var inside = r.Members.Where(m => m.S == State.In).Select(m => Player(w, m)).Where(p => p != null).ToList();
+            foreach (int s in warnAt)
+                if (before > s && r.Left <= s)
+                    Team.Chat(inside, s >= 60
+                        ? string.Format(Loc("attritionRaidClockMin", "[ff8040]Raid:[-] {0} minutes left. Get to an exfil."), s / 60)
+                        : string.Format(Loc("attritionRaidClockSec", "[ff6060]Raid:[-] {0} seconds left!"), s));
+            if (r.Left <= 0f) TimeUp(w, r);
+        }
+
+        /// <summary>Time's up: everyone still in the zone is missing in action. They die there, and their gear stays with the zone.</summary>
+        private static void TimeUp(World w, Raid r)
+        {
+            r.Left = -1f;
+            foreach (Member m in r.Members)
+            {
+                if (m.S == State.In)
+                {
+                    m.S = State.MIA;
+                    EntityPlayer p = Player(w, m);
+                    if (p != null && !p.IsDead())
+                    {
+                        Team.Chat(p, Loc("attritionRaidMIA", "[ff6060]Missing in action.[-] You didn't get out in time, and everything you carried is lost."));
+                        p.DamageEntity(new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Suicide), 99999, false);
+                    }
+                }
+                else if (m.S == State.Away)
+                {
+                    m.S = State.MIA;
+                    if (Bodies.TryGetValue(m.Pid, out Body b))
+                    {
+                        if (w.GetEntity(b.BodyId) != null) w.RemoveEntity(b.BodyId, EnumRemoveEntityReason.Despawned);
+                        if (b.Obs != null) w.m_ChunkManager.RemoveChunkObserver(b.Obs);
+                        Bodies.Remove(m.Pid);
+                    }
+                    lost.Add(m.Pid);
+                }
+                else continue;
+                Team.Chat(Players(w, r).Where(q => q.entityId != m.Id), string.Format(Loc("attritionRaidMIAMate", "[ff6060]Raid:[-] {0} is missing in action."), m.Name));
+                Log.Out($"[Attrition] Raid: {m.Name} missing in action in {r.Zone.Name}");
+            }
+            Clocks(w, r);
+        }
+
+        /// <summary>Server: every member's on-screen clock: time left while they're in the zone, none once they're out.</summary>
+        private static void Clocks(World w, Raid r)
+        {
+            r.Synced = 0f;
+            foreach (Member m in r.Members)
+            {
+                EntityPlayer p = Player(w, m);
+                if (p == null) continue;
+                bool on = m.S == State.In && r.Left > 0f;
+                RaidClock.Send(p, on ? r.Left : 0f, r.Zone.Name);
             }
         }
 
@@ -557,6 +635,7 @@ namespace Attrition
             if (p.IsDead())
             {
                 m.S = State.Dead;
+                RaidClock.Send(p, 0f, r.Zone.Name);
                 Team.Chat(Players(w, r).Where(q => q != p), string.Format(Loc("attritionRaidDied", "[ff6060]Raid:[-] {0} died in {1}. Their gear is where they fell."), m.Name, r.Zone.Name));
                 Log.Out($"[Attrition] Raid: {m.Name} died in {r.Zone.Name}");
                 return;
@@ -599,6 +678,7 @@ namespace Attrition
         private static void Exfil(World w, Raid r, Member m, EntityPlayer p)
         {
             m.AtGate = 0f;
+            RaidClock.Send(p, 0f, r.Zone.Name);
             Log.Out($"[Attrition] Raid: {m.Name} reached an exfil gate in {r.Zone.Name}");
             if ((Settings.ExfilHome || Settings.Sealed) && HasCamp)
             {
@@ -733,7 +813,10 @@ namespace Attrition
                 Send(p, at, true);
             }
             r.Ph = Phase.Running;
+            r.Left = RaidSeconds(r.Zone);
+            Clocks(w, r);
             Team.Chat(Players(w, r), string.Format(Loc("attritionRaidIn", "[ffd060]{0}[-] {1}. Find what you came for, then get to an exfil gate."), r.Zone.Name, r.Zone.Stars));
+            if (r.Left > 0f) Team.Chat(Players(w, r), string.Format(Loc("attritionRaidClockStart", "[ffd060]Raid:[-] you have {0} minutes. Anyone still in the zone when time runs out is missing in action and loses everything."), Mathf.RoundToInt(r.Left / 60f)));
             Log.Out($"[Attrition] Raid: {string.Join(", ", r.Members.Select(m => m.Name))} dropped into {r.Zone.Name}");
         }
 
@@ -835,6 +918,7 @@ namespace Attrition
             if (b.Obs != null) w.m_ChunkManager.RemoveChunkObserver(b.Obs);
             Member m = MemberOf(b.Raid, pid);
             if (m != null) { m.Id = p.entityId; m.S = State.In; m.Outside = 0f; m.AtGate = 0f; }
+            if (m != null && b.Raid != null && b.Raid.Left > 0f) { Raid br = b.Raid; later.Add((Time.time + 2f, p.entityId, q => RaidClock.Send(q, br.Left, br.Zone.Name))); }
             if (hurt > 0) later.Add((Time.time + 3f, p.entityId, q => q.DamageEntity(new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Bashing), hurt, false)));
             later.Add((Time.time + 2f, p.entityId, q => Team.Chat(q, string.Format(Loc("attritionAwayBack", "[ffd060]You're back in {0}.[-] Your body took {1} damage while you were gone."), b.Raid?.Zone?.Name ?? "the zone", hurt))));
             Log.Out($"[Attrition] Raid: {p.EntityName} came back to their body ({hurt} damage)");

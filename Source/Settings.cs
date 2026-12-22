@@ -125,6 +125,7 @@ namespace Attrition
         public static bool BaseAlarms = true;
         public static bool Extraction = false, ExfilHome = true, ResetTerrain = false, Sealed = false;
         public static int RaidZones = 8, BuildArea = 50;
+        public static float RaidTime = 45f, RaidTimeTier = 5f; // minutes a raid lasts in a tier 1 zone, and how many fewer each tier up (0 = no clock)
         public static float CampRadius = 60f, RaidCountdown = 10f, ExfilSeconds = 10f, EdgeGrace = 10f, EdgeDamage = 5f, AwayGrace = 300f, ZoneCooldown = 1800f;
         public static int AlarmHorde = 12;
         public static float AlarmCooldown = 600f;
@@ -556,6 +557,8 @@ namespace Attrition
                     EdgeDamage = Float(ex, "edgeDamage", EdgeDamage);
                     AwayGrace = Mathf.Max(30f, Float(ex, "awayGrace", AwayGrace));
                     ZoneCooldown = Float(ex, "cooldown", ZoneCooldown);
+                    RaidTime = Mathf.Max(0f, Float(ex, "raidTime", RaidTime));
+                    RaidTimeTier = Mathf.Max(0f, Float(ex, "raidTimeTier", RaidTimeTier));
                     ResetTerrain = AttrBool(ex, "resetTerrain", ResetTerrain);
                     RaidZones = Mathf.Clamp(Mathf.RoundToInt(Float(ex, "zones", RaidZones)), 1, 30);
                     Sealed = AttrBool(ex, "sealed", Sealed);
