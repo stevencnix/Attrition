@@ -110,7 +110,7 @@ namespace Attrition
 
         public static void Clear()
         {
-            Zones.Clear(); HasCamp = false; later.Clear();
+            Zones.Clear(); HasCamp = false; later.Clear(); ExfilCleanup.Spots.Clear();
             sentDownUsed = false;
             waitingForCamp.Clear();
             RaidLayout.Forget();
@@ -154,7 +154,7 @@ namespace Attrition
 
         private static void Load()
         {
-            Zones.Clear(); HasCamp = false; CampRadius = Settings.CampRadius; CampWorkshop.Clear();
+            Zones.Clear(); ExfilCleanup.Spots.Clear(); HasCamp = false; CampRadius = Settings.CampRadius; CampWorkshop.Clear();
             BoardStyle = "busstop"; BoardTurn = 0; BoardPart = new BoundsInt();
             BoardPlaced = TradersPlaced = hand = CampPlanned = CampBuilt = false; Pieces.Clear(); BuildArea = Walls = Workshop = default; Level = 0; OldBoards.Clear(); Compound = new BoundsInt(); layoutVersion = 0; BoardAt = Vector3i.zero;
             if (file == null || !File.Exists(file)) return;
@@ -211,7 +211,9 @@ namespace Attrition
                         Tier = int.Parse((string)z.Attribute("tier") ?? "1", CultureInfo.InvariantCulture),
                     };
                     Zones.Add(zone);
+                    foreach (XElement e in z.Elements("exfil")) ExfilCleanup.Spots.Add(P((string)e.Attribute("at"))); // from before exfils were taken out
                 }
+                foreach (XElement e in root.Elements("oldExfil")) ExfilCleanup.Spots.Add(P((string)e.Attribute("at")));
             }
             catch (Exception e) { Log.Error("[Attrition] Extraction: could not read " + file + ": " + e.Message); }
         }
@@ -238,6 +240,7 @@ namespace Attrition
                     new XAttribute("crop", V(new Vector3(h.Crop.x, 0, h.Crop.y))), new XAttribute("cropSize", V(new Vector3(h.Crop.width, 0, h.Crop.height))),
                     new XAttribute("yOffset", h.YOffset), new XAttribute("pasted", h.Pasted ? "true" : "false"))),
                 OldBoards.Select(o => new XElement("oldBoard", new XAttribute("at", V(o.ToVector3())))), CampWorkshop.Save()));
+            foreach (Vector3 e in ExfilCleanup.Spots) root.Add(new XElement("oldExfil", new XAttribute("at", V(e))));
             foreach (RaidZone z in Zones)
                 root.Add(new XElement("zone", new XAttribute("name", z.Name), new XAttribute("at", V(z.Center)),
                     new XAttribute("radius", z.Radius.ToString(CultureInfo.InvariantCulture)), new XAttribute("tier", z.Tier)));
@@ -273,6 +276,7 @@ namespace Attrition
             if (tick < 0.25f) return;
             float step = tick; tick = 0f;
             CampWorkshop.ServerTick(w, step);
+            ExfilCleanup.Tick(w, step);
             bossCheck += step;
             if (bossCheck >= 60f) { bossCheck = 0f; if (CampBase.KnowBosses(Zones)) SendMap(null); } // a boss moved, died or the intel desk grew
         }
