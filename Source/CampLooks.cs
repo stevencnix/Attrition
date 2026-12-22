@@ -307,5 +307,28 @@ namespace Attrition
             Extraction.SaveNow();
             Log.Out($"[Attrition] Extraction: the ground outside the wall blended into the land ({n} of {plan.Count} columns)");
         }
+
+        /// <summary>Server, once: a tree standing in a trader's building or compound (one grew up through Joel's) is taken out.</summary>
+        public static void TreesOut(World w)
+        {
+            if (RaidCamp.Looks < 5 || RaidCamp.Looks >= 6 || !Extraction.CampBuilt) return;
+            var pieces = Extraction.Pieces.Where(p => p.Pasted).ToList();
+            if (!pieces.All(p => w.GetChunkFromWorldPos(p.At) != null && w.GetChunkFromWorldPos(new Vector3i(p.At.x + p.Crop.width - 1, p.At.y, p.At.z + p.Crop.height - 1)) != null)) return;
+            int level = Extraction.Level;
+            var gone = new List<BlockChangeInfo>();
+            foreach (CampPiece p in pieces)
+                for (int x = p.At.x; x < p.At.x + p.Crop.width; x++)
+                    for (int z = p.At.z; z < p.At.z + p.Crop.height; z++)
+                        for (int y = level - 6; y < level + 40; y++)
+                        {
+                            BlockValue b = w.GetBlock(x, y, z);
+                            if (b.isair || b.ischild || !(b.Block is BlockModelTree)) continue;
+                            gone.Add(new BlockChangeInfo(new Vector3i(x, y, z), BlockValue.Air, MarchingCubes.DensityAir));
+                        }
+            if (gone.Count > 0) GameManager.Instance.SetBlocksRPC(gone);
+            RaidCamp.Looks = 6;
+            Extraction.SaveNow();
+            Log.Out($"[Attrition] Extraction: {gone.Count} trees taken out of the trader buildings");
+        }
     }
 }

@@ -125,6 +125,82 @@ namespace Attrition
                         x0 = Mathf.Min(x0, x); x1 = Mathf.Max(x1, x); z0 = Mathf.Min(z0, z); z1 = Mathf.Max(z1, z);
                     }
             }
+            // A stairway or ramp that leaves the building is followed to its foot: Joel's deck comes down on a switchback of
+            // ramps and landings, cut short at its first landing before. Every walkway column (stairs, ramps, ladders,
+            // platforms) joined to one inside the cut is taken, up to Follow blocks out; then the posts and rails beside
+            // them. The compound's own wall isn't a walkway, so it's never crossed.
+            {
+                const int Follow = 6;
+                Prefab src = pf;
+                int bx0 = x0, bz0 = z0, bx1 = x1, bz1 = z1;
+                bool Has(int x, int z, Func<string, bool> f)
+                {
+                    if (x < 0 || z < 0 || x >= s.x || z >= s.z) return false;
+                    for (int y = gy + 1; y < s.y; y++)
+                    {
+                        BlockValue b = src.GetBlock(x, y, z);
+                        if (!b.isair && f(b.Block.GetBlockName() ?? "")) return true;
+                    }
+                    return false;
+                }
+                bool Walk(string n) => n.IndexOf("stair", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("ramp", StringComparison.OrdinalIgnoreCase) >= 0
+                    || n.IndexOf("ladder", StringComparison.OrdinalIgnoreCase) >= 0;
+                bool Landing(string n) => n.StartsWith("banditPlatform", StringComparison.OrdinalIgnoreCase); // only where a ramp or stair meets it, else the compound's walkways would lead on and on
+                bool Rail(string n) => n.IndexOf("pole", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("rail", StringComparison.OrdinalIgnoreCase) >= 0
+                    || n.IndexOf("plate", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("slope", StringComparison.OrdinalIgnoreCase) >= 0;
+                bool In(int x, int z) => x >= bx0 && x <= bx1 && z >= bz0 && z <= bz1;
+                var walk = new HashSet<Vector2Int>();
+                var q = new Queue<Vector2Int>();
+                for (int x = bx0; x <= bx1; x++)
+                    for (int z = bz0; z <= bz1; z++)
+                        if ((x == bx0 || x == bx1 || z == bz0 || z == bz1) && Has(x, z, Walk)) { var v = new Vector2Int(x, z); walk.Add(v); q.Enqueue(v); }
+                var dirs = new[] { new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, 1), new Vector2Int(0, -1) };
+                while (q.Count > 0)
+                {
+                    Vector2Int v = q.Dequeue();
+                    foreach (Vector2Int d in dirs)
+                    {
+                        Vector2Int n = v + d;
+                        if (In(n.x, n.y) || walk.Contains(n)) continue;
+                        int out_ = Mathf.Max(Mathf.Max(bx0 - n.x, n.x - bx1), Mathf.Max(bz0 - n.y, n.y - bz1));
+                        if (out_ > Follow || !(Has(n.x, n.y, Walk) || Has(v.x, v.y, Walk) && Has(n.x, n.y, Landing))) continue;
+                        walk.Add(n); q.Enqueue(n);
+                    }
+                }
+                var take = new HashSet<Vector2Int>(walk.Where(v => !In(v.x, v.y)));
+                foreach (Vector2Int v in walk.ToList())
+                    for (int dx = -1; dx <= 1; dx++)
+                        for (int dz = -1; dz <= 1; dz++)
+                        {
+                            var n = new Vector2Int(v.x + dx, v.y + dz);
+                            if (!In(n.x, n.y) && !walk.Contains(n) && Has(n.x, n.y, Rail)) take.Add(n);
+                        }
+                foreach (Vector2Int v in take) { x0 = Mathf.Min(x0, v.x); x1 = Mathf.Max(x1, v.x); z0 = Mathf.Min(z0, v.y); z1 = Mathf.Max(z1, v.y); }
+                x0 = Mathf.Max(0, x0); z0 = Mathf.Max(0, z0); x1 = Mathf.Min(s.x - 1, x1); z1 = Mathf.Min(s.z - 1, z1);
+            }
+            // Never cut a block that's several blocks big (a bandit platform is 3 x 3): if the edge goes through one, all of it.
+            for (int pass = 0; pass < 4; pass++)
+            {
+                int nx0 = x0, nz0 = z0, nx1 = x1, nz1 = z1;
+                for (int x = Mathf.Max(0, x0 - 3); x <= Mathf.Min(s.x - 1, x1 + 3); x++)
+                    for (int z = Mathf.Max(0, z0 - 3); z <= Mathf.Min(s.z - 1, z1 + 3); z++)
+                    {
+                        if (x > x0 + 3 && x < x1 - 3 && z > z0 + 3 && z < z1 - 3) continue; // only near the edge
+                        bool inside = x >= x0 && x <= x1 && z >= z0 && z <= z1;
+                        for (int y = 0; y < s.y; y++)
+                        {
+                            BlockValue b = pf.GetBlock(x, y, z);
+                            if (b.isair || !b.ischild) continue;
+                            int rx = x + b.parent.x, rz = z + b.parent.z;
+                            bool rootInside = rx >= x0 && rx <= x1 && rz >= z0 && rz <= z1;
+                            if (inside == rootInside) continue;
+                            nx0 = Mathf.Min(nx0, Mathf.Min(x, rx)); nx1 = Mathf.Max(nx1, Mathf.Max(x, rx));
+                            nz0 = Mathf.Min(nz0, Mathf.Min(z, rz)); nz1 = Mathf.Max(nz1, Mathf.Max(z, rz));
+                        }
+                    }
+                if (nx0 == x0 && nz0 == z0 && nx1 == x1 && nz1 == z1) break;
+                x0 = Mathf.Max(0, nx0); z0 = Mathf.Max(0, nz0); x1 = Mathf.Min(s.x - 1, nx1); z1 = Mathf.Min(s.z - 1, nz1);
+            }
             crop = new RectInt(x0, z0, x1 - x0 + 1, z1 - z0 + 1);
             string who = "npcTrader" + char.ToUpperInvariant(name[7]) + name.Substring(8);
             trader = EntityClass.list.ContainsKey(EntityClass.FromString(who)) ? who : null;
@@ -144,6 +220,24 @@ namespace Attrition
                 if (p.Prefab == null || !Cut(p.Prefab, out Prefab pf, out RectInt crop, out _)) continue;
                 RectInt old = p.Crop;
                 if (old.width == 0 || crop.Equals(old) || crop.xMin > old.xMin || crop.yMin > old.yMin || crop.xMax < old.xMax || crop.yMax < old.yMax) continue;
+                // never up to a neighbour (2 blocks clear) or the wall (3 clear), whatever the cut would take
+                RectInt walls = Extraction.Walls;
+                int wx0 = p.At.x - (old.x - crop.x), wz0 = p.At.z - (old.y - crop.y);
+                int lx0 = walls.xMin + 3, lz0 = walls.yMin + 3, lx1 = walls.xMax - 4, lz1 = walls.yMax - 4;
+                foreach (CampPiece o in Extraction.Pieces)
+                {
+                    if (o == p || !o.Pasted) continue;
+                    bool zOver = o.At.z <= p.At.z + old.height + 8 && o.At.z + o.Crop.height >= p.At.z - 8;
+                    bool xOver = o.At.x <= p.At.x + old.width + 8 && o.At.x + o.Crop.width >= p.At.x - 8;
+                    if (zOver && o.At.x + o.Crop.width <= p.At.x) lx0 = Mathf.Max(lx0, o.At.x + o.Crop.width + 2);
+                    if (zOver && o.At.x >= p.At.x + old.width) lx1 = Mathf.Min(lx1, o.At.x - 3);
+                    if (xOver && o.At.z + o.Crop.height <= p.At.z) lz0 = Mathf.Max(lz0, o.At.z + o.Crop.height + 2);
+                    if (xOver && o.At.z >= p.At.z + old.height) lz1 = Mathf.Min(lz1, o.At.z - 3);
+                }
+                int cx0 = Mathf.Max(wx0, lx0) - wx0, cz0 = Mathf.Max(wz0, lz0) - wz0; // how much of the cut's west and south to drop
+                int cx1 = Mathf.Max(0, wx0 + crop.width - 1 - lx1), cz1 = Mathf.Max(0, wz0 + crop.height - 1 - lz1);
+                crop = new RectInt(crop.x + cx0, crop.y + cz0, crop.width - cx0 - cx1, crop.height - cz0 - cz1);
+                if (crop.xMin > old.xMin || crop.yMin > old.yMin || crop.xMax < old.xMax || crop.yMax < old.yMax || crop.Equals(old)) continue;
                 Vector3i at = p.At + new Vector3i(crop.x - old.x, 0, crop.y - old.y);
                 bool loaded = true;
                 for (int cx = World.toChunkXZ(at.x); cx <= World.toChunkXZ(at.x + crop.width) && loaded; cx++)
@@ -246,7 +340,7 @@ namespace Attrition
             if (fix.Count > 0) { GameManager.Instance.SetBlocksRPC(fix); Log.Out($"[Attrition] Extraction: mended {fix.Count} wall blocks ({gone.Count} things growing in it taken out)"); }
         }
 
-        public const int LooksVersion = 5; // 1: ramps up to the gates; 2: roads and plaza; 3: the wall dressed; 4: trader doors unlocked; 5: the ground outside the wall blended (CampLooks)
+        public const int LooksVersion = 6; // 1: ramps up to the gates; 2: roads and plaza; 3: the wall dressed; 4: trader doors unlocked; 5: the ground outside the wall blended; 6: no trees in the trader buildings (CampLooks)
         public static int Looks;            // how far an existing camp's looks have come (saved with the workshop)
         private static bool rampsCleared;
 
