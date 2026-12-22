@@ -22,7 +22,7 @@ namespace Attrition
     public static class CampWorkshop
     {
         public const string Substation = "substation", WaterTower = "watertower";
-        public const int LayoutVersion = 4; // 1: cabin and workbenches; 2: substation and water tower; 3: their lots flattened (they floated); 4: lots kept, sloped down to the camp
+        public const int LayoutVersion = 5; // 1: cabin and workbenches; 2: substation and water tower; 3: their lots flattened (they floated); 4: lots kept, sloped down to the camp; 5: smooth slopes
 
         public class Def
         {
@@ -106,7 +106,7 @@ namespace Attrition
         public static void Clear()
         {
             Levels.Clear(); Handed.Clear(); Placed.Clear(); Built = false; CabinRect = default; Water = 0f;
-            Output = Draw = 0; wireless.Clear(); lastHour = -1f; CampBase.Clear(); RaidLoot.Clear();
+            Output = Draw = 0; wireless.Clear(); lastHour = -1f; CampBase.Clear(); RaidLoot.Clear(); RaidCamp.Looks = 0;
             View = new CampView(); Dirty = true;
         }
 
@@ -118,6 +118,7 @@ namespace Attrition
             if (ws == null) return;
             Built = (string)ws.Attribute("built") == "true";
             if (((int?)ws.Attribute("v") ?? 1) < LayoutVersion) Built = false; // the old cabin and workbenches: cleared, and the utilities built
+            RaidCamp.Looks = (int?)ws.Attribute("looks") ?? 0;
             RaidLoot.Load(ws);
             Water = float.TryParse((string)ws.Attribute("water") ?? "0", NumberStyles.Float, CultureInfo.InvariantCulture, out float wv) ? wv : 0f;
             int[] r = ((string)ws.Attribute("cabin") ?? "0,0,0,0").Split(',').Select(v => int.TryParse(v, out int i) ? i : 0).ToArray();
@@ -138,7 +139,7 @@ namespace Attrition
         public static XElement Save()
         {
             Ensure();
-            var ws = new XElement("workshop", new XAttribute("built", Built ? "true" : "false"), new XAttribute("v", Built ? LayoutVersion : 1),
+            var ws = new XElement("workshop", new XAttribute("built", Built ? "true" : "false"), new XAttribute("v", Built ? LayoutVersion : 1), new XAttribute("looks", RaidCamp.Looks),
                 new XAttribute("water", Water.ToString("0.##", CultureInfo.InvariantCulture)),
                 new XAttribute("cabin", $"{CabinRect.x},{CabinRect.y},{CabinRect.width},{CabinRect.height}"));
             foreach (Def d in Defs)
@@ -265,7 +266,7 @@ namespace Attrition
             Slopes(w, r, level, lots);
         }
 
-        private const int SlopeRun = 2; // blocks out for each block down
+        private const int SlopeRun = 3; // blocks out for each block down
 
         /// <summary>Where each column's ground is in a pasted piece (world y), or int.MinValue where it has none.</summary>
         private static int[,] Tops(Prefab p, int y0)
@@ -286,41 +287,43 @@ namespace Attrition
 
         /// <summary>
         /// The lots keep their own ground (the buildings stand on it), so they rise above the camp's: round each one the
-        /// ground comes down in an easy slope, a block for every SlopeRun out, to the camp's, so there's no wall of earth to climb.
-        /// Only in the strip, and only into air.
+        /// ground comes down in an easy, smooth slope, a block for every SlopeRun out, to the camp's (CampGround: part-solid
+        /// at the surface, so it isn't steps of rock). Only in the strip, and only where nothing is built.
         /// </summary>
         private static void Slopes(World w, RectInt r, int level, List<(RectInt rect, int[,] top)> lots)
         {
             var changes = new List<BlockChangeInfo>();
+            var gone = new List<BlockChangeInfo>();
             BlockValue dirt = Block.GetBlockValue("terrDirt");
-            for (int x = r.xMin; x < r.xMax; x++)
-                for (int z = r.yMin; z < r.yMax; z++)
+            // the ground as it stands, lots and all: every drop in it (a lot's edge, a step in a prefab's own ground) gets a slope
+            var top = new float[r.width, r.height];
+            for (int x = 0; x < r.width; x++)
+                for (int z = 0; z < r.height; z++) top[x, z] = CampGround.Surface(w, r.xMin + x, r.yMin + z, level + 20, level - 10);
+            int reach = SlopeRun * 4, n = 0;
+            for (int x = 0; x < r.width; x++)
+                for (int z = 0; z < r.height; z++)
                 {
-                    if (lots.Any(l => l.rect.Contains(new Vector2Int(x, z)))) continue;
-                    int target = level;
-                    foreach (var (rect, top) in lots)
-                    {
-                        // the nearest edge column of the lot on each side is enough: inner ones are farther and no higher than the edge's slope
-                        int ex = Mathf.Clamp(x, rect.xMin, rect.xMax - 1), ez = Mathf.Clamp(z, rect.yMin, rect.yMax - 1);
-                        for (int dx = -SlopeRun * 4; dx <= SlopeRun * 4; dx++)
-                            for (int dz = -SlopeRun * 4; dz <= SlopeRun * 4; dz++)
-                            {
-                                int cx = ex + dx, cz = ez + dz;
-                                if (!rect.Contains(new Vector2Int(cx, cz))) continue;
-                                int h = top[cx - rect.xMin, cz - rect.yMin];
-                                if (h <= level) continue;
-                                float dist = Mathf.Sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz));
-                                target = Mathf.Max(target, h - Mathf.CeilToInt(dist / SlopeRun - 0.5f));
-                            }
-                    }
-                    if (target <= level) continue;
-                    BlockValue surface = w.GetBlock(x, level, z);
+                    float own = top[x, z];
+                    float target = own;
+                    for (int dx = -reach; dx <= reach; dx++)
+                        for (int dz = -reach; dz <= reach; dz++)
+                        {
+                            int cx = x + dx, cz = z + dz;
+                            if (cx < 0 || cz < 0 || cx >= r.width || cz >= r.height) continue;
+                            float h = top[cx, cz];
+                            if (h <= own) continue;
+                            target = Mathf.Max(target, h - Mathf.Sqrt(dx * dx + dz * dz) / SlopeRun);
+                        }
+                    if (target <= own + 0.05f) continue;
+                    int wx = r.xMin + x, wz = r.yMin + z;
+                    int t = CampGround.Top(w, wx, wz, level + 20, level - 10);
+                    BlockValue surface = w.GetBlock(wx, t, wz);
                     if (surface.isair || !surface.Block.shape.IsTerrain()) surface = dirt;
-                    for (int y = level + 1; y <= target; y++)
-                        if (w.GetBlock(x, y, z).isair) changes.Add(new BlockChangeInfo(new Vector3i(x, y, z), y == target ? surface : dirt, MarchingCubes.DensityTerrain));
+                    if (CampGround.Column(changes, gone, w, wx, wz, target, t - 1, Mathf.CeilToInt(target) + 3, surface, dirt)) n++;
                 }
+            if (gone.Count > 0) GameManager.Instance.SetBlocksRPC(gone);
             if (changes.Count > 0) GameManager.Instance.SetBlocksRPC(changes);
-            Log.Out($"[Attrition] Extraction: {changes.Count} blocks of slope round the camp utilities");
+            Log.Out($"[Attrition] Extraction: {n} columns of slope round the camp utilities");
         }
 
         /// <summary>
@@ -600,7 +603,7 @@ namespace Attrition
             TryBuild(w);
             CampBase.ServerTick(w, dt);
             powerTick += dt;
-            if (powerTick >= 1f && ++widenTick % 5 == 0) { RaidCamp.WidenPieces(w); RaidCamp.Gates(w); RaidCamp.WallDensity(w); if (widenTick % 60 == 0) RaidCamp.FloatingTrees(w); }
+            if (powerTick >= 1f && ++widenTick % 5 == 0) { RaidCamp.WidenPieces(w); RaidCamp.Gates(w); RaidCamp.WallDensity(w); RaidCamp.Ramps(w); if (widenTick % 60 == 0) RaidCamp.FloatingTrees(w); }
             if (powerTick >= 1f)
             {
                 powerTick = 0f;

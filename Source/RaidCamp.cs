@@ -214,23 +214,95 @@ namespace Attrition
         }
 
         /// <summary>
-        /// Server: the wall above the ground had ground's density in camps built before 0.12.5, so the rock and earth
-        /// outside it showed through its face. Set to air's, once per loaded stretch; safe to call again and again.
+        /// Server: keep the wall whole. A tree can grow into it (a dead tree in one camp's west wall left a slit you could
+        /// see through): whatever stands in the wall goes, tree and all, and the wall is put back. And the wall above the
+        /// ground had ground's density in camps built before 0.12.5, so the rock and earth outside showed through its face:
+        /// set to air's. Only loaded stretches; safe to call again and again.
         /// </summary>
         public static void WallDensity(World w)
         {
             if (!Extraction.CampBuilt || Extraction.Walls.width == 0) return;
             int level = Extraction.Level;
+            BlockValue wall = Block.GetBlockValue(WallBlock);
             var fix = new List<BlockChangeInfo>();
+            var gone = new List<BlockChangeInfo>();
+            Vector3i gw = GateAt(true), ge = GateAt(false);
             foreach (Vector2Int c in Perimeter(Extraction.Walls))
                 for (int y = level + 1; y <= level + WallHigh; y++)
                 {
-                    if (w.GetChunkFromWorldPos(new Vector3i(c.x, y, c.y)) == null) break;
-                    if (w.GetDensity(c.x, y, c.y) >= 0) continue;
-                    BlockValue b = w.GetBlock(c.x, y, c.y);
-                    if (b.Block.GetBlockName() == WallBlock) fix.Add(new BlockChangeInfo(new Vector3i(c.x, y, c.y), b, MarchingCubes.DensityAir));
+                    var at = new Vector3i(c.x, y, c.y);
+                    if (w.GetChunkFromWorldPos(at) == null) break;
+                    if ((c.x == gw.x || c.x == ge.x) && Mathf.Abs(c.y - gw.z) <= GateWide / 2 && y < gw.y + GateHigh) continue; // the gate
+                    BlockValue b = w.GetBlock(at);
+                    string name = b.Block.GetBlockName();
+                    if (name == WallBlock) { if (w.GetDensity(c.x, y, c.y) < 0) fix.Add(new BlockChangeInfo(at, b, MarchingCubes.DensityAir)); continue; }
+                    if (name == GateBlock || wall.isair) continue;
+                    if (b.ischild) gone.Add(new BlockChangeInfo(at + b.parent, BlockValue.Air, MarchingCubes.DensityAir));
+                    else if (!b.isair) gone.Add(new BlockChangeInfo(at, BlockValue.Air, MarchingCubes.DensityAir));
+                    fix.Add(new BlockChangeInfo(at, wall, MarchingCubes.DensityAir));
                 }
-            if (fix.Count > 0) { GameManager.Instance.SetBlocksRPC(fix); Log.Out($"[Attrition] Extraction: {fix.Count} wall blocks no longer show the ground through"); }
+            if (gone.Count > 0) GameManager.Instance.SetBlocksRPC(gone);
+            if (fix.Count > 0) { GameManager.Instance.SetBlocksRPC(fix); Log.Out($"[Attrition] Extraction: mended {fix.Count} wall blocks ({gone.Count} things growing in it taken out)"); }
+        }
+
+        public const int LooksVersion = 1; // 1: ramps up to the gates
+        public static int Looks;            // how far an existing camp's looks have come (saved with the workshop)
+        private static bool rampsCleared;
+
+        /// <summary>
+        /// Server, once: the ground outside each gate ramps smoothly up (or down) to the camp's, so the gate isn't left on
+        /// a ledge. Runs when both gates' ground is loaded.
+        /// </summary>
+        public static void Ramps(World w)
+        {
+            if (Looks >= 1 || !Extraction.CampBuilt || Extraction.Walls.width == 0) return;
+            const int Run = 10, Half = 3, Edge = 3;
+            foreach (bool west in new[] { true, false })
+            {
+                Vector3i g = GateAt(west);
+                int sx = west ? -1 : 1;
+                for (int d = 0; d <= Run + 2; d++)
+                    foreach (int dz in new[] { -Half - Edge, Half + Edge })
+                        if (w.GetChunkFromWorldPos(new Vector3i(g.x + sx * d, g.y, g.z + dz)) == null) return;
+            }
+            int level = Extraction.Level;
+            BlockValue gravel = Block.GetBlockValue("terrGravel"), dirt = Block.GetBlockValue("terrDirt");
+            var changes = new List<BlockChangeInfo>();
+            var gone = new List<BlockChangeInfo>();
+            int skipped = 0;
+            var cols = new List<Vector2Int>();
+            foreach (bool west in new[] { true, false })
+                for (int dz = -Half - Edge; dz <= Half + Edge; dz++)
+                    for (int d = 1; d <= Run; d++) cols.Add(new Vector2Int(GateAt(west).x + (west ? -d : d), GateAt(west).z + dz));
+            if (!rampsCleared) { CampGround.Clear(w, cols, level - 20, level + 25); rampsCleared = true; return; } // the game takes rocks out a moment later: shape the ground next time round
+            foreach (bool west in new[] { true, false })
+            {
+                Vector3i g = GateAt(west);
+                int sx = west ? -1 : 1;
+                for (int dz = -Half - Edge; dz <= Half + Edge; dz++)
+                {
+                    int z = g.z + dz;
+                    float end = CampGround.Surface(w, g.x + sx * (Run + 1), z, level + 20, level - 20); // the ground the ramp meets
+                    float side = Mathf.Abs(dz) <= Half ? 1f : 1f - (Mathf.Abs(dz) - Half) / (float)(Edge + 1);
+                    for (int d = 1; d <= Run; d++)
+                    {
+                        int x = g.x + sx * d;
+                        int here = CampGround.Top(w, x, z, level + 20, level - 20);
+                        float now = CampGround.Surface(w, x, z, level + 20, level - 20);
+                        float ramp = Mathf.Lerp(level + 0.5f, end, CampGround.Smooth((d - 2) / (float)(Run - 1)));
+                        float h = Mathf.Lerp(now, ramp, side);
+                        BlockValue top = Mathf.Abs(dz) <= Half - 1 ? gravel : w.GetBlock(x, here, z);
+                        if (top.isair || !top.Block.shape.IsTerrain()) top = dirt;
+                        int lo = Mathf.Min(here, Mathf.FloorToInt(h)) - 2, hi = Mathf.Max(here, Mathf.CeilToInt(h)) + 4;
+                        if (!CampGround.Column(changes, gone, w, x, z, h, lo, hi, top, dirt)) skipped++;
+                    }
+                }
+            }
+            if (gone.Count > 0) GameManager.Instance.SetBlocksRPC(gone);
+            if (changes.Count > 0) GameManager.Instance.SetBlocksRPC(changes);
+            Looks = 1;
+            Extraction.SaveNow();
+            Log.Out($"[Attrition] Extraction: ramps up to the gates ({changes.Count} blocks, {skipped} columns left alone)");
         }
 
         /// <summary>
