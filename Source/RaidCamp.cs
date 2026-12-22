@@ -246,7 +246,7 @@ namespace Attrition
             if (fix.Count > 0) { GameManager.Instance.SetBlocksRPC(fix); Log.Out($"[Attrition] Extraction: mended {fix.Count} wall blocks ({gone.Count} things growing in it taken out)"); }
         }
 
-        public const int LooksVersion = 3; // 1: ramps up to the gates; 2: roads and plaza; 3: the wall dressed (CampLooks)
+        public const int LooksVersion = 5; // 1: ramps up to the gates; 2: roads and plaza; 3: the wall dressed; 4: trader doors unlocked; 5: the ground outside the wall blended (CampLooks)
         public static int Looks;            // how far an existing camp's looks have come (saved with the workshop)
         private static bool rampsCleared;
 

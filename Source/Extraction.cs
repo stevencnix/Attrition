@@ -90,6 +90,9 @@ namespace Attrition
 
         public static float Flat(Vector3 d) => new Vector2(d.x, d.z).magnitude;
         public static bool InCamp(Vector3 p) => HasCamp && RaidCamp.Inside(p);
+
+        /// <summary>Within one of the camp's trader buildings (its cut piece).</summary>
+        public static bool InTraderBuilding(Vector3 p) => Pieces.Any(q => q.Pasted && p.x >= q.At.x && p.x < q.At.x + q.Crop.width && p.z >= q.At.z && p.z < q.At.z + q.Crop.height);
         public static RaidZone ZoneAt(Vector3 p) { foreach (RaidZone z in Zones) if (z.Has(p)) return z; return null; }
         public static RaidZone Named(string n)
         {
@@ -930,7 +933,7 @@ namespace Attrition
             string pid = Registry.PlayerId(p);
             if (how == RespawnType.Died || how == RespawnType.NewGame || how == RespawnType.JoinMultiplayer)
             {
-                if (HasCamp && !InCamp(p.position))
+                if (HasCamp && (!InCamp(p.position) || InTraderBuilding(p.position))) // a bed in a trader's building is no place to wake: their doors may not open
                 {
                     if (Walls.width > 0 && !CampBuilt) waitingForCamp.Add(p.entityId); // brought in once it's built
                     else later.Add((Time.time + 1f, p.entityId, q => Send(q, CampSpot(w), false)));

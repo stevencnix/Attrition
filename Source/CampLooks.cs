@@ -202,5 +202,110 @@ namespace Attrition
             Extraction.SaveNow();
             Log.Out($"[Attrition] Extraction: the wall dressed: {pillars} pillars, {bastions.Count} bastions ({set.Count} blocks)");
         }
+
+        /// <summary>
+        /// Server, once: the trader buildings came with their own locked doors, and the camp can't be broken into, so a
+        /// player who woke behind one was shut in. Every lock in them is undone.
+        /// </summary>
+        public static void Unlock(World w)
+        {
+            if (RaidCamp.Looks < 3 || RaidCamp.Looks >= 4 || !Extraction.CampBuilt) return;
+            if (!Extraction.Pieces.Where(p => p.Pasted).All(p => w.GetChunkFromWorldPos(new Vector3i(p.At.x, p.At.y, p.At.z)) != null
+                && w.GetChunkFromWorldPos(new Vector3i(p.At.x + p.Crop.width - 1, p.At.y, p.At.z + p.Crop.height - 1)) != null)) return;
+            int n = UnlockPieces(w);
+            RaidCamp.Looks = 4;
+            Extraction.SaveNow();
+            Log.Out($"[Attrition] Extraction: {n} locked doors in the trader buildings unlocked");
+        }
+
+        /// <summary>Undo every lock in the trader buildings; how many there were.</summary>
+        public static int UnlockPieces(World w)
+        {
+            int n = 0, level = Extraction.Level;
+            foreach (CampPiece p in Extraction.Pieces.Where(q => q.Pasted))
+                for (int x = p.At.x; x < p.At.x + p.Crop.width; x++)
+                    for (int z = p.At.z; z < p.At.z + p.Crop.height; z++)
+                        for (int y = level - 8; y < level + 40; y++)
+                        {
+                            BlockValue b = w.GetBlock(x, y, z);
+                            if (b.isair || b.ischild || !(b.Block is BlockCompositeTileEntity)) continue;
+                            if (!(w.GetTileEntity(new Vector3i(x, y, z)) is TileEntityComposite te)) continue;
+                            ILockable lk = te.GetFeature<ILockable>();
+                            if (lk == null || !lk.IsLocked()) continue;
+                            lk.SetLocked(false);
+                            te.SetModified();
+                            n++;
+                        }
+            return n;
+        }
+
+        private static bool outsideCleared;
+
+        /// <summary>
+        /// Server, once: building the camp levelled the ground 2 blocks out from the wall, which left a trench along it
+        /// with a cut face of rock where it met the land. Round the whole wall the ground now blends from the camp's level
+        /// back into the land's own over a few blocks (more where the land is far above or below), its own bumps kept.
+        /// Not in the gate ramps, and not where anything is built.
+        /// </summary>
+        public static void Outside(World w)
+        {
+            if (RaidCamp.Looks < 4 || RaidCamp.Looks >= 5 || !Extraction.CampBuilt || Extraction.Walls.width == 0) return;
+            RectInt r = Extraction.Walls;
+            const int Reach = 12;
+            RectInt outer = new RectInt(r.x - Reach, r.y - Reach, r.width + 2 * Reach, r.height + 2 * Reach);
+            for (int x = outer.xMin; x <= outer.xMax; x += 16)
+                for (int z = outer.yMin; z <= outer.yMax; z += 16)
+                    if (w.GetChunkFromWorldPos(new Vector3i(Mathf.Min(x, outer.xMax - 1), Extraction.Level, Mathf.Min(z, outer.yMax - 1))) == null) return;
+            int level = Extraction.Level;
+            float camp = level + 0.5f;
+            int gz = RaidCamp.GateAt(true).z;
+            var plan = new List<(int x, int z, float h)>();
+            for (int x = outer.xMin; x < outer.xMax; x++)
+                for (int z = outer.yMin; z < outer.yMax; z++)
+                {
+                    if (x >= r.xMin && x < r.xMax && z >= r.yMin && z < r.yMax) continue;
+                    if ((x < r.xMin || x >= r.xMax) && z >= r.yMin && z < r.yMax && Mathf.Abs(z - gz) <= 6 && (x >= r.xMin - 10 && x < r.xMin || x >= r.xMax && x < r.xMax + 10)) continue; // the gate ramps
+                    float nx = Mathf.Clamp(x, r.xMin, r.xMax - 1), nz = Mathf.Clamp(z, r.yMin, r.yMax - 1);
+                    var dir = new Vector2(x - nx, z - nz);
+                    float d = dir.magnitude;
+                    if (d < 0.5f) continue;
+                    dir /= d;
+                    float cheb = Mathf.Max(Mathf.Abs(x - nx), Mathf.Abs(z - nz)); // the levelled strip is square round the corners
+                    float step = 3f / Mathf.Max(Mathf.Abs(dir.x), Mathf.Abs(dir.y));
+                    int ax = Mathf.RoundToInt(nx + dir.x * step), az = Mathf.RoundToInt(nz + dir.y * step);
+                    float anchor = CampGround.Surface(w, ax, az, level + 25, level - 25); // the land just past the levelled strip
+                    float own = CampGround.Surface(w, x, z, level + 25, level - 25);
+                    float corr = camp - anchor;
+                    float run = Mathf.Clamp(Mathf.Abs(corr) * 3f, 4f, Reach);
+                    if (d >= run) continue;
+                    float h = (cheb <= 2.5f ? anchor : own) + corr * (1f - CampGround.Smooth(d / run));
+                    if (Mathf.Abs(h - own) < 0.15f) continue;
+                    plan.Add((x, z, h));
+                }
+            if (!outsideCleared)
+            {
+                CampGround.Clear(w, plan.Select(p => new Vector2Int(p.x, p.z)), level - 25, level + 30);
+                outsideCleared = true;
+                return; // the game takes rocks out a moment later: shape the ground next time round
+            }
+            BlockValue dirt = Block.GetBlockValue("terrDirt"), grass = Block.GetBlockValue("terrForestGround");
+            if (grass.isair) grass = dirt;
+            var changes = new List<BlockChangeInfo>();
+            var gone = new List<BlockChangeInfo>();
+            int n = 0;
+            foreach (var (x, z, h) in plan)
+            {
+                int t = CampGround.Top(w, x, z, level + 25, level - 25);
+                BlockValue top = w.GetBlock(x, t, z);
+                if (top.isair || !top.Block.shape.IsTerrain() || top.Block.GetBlockName() == "terrStone") top = grass;
+                int lo = Mathf.Min(t, Mathf.FloorToInt(h)) - 2, hi = Mathf.Max(t, Mathf.CeilToInt(h)) + 4;
+                if (CampGround.Column(changes, gone, w, x, z, h, lo, hi, top, dirt)) n++;
+            }
+            if (gone.Count > 0) GameManager.Instance.SetBlocksRPC(gone);
+            if (changes.Count > 0) GameManager.Instance.SetBlocksRPC(changes);
+            RaidCamp.Looks = 5;
+            Extraction.SaveNow();
+            Log.Out($"[Attrition] Extraction: the ground outside the wall blended into the land ({n} of {plan.Count} columns)");
+        }
     }
 }
