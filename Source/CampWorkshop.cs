@@ -33,6 +33,9 @@ namespace Attrition
             public readonly List<int> Capacity = new List<int>();             // water tower: jars it holds
             public readonly List<float> Refill = new List<float>();           // water tower: jars an in-game hour
             public readonly List<List<(string item, int n)>> Costs = new List<List<(string, int)>>();
+            public bool Module;                                               // a base module the players build a room for (CampBase)
+            public readonly List<float> Value = new List<float>(), Value2 = new List<float>(); // a module's numbers per level
+            public readonly List<CampBase.Need> Needs = new List<CampBase.Need>(); // what each level asks of its room
             public int Max => Names.Count;
             public string Name(int level) => level <= 0 ? Broken : Names[Mathf.Min(level, Max) - 1];
         }
@@ -66,12 +69,13 @@ namespace Attrition
             {
                 XElement root = File.Exists(file) ? XElement.Load(file) : null;
                 if (root == null) { Log.Warning("[Attrition] Extraction: camp_upgrades.xml is missing; the camp's utilities can't be repaired"); return; }
-                foreach (XElement s in root.Elements("site"))
+                CampBase.LoadGroups(root);
+                foreach (XElement s in root.Elements("site").Concat(root.Elements("module")))
                 {
                     var d = new Def
                     {
                         Kind = (string)s.Attribute("kind"), Prefab = (string)s.Attribute("prefab"), Block = (string)s.Attribute("block"),
-                        Swap = (string)s.Attribute("swap"), Broken = (string)s.Attribute("broken") ?? "Broken",
+                        Swap = (string)s.Attribute("swap"), Broken = (string)s.Attribute("broken") ?? "Broken", Module = s.Name.LocalName == "module",
                     };
                     foreach (XElement l in s.Elements("level"))
                     {
@@ -80,6 +84,9 @@ namespace Attrition
                         d.Clean.Add((string)l.Attribute("water") == "clean");
                         d.Capacity.Add(int.TryParse((string)l.Attribute("capacity") ?? "0", out int cap) ? cap : 0);
                         d.Refill.Add(float.TryParse((string)l.Attribute("refill") ?? "0", NumberStyles.Float, CultureInfo.InvariantCulture, out float rf) ? rf : 0f);
+                        d.Value.Add(float.TryParse((string)l.Attribute("value") ?? "0", NumberStyles.Float, CultureInfo.InvariantCulture, out float v1) ? v1 : 0f);
+                        d.Value2.Add(float.TryParse((string)l.Attribute("value2") ?? "0", NumberStyles.Float, CultureInfo.InvariantCulture, out float v2) ? v2 : 0f);
+                        d.Needs.Add(CampBase.ParseNeed(l));
                         var cost = new List<(string, int)>();
                         foreach (XElement c in l.Elements("cost"))
                             if (ItemClass.GetItem((string)c.Attribute("item")).type != 0 && int.TryParse((string)c.Attribute("count"), out int n)) cost.Add(((string)c.Attribute("item"), n));
@@ -97,7 +104,7 @@ namespace Attrition
         public static void Clear()
         {
             Levels.Clear(); Handed.Clear(); Placed.Clear(); Built = false; CabinRect = default; Water = 0f;
-            Output = Draw = 0; wireless.Clear(); lastHour = -1f;
+            Output = Draw = 0; wireless.Clear(); lastHour = -1f; CampBase.Clear();
             View = new CampView(); Dirty = true;
         }
 
@@ -204,13 +211,14 @@ namespace Attrition
                         if (b.isair || !b.Block.shape.IsTerrain()) clear.Add(new BlockChangeInfo(new Vector3i(x, y, z), y == level ? grass : dirt, MarchingCubes.DensityTerrain));
                     }
                 }
-            foreach (var pl in Placed.Values) clear.Add(new BlockChangeInfo(pl.at, BlockValue.Air, MarchingCubes.DensityAir));
+            var utilities = Placed.Where(kv => DefOf(kv.Key) is Def ud && !ud.Module).ToList(); // the base's own module cores stay
+            foreach (var kv in utilities) clear.Add(new BlockChangeInfo(kv.Value.at, BlockValue.Air, MarchingCubes.DensityAir));
             if (clear.Count > 0) gm.SetBlocksRPC(clear);
-            Placed.Clear();
+            foreach (var kv in utilities) Placed.Remove(kv.Key);
 
             // The pieces: the substation at the back of the strip, the water tower in front (side by side if the strip is shallow).
             var pieces = new List<(Def d, Prefab p, Vector3i local)>();
-            foreach (Def d in Defs)
+            foreach (Def d in Defs.Where(x => !x.Module))
             {
                 Prefab p = Cut(d.Prefab, d.Swap, d.Block, out Vector3i local);
                 if (p == null) { Log.Warning($"[Attrition] Extraction: couldn't cut {d.Prefab} for the {d.Kind}"); continue; }
@@ -440,7 +448,7 @@ namespace Attrition
         }
 
         /// <summary>A whole block to stand on (a dedicated server has no meshes to tell, so by shape name): ground, or a cube, not a plate, half block or furniture.</summary>
-        private static bool FullBlock(BlockValue b)
+        internal static bool FullBlock(BlockValue b)
         {
             if (b.isair || b.ischild) return false;
             if (b.Block.shape.IsTerrain()) return true;
@@ -582,6 +590,7 @@ namespace Attrition
         {
             if (!Extraction.On || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
             TryBuild(w);
+            CampBase.ServerTick(w, dt);
             powerTick += dt;
             if (powerTick >= 1f && ++widenTick % 5 == 0) { RaidCamp.WidenPieces(w); RaidCamp.Gates(w); RaidCamp.WallDensity(w); if (widenTick % 60 == 0) RaidCamp.FloatingTrees(w); }
             if (powerTick >= 1f)
@@ -599,8 +608,10 @@ namespace Attrition
 
         public class KindView
         {
-            public string Kind, Title, Next;
-            public int Level, Max;
+            public string Kind, Title, Next, Info = "";
+            public int Level, Max, Room = 99;
+            public Vector3i At;
+            public bool Placed;
             public readonly List<(string item, int need, int have)> Items = new List<(string, int, int)>();
         }
 
@@ -623,6 +634,12 @@ namespace Attrition
             {
                 int l = Mathf.Clamp(Levels.TryGetValue(d.Kind, out int x) ? x : 0, 0, d.Max);
                 var k = new KindView { Kind = d.Kind, Level = l, Max = d.Max, Title = d.Name(l), Next = l < d.Max ? d.Name(l + 1) : "" };
+                if (Placed.TryGetValue(d.Kind, out var at)) { k.At = at.at; k.Placed = true; }
+                if (d.Module)
+                {
+                    k.Room = CampBase.RoomLevel.TryGetValue(d.Kind, out int rl) ? rl : 0;
+                    k.Info = CampBase.Info(d, l, k.Room) + (CampBase.RoomNote.TryGetValue(d.Kind, out string note) && note.Length > 0 ? "\n" + note : "");
+                }
                 if (l < d.Max)
                 {
                     Handed.TryGetValue(d.Kind, out var h);
@@ -646,13 +663,23 @@ namespace Attrition
 
         // ------------------------------------------------------------ the blocks (client side)
 
-        public const string UpgradeCmd = "attrition_upgrade", DrinkCmd = "attrition_towerDrink", FillCmd = "attrition_towerFill";
+        public const string UpgradeCmd = "attrition_upgrade", DrinkCmd = "attrition_towerDrink", FillCmd = "attrition_towerFill", RepairCmd = "attrition_baseRepair";
 
-        public static string ActivationText(Block b, string normal)
+        public static string ActivationText(Block b, string normal, Vector3i pos)
         {
             Def d = DefOfBlock(b);
             if (d == null || !Extraction.On) return normal;
             KindView k = View.Kinds.TryGetValue(d.Kind, out KindView kv) ? kv : null;
+            if (d.Module)
+            {
+                if (!CampBase.InYard(pos)) return normal + "\n" + Loc.Get("attritionBaseOnlyYard", "Only works in the camp's build yard.");
+                if (k != null && k.Placed && k.At != pos) return normal + "\n" + string.Format(Loc.Get("attritionBaseOther", "Not in use: the base's {0} is the one at {1}, {2}."), d.Name(1), k.At.x, k.At.z);
+                int work = k == null ? 0 : Mathf.Min(k.Level, k.Room);
+                string line = k == null || k.Level <= 0 ? string.Format(Loc.Get("attritionBaseNotBuilt", "{0}\n[E] Set it up"), normal)
+                    : string.Format(Loc.Get("attritionBaseWorking", "{0}\nWorking at level {1} of {2}"), k.Title, work, k.Max);
+                if (d.Kind == CampBase.Shop && work > 0) line += "\n" + Loc.Get("attritionBaseRepairHint", "[E] Mend your gear");
+                return line + "\n" + Loc.Get("attritionCampUpgradeHint", "Hold E: upgrade");
+            }
             int l = k?.Level ?? 0;
             if (l <= 0) return string.Format(Loc.Get("attritionCampBroken", "{0}\n[E] Repair"), d.Broken);
             string text = k?.Title ?? d.Name(l);
@@ -668,6 +695,7 @@ namespace Attrition
         {
             Def d = DefOfBlock(b);
             var up = new BlockActivationCommand(UpgradeCmd, "wrench", true);
+            if (d != null && d.Kind == CampBase.Shop && CampBase.Working(d.Kind) > 0) return new[] { new BlockActivationCommand(RepairCmd, "tool", true), up };
             if (d == null || d.Kind != WaterTower || Level(d.Kind) <= 0) return new[] { up };
             return new[] { new BlockActivationCommand(DrinkCmd, "water", true), new BlockActivationCommand(FillCmd, "water", true), up };
         }
@@ -677,6 +705,7 @@ namespace Attrition
             Def d = DefOfBlock(b);
             if (d == null || !Extraction.On || player == null) return false;
             if (cmd == DrinkCmd || cmd == FillCmd) { UseTower(cmd, player); return true; }
+            if (cmd == RepairCmd) { CampBase.AskRepair(player); return true; }
             XUiC_CampUpgrade.Kind = d.Kind;
             player.PlayerUI.windowManager.Open(XUiC_CampUpgrade.Group, true);
             return true;
@@ -717,7 +746,7 @@ namespace Attrition
     public class BlockAttritionCampUtility : Block
     {
         public override string GetActivationText(WorldBase _world, BlockValue _blockValue, Vector3i _blockPos, EntityAlive _entityFocusing) =>
-            CampWorkshop.ActivationText(this, GetLocalizedBlockName());
+            CampWorkshop.ActivationText(this, GetLocalizedBlockName(), _blockPos);
         public override bool HasBlockActivationCommands(WorldBase _world, BlockValue _blockValue, Vector3i _blockPos, EntityAlive _entityFocusing) => true;
         public override BlockActivationCommand[] GetBlockActivationCommands(WorldBase _world, BlockValue _blockValue, Vector3i _blockPos, EntityAlive _entityFocusing) =>
             CampWorkshop.Commands(this);
@@ -728,6 +757,18 @@ namespace Attrition
             // a plain press: repair while it's broken, else the tower's first use (drink), else the upgrade window
             BlockActivationCommand[] cmds = CampWorkshop.Commands(this);
             return CampWorkshop.Activated(this, CampWorkshop.Level(CampWorkshop.DefOfBlock(this)?.Kind) > 0 ? cmds[0].text : CampWorkshop.UpgradeCmd, _player);
+        }
+
+        public override void OnBlockAdded(WorldBase _world, Chunk _chunk, Vector3i _blockPos, BlockValue _blockValue, PlatformUserIdentifierAbs _addedByPlayer)
+        {
+            base.OnBlockAdded(_world, _chunk, _blockPos, _blockValue, _addedByPlayer);
+            if (!_blockValue.ischild && _world is World w && SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) CampBase.Added(w, _blockPos, this);
+        }
+
+        public override void OnBlockRemoved(WorldBase _world, Chunk _chunk, Vector3i _blockPos, BlockValue _blockValue)
+        {
+            base.OnBlockRemoved(_world, _chunk, _blockPos, _blockValue);
+            if (!_blockValue.ischild && SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) CampBase.Removed(_blockPos, this);
         }
     }
 
@@ -792,7 +833,9 @@ namespace Attrition
                 case "title": _value = k?.Title ?? ""; return true;
                 case "level":
                     if (k == null) { _value = ""; return true; }
-                    if (k.Kind == CampWorkshop.Substation)
+                    if (!string.IsNullOrEmpty(k.Info))
+                        _value = k.Info;
+                    else if (k.Kind == CampWorkshop.Substation)
                         _value = string.Format(Loc.Get("attritionCampSubLine", "Level {0} of {1}. Gives {2} W, {3} W in use. Powers everything in the camp, no wires."), k.Level, k.Max, v.Output, v.Draw);
                     else if (k.Kind == CampWorkshop.WaterTower && k.Level > 0)
                         _value = string.Format(Loc.Get("attritionCampTowerLine", "Level {0} of {1}. Holds {2} of {3} jars of {4} water, and fills by {5} jars an hour."), k.Level, k.Max, v.Water, v.Capacity,
@@ -910,7 +953,8 @@ namespace Attrition
             int n = Mathf.Clamp(br.ReadInt32(), 0, 32);
             for (int i = 0; i < n; i++)
             {
-                var k = new CampWorkshop.KindView { Kind = br.ReadString(), Title = br.ReadString(), Next = br.ReadString(), Level = br.ReadInt32(), Max = br.ReadInt32() };
+                var k = new CampWorkshop.KindView { Kind = br.ReadString(), Title = br.ReadString(), Next = br.ReadString(), Level = br.ReadInt32(), Max = br.ReadInt32(),
+                    Info = br.ReadString(), Room = br.ReadInt32(), Placed = br.ReadBoolean(), At = new Vector3i(br.ReadInt32(), br.ReadInt32(), br.ReadInt32()) };
                 int m = Mathf.Clamp(br.ReadInt32(), 0, 32);
                 for (int j = 0; j < m; j++) k.Items.Add((br.ReadString(), br.ReadInt32(), br.ReadInt32()));
                 v.Kinds[k.Kind] = k;
@@ -926,6 +970,7 @@ namespace Attrition
             foreach (var k in v.Kinds.Values)
             {
                 w.Write(k.Kind ?? ""); w.Write(k.Title ?? ""); w.Write(k.Next ?? ""); w.Write(k.Level); w.Write(k.Max);
+                w.Write(k.Info ?? ""); w.Write(k.Room); w.Write(k.Placed); w.Write(k.At.x); w.Write(k.At.y); w.Write(k.At.z);
                 w.Write(k.Items.Count);
                 foreach (var it in k.Items) { w.Write(it.item ?? ""); w.Write(it.need); w.Write(it.have); }
             }

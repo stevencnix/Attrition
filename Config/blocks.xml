@@ -416,5 +416,51 @@
 			<property name="CanPickup" value="false" />
 			<property name="StabilityIgnore" value="true" />
 		</block>
+		<!-- Extraction base modules (Source/CampBase.cs): cores the players craft and build a room round in the build yard. -->
+		<block name="attritionBaseMedStation">
+			<property name="Extends" value="hospitalBed" param1="CustomIcon" />
+			<property name="CustomIcon" value="hospitalBed" />
+			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
+			<property name="DescriptionKey" value="attritionBaseMedStationDesc" />
+			<property name="SortOrder1" value="B900" />
+		</block>
+		<block name="attritionBaseRestArea">
+			<property name="Extends" value="bunkBedMade" param1="CustomIcon" />
+			<property name="CustomIcon" value="bunkBedMade" />
+			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
+			<property name="DescriptionKey" value="attritionBaseRestAreaDesc" />
+			<property name="SortOrder1" value="B900" />
+		</block>
+		<block name="attritionBaseWorkshop">
+			<property name="Extends" value="decoToolSetClosed" param1="CustomIcon" />
+			<property name="CustomIcon" value="decoToolSetClosed" />
+			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
+			<property name="DescriptionKey" value="attritionBaseWorkshopDesc" />
+			<property name="SortOrder1" value="B900" />
+		</block>
+		<block name="attritionBaseIntel">
+			<property name="Extends" value="radioHam" param1="CustomIcon" />
+			<property name="CustomIcon" value="radioHam" />
+			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
+			<property name="DescriptionKey" value="attritionBaseIntelDesc" />
+			<property name="SortOrder1" value="B900" />
+		</block>
+		<block name="attritionBasePlans">
+			<property name="Extends" value="posterBlueprintRifle" param1="CustomIcon" />
+			<property name="CustomIcon" value="posterBlueprintRifle" />
+			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
+			<property name="DescriptionKey" value="attritionBasePlansDesc" />
+			<property name="SortOrder1" value="B900" />
+		</block>
 	</append>
 </configs>

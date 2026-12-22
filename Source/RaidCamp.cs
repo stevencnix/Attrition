@@ -673,7 +673,10 @@ namespace Attrition
             if (!Extraction.InCamp(at.ToVector3())) return true;
             RectInt r = Extraction.BuildArea;
             if (r.width == 0) return true;
-            return at.x >= r.xMin && at.x < r.xMax && at.z >= r.yMin && at.z < r.yMax;
+            if (!(at.x >= r.xMin && at.x < r.xMax && at.z >= r.yMin && at.z < r.yMax)) return false;
+            // the base's plans: how high it may be built and how deep dug
+            int level = Extraction.Level;
+            return level <= 0 || (at.y <= level + CampBase.HeightCap() && at.y > level - CampBase.DepthCap());
         }
 
         /// <summary>Protected like a trader's compound: in a walled camp but not in its build yard.</summary>

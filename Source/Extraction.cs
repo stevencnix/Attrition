@@ -616,7 +616,7 @@ namespace Attrition
 
         private static void End(World w, Raid r)
         {
-            double until = Time.time + Settings.ZoneCooldown;
+            double until = Time.time + Settings.ZoneCooldown * CampBase.CooldownScale(); // the base's intel desk shortens it
             foreach (Member m in r.Members) { cooldown[r.Zone.Name + "|" + m.Pid] = until; if (m.S == State.Out) walking[m.Pid] = m.Id; }
             if (r.Obs != null) { w.m_ChunkManager.RemoveChunkObserver(r.Obs); r.Obs = null; }
             Raids.Remove(r);
@@ -727,6 +727,7 @@ namespace Attrition
                 EntityPlayer p = Player(w, m);
                 if (p == null) { m.S = State.Dead; continue; }
                 m.S = State.In;
+                CampBase.DroppedIn(p, m.Pid);
                 float ang = i++ * 1.3f;
                 Vector3 at = entry + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * (i == 1 ? 0f : 2f);
                 Send(p, at, true);
