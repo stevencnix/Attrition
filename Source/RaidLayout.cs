@@ -506,24 +506,41 @@ namespace Attrition
             ShowBoard(p);
             if (p != null) ShowCamp();
             RaidZone z = p == null || p.IsDead() ? null : Extraction.ZoneAt(p.position);
-            if (z == shownFor) return;
+            bool raid = z != null && RaidClock.InRaid && RaidClock.Zone == z.Name;
+            int version = raid ? RaidClock.Version : -1;
+            if (z == shownFor && version == shownVersion) return;
             Unshow();
-            shownFor = z;
+            shownFor = z; shownVersion = version;
             if (z == null || NavObjectManager.Instance == null) return;
             for (int i = 0; i < z.Exfils.Count; i++)
             {
                 Vector3 g = z.Exfils[i];
                 var kind = ExfilKinds[ExfilKind(z, i)];
                 string label = Loc.Get(kind.key, kind.name);
+                Color color = new Color(0.4f, 1f, 0.4f);
+                if (raid && i < RaidClock.Rules.Count) (label, color) = ExfilRules.Label(i, RaidClock.Rules[i], i < RaidClock.Open.Count && RaidClock.Open[i], label);
                 Vector3 at = new Vector3(g.x, p.position.y, g.z);
                 NavObject nav = NavObjectManager.Instance.RegisterNavObject("waypoint", at, "ui_game_symbol_run", hiddenOnCompass: false);
                 if (nav == null) continue;
                 nav.UseOverrideColor = true;
-                nav.OverrideColor = new Color(0.4f, 1f, 0.4f);
+                nav.OverrideColor = color;
                 nav.name = label;
                 shown.Add(nav);
             }
+            if (raid && RaidClock.Switch.HasValue)
+            {
+                NavObject nav = NavObjectManager.Instance.RegisterNavObject("waypoint", RaidClock.Switch.Value.ToVector3() + new Vector3(0.5f, 1f, 0.5f), "ui_game_symbol_electric_power", hiddenOnCompass: false);
+                if (nav != null)
+                {
+                    nav.UseOverrideColor = true;
+                    nav.OverrideColor = new Color(1f, 0.85f, 0.2f);
+                    nav.name = Loc.Get("attritionExfilSwitchMark", "Power switch");
+                    shown.Add(nav);
+                }
+            }
         }
+
+        private static int shownVersion = -1;
 
         /// <summary>The raid board on the map and compass, always.</summary>
         private static void ShowBoard(EntityPlayerLocal p)

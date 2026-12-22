@@ -111,6 +111,8 @@ namespace Attrition
             public State S = State.In;
             public bool Ready;
             public float Outside, AtGate, Warned;
+            public int Gate = -1;       // the exfil they're standing at
+            public bool Asked, Told;     // this visit: asked to pay; told why it won't take them
         }
 
         public class Raid
@@ -121,6 +123,12 @@ namespace Attrition
             public int Said = -1;
             public float Left = -1f;   // seconds of raid left (-1: no clock)
             public float Synced;       // seconds since the members' clocks were last set
+            public float Total;        // the raid's whole length (0: no clock)
+            public readonly List<ExfilRule> Rules = new List<ExfilRule>();   // each exfil's rule this raid (ExfilRules)
+            public readonly List<bool> Running = new List<bool>();           // chance exfils: running this raid
+            public readonly HashSet<string> Paid = new HashSet<string>();    // "pid#exfil" paid for
+            public bool Power, HasSwitch;
+            public Vector3i Switch;
             public readonly List<Member> Members = new List<Member>();
             public ChunkManager.ChunkObserver Obs;
             public float ObsUntil;
@@ -148,10 +156,10 @@ namespace Attrition
         private static string file;
 
         public static Raid RaidOf(string pid) => Raids.FirstOrDefault(r => r.Members.Any(m => m.Pid == pid));
-        private static Member MemberOf(Raid r, string pid) => r?.Members.FirstOrDefault(m => m.Pid == pid);
-        private static EntityPlayer Player(World w, Member m) => w.GetEntity(m.Id) as EntityPlayer;
-        private static IEnumerable<EntityPlayer> Players(World w, Raid r) => r.Members.Select(m => Player(w, m)).Where(p => p != null);
-        private static string Loc(string key, string fallback) => Attrition.Loc.Get(key, fallback);
+        public static Member MemberOf(Raid r, string pid) => r?.Members.FirstOrDefault(m => m.Pid == pid);
+        public static EntityPlayer Player(World w, Member m) => w.GetEntity(m.Id) as EntityPlayer;
+        public static IEnumerable<EntityPlayer> Players(World w, Raid r) => r.Members.Select(m => Player(w, m)).Where(p => p != null);
+        public static string Loc(string key, string fallback) => Attrition.Loc.Get(key, fallback);
 
         // ---------------------------------------------------------------- start, load, save
 
@@ -577,8 +585,16 @@ namespace Attrition
                     Team.Chat(inside, s >= 60
                         ? string.Format(Loc("attritionRaidClockMin", "[ff8040]Raid:[-] {0} minutes left. Get to an exfil."), s / 60)
                         : string.Format(Loc("attritionRaidClockSec", "[ff6060]Raid:[-] {0} seconds left!"), s));
+            if (r.Total > 0f && before > r.Total / 2f && r.Left <= r.Total / 2f && r.Rules.Contains(ExfilRule.Early))
+            {
+                var nums = r.Rules.Select((x, i) => (x, i)).Where(t => t.x == ExfilRule.Early).Select(t => (t.i + 1).ToString());
+                Team.Chat(inside, string.Format(Loc("attritionExfilEarlyShut", "[ff8040]Raid:[-] halfway. Exfil {0} has closed."), string.Join(", ", nums)));
+                Clocks(w, r);
+            }
             if (r.Left <= 0f) TimeUp(w, r);
         }
+
+        public static void ResendClocks(World w, Raid r) => Clocks(w, r);
 
         /// <summary>Time's up: everyone still in the zone is missing in action. They die there, and their gear stays with the zone.</summary>
         private static void TimeUp(World w, Raid r)
@@ -622,8 +638,10 @@ namespace Attrition
             {
                 EntityPlayer p = Player(w, m);
                 if (p == null) continue;
-                bool on = m.S == State.In && r.Left > 0f;
-                RaidClock.Send(p, on ? r.Left : 0f, r.Zone.Name);
+                bool on = m.S == State.In;
+                if (!on) { RaidClock.Send(p, 0f, r.Zone.Name, null, null, null); continue; }
+                var open = r.Rules.Select((x, i) => ExfilRules.IsOpen(r, i)).ToList();
+                RaidClock.Send(p, r.Left > 0f ? r.Left : -1f, r.Zone.Name, r.Rules, open, r.HasSwitch && !r.Power ? (Vector3i?)r.Switch : null);
             }
         }
 
@@ -635,7 +653,7 @@ namespace Attrition
             if (p.IsDead())
             {
                 m.S = State.Dead;
-                RaidClock.Send(p, 0f, r.Zone.Name);
+                RaidClock.Send(p, 0f, r.Zone.Name, null, null, null);
                 Team.Chat(Players(w, r).Where(q => q != p), string.Format(Loc("attritionRaidDied", "[ff6060]Raid:[-] {0} died in {1}. Their gear is where they fell."), m.Name, r.Zone.Name));
                 Log.Out($"[Attrition] Raid: {m.Name} died in {r.Zone.Name}");
                 return;
@@ -646,10 +664,21 @@ namespace Attrition
                 return;
             }
 
-            // At a gate?
-            bool atGate = r.Zone.Exfils.Any(g => Flat(p.position - g) <= 4f);
+            // At a gate? It may ask something of you first (ExfilRules).
+            int gate = -1;
+            for (int gi = 0; gi < r.Zone.Exfils.Count && gate < 0; gi++) if (Flat(p.position - r.Zone.Exfils[gi]) <= 4f) gate = gi;
+            bool atGate = gate >= 0;
             if (atGate)
             {
+                if (m.Gate != gate) { m.Gate = gate; m.AtGate = 0f; m.Asked = false; m.Told = false; }
+                string why = ExfilRules.Blocked(w, r, gate, m, p);
+                if (why != null)
+                {
+                    if (!m.Told && why.Length > 0) { m.Told = true; Team.Chat(p, why); }
+                    if (m.AtGate > 0f) Team.Chat(p, Loc("attritionExfilStopped", "[ff8040]Exfil:[-] it stopped. Hold on."));
+                    m.AtGate = 0f;
+                    return;
+                }
                 int before = Mathf.CeilToInt(Settings.ExfilSeconds - m.AtGate);
                 if (m.AtGate == 0f) Team.Chat(p, string.Format(Loc("attritionExfilHold", "[60ff60]Exfil:[-] hold here for {0} seconds."), Mathf.RoundToInt(Settings.ExfilSeconds)));
                 m.AtGate += dt;
@@ -659,6 +688,7 @@ namespace Attrition
                 return;
             }
             if (m.AtGate > 0f) { m.AtGate = 0f; Team.Chat(p, Loc("attritionExfilLeft", "[ff8040]Exfil:[-] you left the gate.")); }
+            if (m.Gate >= 0) { m.Gate = -1; m.Asked = false; m.Told = false; }
 
             // Off the edge?
             if (r.Zone.Has(p.position)) { m.Outside = 0f; return; }
@@ -678,7 +708,7 @@ namespace Attrition
         private static void Exfil(World w, Raid r, Member m, EntityPlayer p)
         {
             m.AtGate = 0f;
-            RaidClock.Send(p, 0f, r.Zone.Name);
+            RaidClock.Send(p, 0f, r.Zone.Name, null, null, null);
             Log.Out($"[Attrition] Raid: {m.Name} reached an exfil gate in {r.Zone.Name}");
             if ((Settings.ExfilHome || Settings.Sealed) && HasCamp)
             {
@@ -699,6 +729,7 @@ namespace Attrition
             double until = Time.time + Settings.ZoneCooldown * CampBase.CooldownScale(); // the base's intel desk shortens it
             foreach (Member m in r.Members) { cooldown[r.Zone.Name + "|" + m.Pid] = until; if (m.S == State.Out) walking[m.Pid] = m.Id; }
             if (r.Obs != null) { w.m_ChunkManager.RemoveChunkObserver(r.Obs); r.Obs = null; }
+            ExfilRules.Clear(w, r);
             Raids.Remove(r);
             Wipe(w, r.Zone);
             Log.Out($"[Attrition] Raid over in {r.Zone.Name}: {string.Join(", ", r.Members.Select(m => m.Name + " " + m.S))}");
@@ -799,6 +830,7 @@ namespace Attrition
             yield return Reset(w, r.Zone, o => obs = o);
             if (!Raids.Contains(r)) { if (obs != null) w.m_ChunkManager.RemoveChunkObserver(obs); yield break; }
             RaidLayout.MarkExfils(w, r.Zone);
+            ExfilRules.Roll(w, r);
             r.Obs = obs; r.ObsUntil = Time.time + 30f;
             Vector3 entry = r.Zone.Entry == Vector3.zero ? r.Zone.Center : r.Zone.Entry;
             int i = 0;
@@ -814,6 +846,7 @@ namespace Attrition
             }
             r.Ph = Phase.Running;
             r.Left = RaidSeconds(r.Zone);
+            r.Total = Mathf.Max(0f, r.Left);
             Clocks(w, r);
             Team.Chat(Players(w, r), string.Format(Loc("attritionRaidIn", "[ffd060]{0}[-] {1}. Find what you came for, then get to an exfil gate."), r.Zone.Name, r.Zone.Stars));
             if (r.Left > 0f) Team.Chat(Players(w, r), string.Format(Loc("attritionRaidClockStart", "[ffd060]Raid:[-] you have {0} minutes. Anyone still in the zone when time runs out is missing in action and loses everything."), Mathf.RoundToInt(r.Left / 60f)));
@@ -918,7 +951,7 @@ namespace Attrition
             if (b.Obs != null) w.m_ChunkManager.RemoveChunkObserver(b.Obs);
             Member m = MemberOf(b.Raid, pid);
             if (m != null) { m.Id = p.entityId; m.S = State.In; m.Outside = 0f; m.AtGate = 0f; }
-            if (m != null && b.Raid != null && b.Raid.Left > 0f) { Raid br = b.Raid; later.Add((Time.time + 2f, p.entityId, q => RaidClock.Send(q, br.Left, br.Zone.Name))); }
+            if (m != null && b.Raid != null) { Raid br = b.Raid; later.Add((Time.time + 2f, p.entityId, q => Clocks(w, br))); }
             if (hurt > 0) later.Add((Time.time + 3f, p.entityId, q => q.DamageEntity(new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Bashing), hurt, false)));
             later.Add((Time.time + 2f, p.entityId, q => Team.Chat(q, string.Format(Loc("attritionAwayBack", "[ffd060]You're back in {0}.[-] Your body took {1} damage while you were gone."), b.Raid?.Zone?.Name ?? "the zone", hurt))));
             Log.Out($"[Attrition] Raid: {p.EntityName} came back to their body ({hurt} damage)");
