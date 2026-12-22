@@ -624,6 +624,7 @@ namespace Attrition
                     lost.Add(m.Pid);
                 }
                 else continue;
+                RaidLoot.Lost(m.Pid);
                 Team.Chat(Players(w, r).Where(q => q.entityId != m.Id), string.Format(Loc("attritionRaidMIAMate", "[ff6060]Raid:[-] {0} is missing in action."), m.Name));
                 Log.Out($"[Attrition] Raid: {m.Name} missing in action in {r.Zone.Name}");
             }
@@ -653,6 +654,7 @@ namespace Attrition
             if (p.IsDead())
             {
                 m.S = State.Dead;
+                RaidLoot.Lost(m.Pid);
                 RaidClock.Send(p, 0f, r.Zone.Name, null, null, null);
                 Team.Chat(Players(w, r).Where(q => q != p), string.Format(Loc("attritionRaidDied", "[ff6060]Raid:[-] {0} died in {1}. Their gear is where they fell."), m.Name, r.Zone.Name));
                 Log.Out($"[Attrition] Raid: {m.Name} died in {r.Zone.Name}");
@@ -709,6 +711,7 @@ namespace Attrition
         {
             m.AtGate = 0f;
             RaidClock.Send(p, 0f, r.Zone.Name, null, null, null);
+            RaidLoot.Ask(p, 1);
             Log.Out($"[Attrition] Raid: {m.Name} reached an exfil gate in {r.Zone.Name}");
             if ((Settings.ExfilHome || Settings.Sealed) && HasCamp)
             {
@@ -840,6 +843,7 @@ namespace Attrition
                 if (p == null) { m.S = State.Dead; continue; }
                 m.S = State.In;
                 CampBase.DroppedIn(p, m.Pid);
+                RaidLoot.Ask(p, 0);
                 float ang = i++ * 1.3f;
                 Vector3 at = entry + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * (i == 1 ? 0f : 2f);
                 Send(p, at, true);
@@ -849,6 +853,9 @@ namespace Attrition
             r.Total = Mathf.Max(0f, r.Left);
             Clocks(w, r);
             Team.Chat(Players(w, r), string.Format(Loc("attritionRaidIn", "[ffd060]{0}[-] {1}. Find what you came for, then get to an exfil gate."), r.Zone.Name, r.Zone.Stars));
+            int pouch = RaidLoot.PouchSlots();
+            Team.Chat(Players(w, r), pouch == 1 ? Loc("attritionRaidPouch1", "[ffd060]Secure pouch:[-] the last slot of your toolbelt (the 0 key) is kept if you die.")
+                : string.Format(Loc("attritionRaidPouchN", "[ffd060]Secure pouch:[-] the last {0} slots of your toolbelt are kept if you die."), pouch));
             if (r.Left > 0f) Team.Chat(Players(w, r), string.Format(Loc("attritionRaidClockStart", "[ffd060]Raid:[-] you have {0} minutes. Anyone still in the zone when time runs out is missing in action and loses everything."), Mathf.RoundToInt(r.Left / 60f)));
             Log.Out($"[Attrition] Raid: {string.Join(", ", r.Members.Select(m => m.Name))} dropped into {r.Zone.Name}");
         }
@@ -914,6 +921,7 @@ namespace Attrition
             World w = GameManager.Instance.World;
             if (!(w?.GetEntity(d.EntityId) is EntityPlayer p)) return;
             if (d.ClientInfo != null) { SendMap(d.ClientInfo); CampWorkshop.Push(d.ClientInfo); }
+            RaidLoot.Push(p);
             Spawned(w, p, d.RespawnType);
         }
 
@@ -998,6 +1006,7 @@ namespace Attrition
             if (b.Obs != null) w.m_ChunkManager.RemoveChunkObserver(b.Obs);
             Bodies.Remove(b.Pid);
             lost.Add(b.Pid);
+            RaidLoot.Lost(b.Pid);
             Member m = MemberOf(b.Raid, b.Pid);
             if (m != null) m.S = State.Dead;
             if (b.Raid != null) Team.Chat(Players(w, b.Raid), string.Format(dead

@@ -36,6 +36,7 @@ namespace Attrition
             public bool Module;                                               // a base module the players build a room for (CampBase)
             public readonly List<float> Value = new List<float>(), Value2 = new List<float>(); // a module's numbers per level
             public readonly List<CampBase.Need> Needs = new List<CampBase.Need>(); // what each level asks of its room
+            public readonly List<HashSet<string>> Fir = new List<HashSet<string>>(); // per level: items that must be found in raid
             public int Max => Names.Count;
             public string Name(int level) => level <= 0 ? Broken : Names[Mathf.Min(level, Max) - 1];
         }
@@ -88,6 +89,7 @@ namespace Attrition
                         d.Value2.Add(float.TryParse((string)l.Attribute("value2") ?? "0", NumberStyles.Float, CultureInfo.InvariantCulture, out float v2) ? v2 : 0f);
                         d.Needs.Add(CampBase.ParseNeed(l));
                         var cost = new List<(string, int)>();
+                        d.Fir.Add(new HashSet<string>(l.Elements("cost").Where(c => (string)c.Attribute("fir") == "true").Select(c => (string)c.Attribute("item"))));
                         foreach (XElement c in l.Elements("cost"))
                             if (ItemClass.GetItem((string)c.Attribute("item")).type != 0 && int.TryParse((string)c.Attribute("count"), out int n)) cost.Add(((string)c.Attribute("item"), n));
                             else Log.Warning($"[Attrition] Extraction: camp_upgrades.xml: unknown item {(string)c.Attribute("item")} for {d.Kind}");
@@ -104,7 +106,7 @@ namespace Attrition
         public static void Clear()
         {
             Levels.Clear(); Handed.Clear(); Placed.Clear(); Built = false; CabinRect = default; Water = 0f;
-            Output = Draw = 0; wireless.Clear(); lastHour = -1f; CampBase.Clear();
+            Output = Draw = 0; wireless.Clear(); lastHour = -1f; CampBase.Clear(); RaidLoot.Clear();
             View = new CampView(); Dirty = true;
         }
 
@@ -116,6 +118,7 @@ namespace Attrition
             if (ws == null) return;
             Built = (string)ws.Attribute("built") == "true";
             if (((int?)ws.Attribute("v") ?? 1) < LayoutVersion) Built = false; // the old cabin and workbenches: cleared, and the utilities built
+            RaidLoot.Load(ws);
             Water = float.TryParse((string)ws.Attribute("water") ?? "0", NumberStyles.Float, CultureInfo.InvariantCulture, out float wv) ? wv : 0f;
             int[] r = ((string)ws.Attribute("cabin") ?? "0,0,0,0").Split(',').Select(v => int.TryParse(v, out int i) ? i : 0).ToArray();
             if (r.Length == 4) CabinRect = new RectInt(r[0], r[1], r[2], r[3]);
@@ -145,6 +148,7 @@ namespace Attrition
                 if (Handed.TryGetValue(d.Kind, out var h)) foreach (var kv in h) s.Add(new XElement("gave", new XAttribute("item", kv.Key), new XAttribute("n", kv.Value)));
                 ws.Add(s);
             }
+            RaidLoot.Save(ws);
             return ws;
         }
 
@@ -498,6 +502,8 @@ namespace Attrition
             if (lvl >= d.Max) return;
             if (!Handed.TryGetValue(kind, out var h)) Handed[kind] = h = new Dictionary<string, int>();
             var cost = d.Costs[lvl];
+            var fir = lvl < d.Fir.Count ? d.Fir[lvl] : null;
+            string pid = Registry.PlayerId(p);
             var took = new List<string>();
             foreach (var g in gave)
             {
@@ -505,6 +511,7 @@ namespace Attrition
                 if (c.item == null || g.n <= 0) continue;
                 int have = h.TryGetValue(g.item, out int v) ? v : 0;
                 int add = Mathf.Min(g.n, c.n - have);
+                if (fir != null && fir.Contains(g.item)) { add = Mathf.Min(add, RaidLoot.Has(pid, g.item)); RaidLoot.Use(pid, g.item, Mathf.Max(0, add)); }
                 if (add <= 0) continue;
                 h[g.item] = have + add;
                 took.Add($"{add} {ItemClass.GetItem(g.item).ItemClass.GetLocalizedItemName()}");
@@ -524,6 +531,7 @@ namespace Attrition
             Extraction.SaveNow();
             Power(w);
             Push();
+            if (fir != null && fir.Count > 0) RaidLoot.Push(p);
         }
 
         // ------------------------------------------------------------ wireless power
@@ -612,7 +620,7 @@ namespace Attrition
             public int Level, Max, Room = 99;
             public Vector3i At;
             public bool Placed;
-            public readonly List<(string item, int need, int have)> Items = new List<(string, int, int)>();
+            public readonly List<(string item, int need, int have, bool fir)> Items = new List<(string, int, int, bool)>();
         }
 
         public class CampView
@@ -643,7 +651,7 @@ namespace Attrition
                 if (l < d.Max)
                 {
                     Handed.TryGetValue(d.Kind, out var h);
-                    foreach (var c in d.Costs[l]) k.Items.Add((c.item, c.n, h != null && h.TryGetValue(c.item, out int g) ? g : 0));
+                    foreach (var c in d.Costs[l]) k.Items.Add((c.item, c.n, h != null && h.TryGetValue(c.item, out int g) ? g : 0, l < d.Fir.Count && d.Fir[l].Contains(c.item)));
                 }
                 v.Kinds[d.Kind] = k;
             }
@@ -812,6 +820,7 @@ namespace Attrition
             {
                 ItemValue iv = ItemClass.GetItem(it.item);
                 int want = Mathf.Min(it.need - it.have, Have(p, iv));
+                if (it.fir) want = Mathf.Min(want, RaidLoot.MineOf(it.item)); // only found-in-raid ones count: keep the rest
                 if (want <= 0) continue;
                 int left = want;
                 left -= p.bag.DecItem(iv, left);
@@ -854,7 +863,9 @@ namespace Attrition
                         ItemValue iv = ItemClass.GetItem(it.item);
                         string name = iv.ItemClass?.GetLocalizedItemName() ?? it.item;
                         string col = it.have >= it.need ? "80ff80" : "ffffff";
-                        return string.Format(Loc.Get("attritionCampItemLine", "[{0}]{1}: {2} / {3}[-]   (you carry {4})"), col, name, it.have, it.need, Have(p, iv));
+                        string line = string.Format(Loc.Get("attritionCampItemLine", "[{0}]{1}: {2} / {3}[-]   (you carry {4})"), col, name, it.have, it.need, Have(p, iv));
+                        if (it.fir) line += string.Format(Loc.Get("attritionCampItemFir", "  [ffd060]found in raid only: you have {0}[-]"), RaidLoot.MineOf(it.item));
+                        return line;
                     }));
                     return true;
                 case "note": _value = note ?? ""; return true;
@@ -956,7 +967,7 @@ namespace Attrition
                 var k = new CampWorkshop.KindView { Kind = br.ReadString(), Title = br.ReadString(), Next = br.ReadString(), Level = br.ReadInt32(), Max = br.ReadInt32(),
                     Info = br.ReadString(), Room = br.ReadInt32(), Placed = br.ReadBoolean(), At = new Vector3i(br.ReadInt32(), br.ReadInt32(), br.ReadInt32()) };
                 int m = Mathf.Clamp(br.ReadInt32(), 0, 32);
-                for (int j = 0; j < m; j++) k.Items.Add((br.ReadString(), br.ReadInt32(), br.ReadInt32()));
+                for (int j = 0; j < m; j++) k.Items.Add((br.ReadString(), br.ReadInt32(), br.ReadInt32(), br.ReadBoolean()));
                 v.Kinds[k.Kind] = k;
             }
         }
@@ -972,7 +983,7 @@ namespace Attrition
                 w.Write(k.Kind ?? ""); w.Write(k.Title ?? ""); w.Write(k.Next ?? ""); w.Write(k.Level); w.Write(k.Max);
                 w.Write(k.Info ?? ""); w.Write(k.Room); w.Write(k.Placed); w.Write(k.At.x); w.Write(k.At.y); w.Write(k.At.z);
                 w.Write(k.Items.Count);
-                foreach (var it in k.Items) { w.Write(it.item ?? ""); w.Write(it.need); w.Write(it.have); }
+                foreach (var it in k.Items) { w.Write(it.item ?? ""); w.Write(it.need); w.Write(it.have); w.Write(it.fir); }
             }
         }
 

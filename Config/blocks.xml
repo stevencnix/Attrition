@@ -462,6 +462,21 @@
 			<property name="DescriptionKey" value="attritionBasePlansDesc" />
 			<property name="SortOrder1" value="B900" />
 		</block>
+		<block name="attritionBaseSecure">
+			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
+			<property name="Material" value="Mmetal" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="@:Entities/LootContainers/safeMetalDeskClosePrefab.prefab" />
+			<property name="CustomIcon" value="cntWallSafe" />
+			<property name="Collide" value="movement,melee,bullet,arrow,rocket" />
+			<property name="Path" value="solid" />
+			<property name="Place" value="TowardsPlacerInverted" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
+			<property name="MaxDamage" value="800" />
+			<property name="DescriptionKey" value="attritionBaseSecureDesc" />
+			<property name="SortOrder1" value="B900" />
+		</block>
 		<!-- Extraction mode: the power switch a raid's power exfils need (Source/ExfilRules.cs). -->
 		<block name="attritionExfilSwitch">
 			<property name="Extends" value="electricalBox02" />

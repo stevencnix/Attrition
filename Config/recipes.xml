@@ -298,5 +298,8 @@
 		<recipe name="attritionBasePlans" count="1" craft_time="10">
 			<ingredient name="resourcePaper" count="10"/><ingredient name="resourceWood" count="10"/>
 		</recipe>
+		<recipe name="attritionBaseSecure" count="1" craft_time="20">
+			<ingredient name="resourceForgedIron" count="15"/><ingredient name="resourceMechanicalParts" count="4"/>
+		</recipe>
 	</append>
 </configs>

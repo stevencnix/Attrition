@@ -372,3 +372,5 @@ buffAttritionRestedDesc1,buffs,Buff,,,"You left camp rested: stamina comes back 
 buffAttritionRestedDesc2,buffs,Buff,,,"You left camp well rested: stamina comes back faster and running costs less food and water."
 buffAttritionRestedDesc3,buffs,Buff,,,"You left camp fully rested: stamina comes back much faster and running costs much less food and water."
 attritionExfilSwitch,blocks,Block,,,"Exfil power switch"
+attritionBaseSecure,blocks,Block,,,"Secure case"
+attritionBaseSecureDesc,blocks,Block,,,"Extraction camp: the base's secure case. Put it in the build yard and upgrade it: each level lets everyone keep one more of the last toolbelt slots when they die."

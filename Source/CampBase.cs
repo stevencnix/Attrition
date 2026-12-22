@@ -21,7 +21,7 @@ namespace Attrition
     /// </summary>
     public static class CampBase
     {
-        public const string Med = "medstation", Rest = "restarea", Shop = "workshop", Intel = "inteldesk", Plans = "baseplans";
+        public const string Med = "medstation", Rest = "restarea", Shop = "workshop", Intel = "inteldesk", Plans = "baseplans", Case = "securecase";
         public const int Reach = 14, Up = 8, Down = 3; // how far a room is looked for from its core
 
         /// <summary>What a level asks of the room round the core.</summary>
@@ -35,6 +35,7 @@ namespace Attrition
         /// <summary>Kinds of furniture, by words in their block names.</summary>
         public static readonly Dictionary<string, (string title, string[] words)> Groups = new Dictionary<string, (string, string[])>();
         public static int BaseUp = 8, BaseDown = 4; // build height and depth before any base plans
+        public static int BasePouch = 1;            // secure pouch slots before any secure case
 
         // Server state, worked out every few seconds (not saved) and told to everyone in the camp view.
         public static readonly Dictionary<string, int> RoomLevel = new Dictionary<string, int>();
@@ -58,7 +59,7 @@ namespace Attrition
                 Groups[n] = ((string)g.Attribute("title") ?? n, words);
             }
             XElement b = root.Element("base");
-            if (b != null) { BaseUp = (int?)b.Attribute("up") ?? BaseUp; BaseDown = (int?)b.Attribute("down") ?? BaseDown; }
+            if (b != null) { BaseUp = (int?)b.Attribute("up") ?? BaseUp; BaseDown = (int?)b.Attribute("down") ?? BaseDown; BasePouch = (int?)b.Attribute("pouch") ?? BasePouch; }
         }
 
         public static Need ParseNeed(XElement level)
@@ -372,6 +373,7 @@ namespace Attrition
                 case Rest: what = work > 0 ? string.Format(Loc.Get("attritionBaseRestLine", "{0} minutes in camp and you leave for your next raid rested."), Mathf.RoundToInt(Value(Rest, work, true) / 60f)) : ""; break;
                 case Shop: what = work > 0 ? string.Format(Loc.Get("attritionBaseShopLine", "Mends your belt and what you wear by {0}%, once after every raid."), Mathf.RoundToInt(Value(Shop, work) * 100f)) : ""; break;
                 case Intel: what = work > 0 ? string.Format(Loc.Get("attritionBaseIntelLine", "Zones can be raided again {0}% sooner."), Mathf.RoundToInt((1f - CooldownScaleAt(work)) * 100f)) : ""; break;
+                case Case: what = string.Format(Loc.Get("attritionBaseCaseLine", "If you die, you keep the last {0} slots of your toolbelt."), work > 0 ? Mathf.RoundToInt(Value(Case, work)) : BasePouch); break;
                 case Plans: what = string.Format(Loc.Get("attritionBasePlansLine", "The base may go {0} blocks up and {1} down."), work > 0 ? Mathf.RoundToInt(Value(Plans, work)) : BaseUp, work > 0 ? Mathf.RoundToInt(Value(Plans, work, true)) : BaseDown); break;
                 default: what = ""; break;
             }

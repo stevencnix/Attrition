@@ -54,8 +54,10 @@
 	    * workshop: value = share of every tool, weapon and worn piece mended, once after every raid;
 	    * inteldesk: value = how long a zone's cooldown is (1 = all of it);
 	    * baseplans: value = how many blocks above the camp's ground the base may go, value2 = how deep. Before any plans: <base up down>.
+	    * securecase: value = how many of the last toolbelt slots you keep when you die (before any case: <base pouch>).
+	  A <cost> with fir="true" only takes items found in raid (brought home through an exfil; Source/RaidLoot.cs).
 	-->
-	<base up="8" down="4" />
+	<base up="8" down="4" pouch="1" />
 	<!-- Each thing counts once, for the first group here that it fits. -->
 	<group name="light" title="lights" match="light,lamp,lantern,candle,torch,chandelier" />
 	<group name="bed" title="beds" match="bed,cot,mattress,sleepingBag,gurney" />
@@ -80,7 +82,7 @@
 		</level>
 		<level name="Med station: surgery" value="0.4">
 			<room floor="25" /><has group="bed" count="3" /><has group="light" count="3" /><has group="sink" /><has group="storage" count="2" />
-			<cost item="medicalFirstAidKit" count="5" /><cost item="drugAntibiotics" count="5" /><cost item="resourceElectricParts" count="10" />
+			<cost item="medicalFirstAidKit" count="5" fir="true" /><cost item="drugAntibiotics" count="5" fir="true" /><cost item="resourceElectricParts" count="10" />
 		</level>
 	</module>
 	<module kind="restarea" block="attritionBaseRestArea" broken="Rest area (not set up)">
@@ -94,7 +96,7 @@
 		</level>
 		<level name="Rest area: quarters" value2="180">
 			<room floor="25" /><has group="bed" count="4" /><has group="light" count="2" /><has group="storage" count="2" /><has group="chair" />
-			<cost item="resourceForgedSteel" count="10" /><cost item="resourceCloth" count="40" /><cost item="resourceElectricParts" count="5" />
+			<cost item="resourceForgedSteel" count="10" /><cost item="resourceCloth" count="40" /><cost item="resourceElectricParts" count="5" fir="true" />
 		</level>
 	</module>
 	<module kind="workshop" block="attritionBaseWorkshop" broken="Base workshop (not set up)">
@@ -108,7 +110,7 @@
 		</level>
 		<level name="Workshop: machine shop" value="1">
 			<room floor="25" /><has group="workbench" /><has group="forge" /><has group="light" count="3" /><has group="storage" count="4" />
-			<cost item="resourceForgedSteel" count="30" /><cost item="resourceMechanicalParts" count="30" /><cost item="resourceElectricParts" count="15" />
+			<cost item="resourceForgedSteel" count="30" /><cost item="resourceMechanicalParts" count="30" fir="true" /><cost item="resourceElectricParts" count="15" fir="true" />
 		</level>
 	</module>
 	<module kind="inteldesk" block="attritionBaseIntel" broken="Intel desk (not set up)">
@@ -122,7 +124,7 @@
 		</level>
 		<level name="Intel desk: command post" value="0.3">
 			<room floor="12" /><has group="table" count="2" /><has group="chair" count="2" /><has group="light" count="2" /><has group="computer" count="2" /><has group="radio" />
-			<cost item="resourceElectricParts" count="40" /><cost item="resourceForgedSteel" count="15" /><cost item="resourceMechanicalParts" count="20" />
+			<cost item="resourceElectricParts" count="40" fir="true" /><cost item="resourceForgedSteel" count="15" /><cost item="resourceMechanicalParts" count="20" fir="true" />
 		</level>
 	</module>
 	<module kind="baseplans" block="attritionBasePlans" broken="Base plans (not drawn up)">
@@ -134,6 +136,17 @@
 		</level>
 		<level name="Base plans: tower and bunker" value="24" value2="20">
 			<cost item="resourceConcreteMix" count="120" /><cost item="resourceForgedSteel" count="40" />
+		</level>
+	</module>
+	<module kind="securecase" block="attritionBaseSecure" broken="Secure case (not set up)">
+		<level name="Secure case: two slots" value="2">
+			<cost item="resourceForgedIron" count="30" /><cost item="resourceLeather" count="20" /><cost item="resourceSpring" count="5" fir="true" />
+		</level>
+		<level name="Secure case: three slots" value="3">
+			<cost item="resourceForgedSteel" count="20" /><cost item="resourceMechanicalParts" count="15" fir="true" /><cost item="resourceDuctTape" count="10" fir="true" />
+		</level>
+		<level name="Secure case: four slots" value="4">
+			<cost item="resourceForgedSteel" count="40" /><cost item="resourceElectricParts" count="20" fir="true" /><cost item="resourceMechanicalParts" count="25" fir="true" />
 		</level>
 	</module>
 </campUpgrades>
