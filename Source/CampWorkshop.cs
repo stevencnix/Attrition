@@ -22,7 +22,7 @@ namespace Attrition
     public static class CampWorkshop
     {
         public const string Substation = "substation", WaterTower = "watertower";
-        public const int LayoutVersion = 3; // 1: cabin and workbenches; 2: substation and water tower; 3: their lots level with the camp
+        public const int LayoutVersion = 4; // 1: cabin and workbenches; 2: substation and water tower; 3: their lots flattened (they floated); 4: lots kept, sloped down to the camp
 
         public class Def
         {
@@ -216,17 +216,21 @@ namespace Attrition
                 if (p == null) { Log.Warning($"[Attrition] Extraction: couldn't cut {d.Prefab} for the {d.Kind}"); continue; }
                 pieces.Add((d, p, local));
             }
-            int depth = pieces.Sum(x => x.p.size.z) + 2 * (pieces.Count - 1);
+            const int Gap = 4;
+            int depth = pieces.Sum(x => x.p.size.z) + Gap * (pieces.Count - 1);
             bool stacked = depth <= r.height;
-            int along = r.yMax;
-            int across = r.xMin + (r.width - (pieces.Sum(x => x.p.size.x) + 2 * (pieces.Count - 1))) / 2;
+            int along = r.yMax - Mathf.Clamp((r.height - depth) / 2, 0, SlopeRun * 3);
+            int wide = pieces.Sum(x => x.p.size.x) + Gap * (pieces.Count - 1);
+            int across = r.xMin + Mathf.Max(0, (r.width - wide) / 2);
+            var lots = new List<(RectInt rect, int[,] top)>();
             foreach (var (d, p, local) in pieces)
             {
                 int x0, z0;
-                if (stacked) { x0 = r.xMin + (r.width - p.size.x) / 2; z0 = along - p.size.z; along = z0 - 2; }
-                else { x0 = across; z0 = r.yMax - p.size.z; across += p.size.x + 2; }
+                if (stacked) { x0 = r.xMin + (r.width - p.size.x) / 2; z0 = along - p.size.z; along = z0 - Gap; }
+                else { x0 = across; z0 = r.yMax - Mathf.Clamp((r.height - p.size.z) / 2, 0, SlopeRun * 3) - p.size.z; across += p.size.x + Gap; }
                 var origin = new Vector3i(x0, level + 1 + p.yOffset, z0);
                 p.CopyIntoRPC(gm, origin, true);
+                lots.Add((new RectInt(x0, z0, p.size.x, p.size.z), Tops(p, origin.y)));
                 Log.Out($"[Attrition] Extraction: {d.Kind} ({d.Prefab}, {p.size.x} x {p.size.z}) put up at {origin}");
 
                 Vector3i at;
@@ -246,6 +250,65 @@ namespace Attrition
                 Placed[d.Kind] = (at, rot);
                 Log.Out($"[Attrition] Extraction: {d.Kind}'s {d.Block} at {at}");
             }
+            Slopes(w, r, level, lots);
+        }
+
+        private const int SlopeRun = 2; // blocks out for each block down
+
+        /// <summary>Where each column's ground is in a pasted piece (world y), or int.MinValue where it has none.</summary>
+        private static int[,] Tops(Prefab p, int y0)
+        {
+            var t = new int[p.size.x, p.size.z];
+            for (int x = 0; x < p.size.x; x++)
+                for (int z = 0; z < p.size.z; z++)
+                {
+                    t[x, z] = int.MinValue;
+                    for (int y = p.size.y - 1; y >= 0; y--)
+                    {
+                        BlockValue b = p.GetBlock(x, y, z);
+                        if (!b.isair && b.Block.shape.IsTerrain()) { t[x, z] = y0 + y; break; }
+                    }
+                }
+            return t;
+        }
+
+        /// <summary>
+        /// The lots keep their own ground (the buildings stand on it), so they rise above the camp's: round each one the
+        /// ground comes down in an easy slope, a block for every SlopeRun out, to the camp's, so there's no wall of earth to climb.
+        /// Only in the strip, and only into air.
+        /// </summary>
+        private static void Slopes(World w, RectInt r, int level, List<(RectInt rect, int[,] top)> lots)
+        {
+            var changes = new List<BlockChangeInfo>();
+            BlockValue dirt = Block.GetBlockValue("terrDirt");
+            for (int x = r.xMin; x < r.xMax; x++)
+                for (int z = r.yMin; z < r.yMax; z++)
+                {
+                    if (lots.Any(l => l.rect.Contains(new Vector2Int(x, z)))) continue;
+                    int target = level;
+                    foreach (var (rect, top) in lots)
+                    {
+                        // the nearest edge column of the lot on each side is enough: inner ones are farther and no higher than the edge's slope
+                        int ex = Mathf.Clamp(x, rect.xMin, rect.xMax - 1), ez = Mathf.Clamp(z, rect.yMin, rect.yMax - 1);
+                        for (int dx = -SlopeRun * 4; dx <= SlopeRun * 4; dx++)
+                            for (int dz = -SlopeRun * 4; dz <= SlopeRun * 4; dz++)
+                            {
+                                int cx = ex + dx, cz = ez + dz;
+                                if (!rect.Contains(new Vector2Int(cx, cz))) continue;
+                                int h = top[cx - rect.xMin, cz - rect.yMin];
+                                if (h <= level) continue;
+                                float dist = Mathf.Sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz));
+                                target = Mathf.Max(target, h - Mathf.CeilToInt(dist / SlopeRun - 0.5f));
+                            }
+                    }
+                    if (target <= level) continue;
+                    BlockValue surface = w.GetBlock(x, level, z);
+                    if (surface.isair || !surface.Block.shape.IsTerrain()) surface = dirt;
+                    for (int y = level + 1; y <= target; y++)
+                        if (w.GetBlock(x, y, z).isair) changes.Add(new BlockChangeInfo(new Vector3i(x, y, z), y == target ? surface : dirt, MarchingCubes.DensityTerrain));
+                }
+            if (changes.Count > 0) GameManager.Instance.SetBlocksRPC(changes);
+            Log.Out($"[Attrition] Extraction: {changes.Count} blocks of slope round the camp utilities");
         }
 
         /// <summary>
@@ -294,23 +357,8 @@ namespace Attrition
             var crop = new RectInt(Mathf.Max(0, best.x - 2), Mathf.Max(0, best.y - 2), 0, 0);
             crop.width = Mathf.Min(s.x, best.xMax + 2) - crop.x; crop.height = Mathf.Min(s.z, best.yMax + 2) - crop.y;
 
-            // The lot's ground: the height it is under the building (most often), made flat. Ground above it goes, dips are
-            // filled, so the piece sits level in the camp's flat ground instead of on a mound of its own.
-            var tops = new int[crop.width, crop.height];
-            var under = new Dictionary<int, int>();
-            for (int x = 0; x < crop.width; x++)
-                for (int z = 0; z < crop.height; z++)
-                {
-                    int t = -1;
-                    for (int y = s.y - 1; y >= 0 && t < 0; y--) { BlockValue b = pf.GetBlock(x + crop.x, y, z + crop.y); if (!b.isair && b.Block.shape.IsTerrain()) t = y; }
-                    tops[x, z] = t;
-                    if (t >= 0 && built[x + crop.x, z + crop.y]) under[t] = under.TryGetValue(t, out int c) ? c + 1 : 1;
-                }
-            int ground = under.Count > 0 ? under.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).First().Key : gy;
-            BlockValue dirt = Block.GetBlockValue("terrDirt");
-
             BlockValue mine = string.IsNullOrEmpty(ours) ? BlockValue.Air : Block.GetBlockValue(ours);
-            var piece = new Prefab(new Vector3i(crop.width, s.y, crop.height)) { yOffset = -(ground + 1) }; // pasted at level + 1 + yOffset: its ground at the camp's
+            var piece = new Prefab(new Vector3i(crop.width, s.y, crop.height)) { yOffset = pf.yOffset }; // its own ground, the buildings' foundation, kept
             for (int x = 0; x < crop.width; x++)
                 for (int z = 0; z < crop.height; z++)
                     for (int y = 0; y < s.y; y++)
@@ -327,17 +375,14 @@ namespace Attrition
                             b = m;
                             local = new Vector3i(x, y, z); // from the piece's corner, where it's pasted
                         }
-                        sbyte density = pf.GetDensity(ox, y, oz);
-                        if (y > ground && !b.isair && b.Block.shape.IsTerrain()) { b = BlockValue.Air; density = MarchingCubes.DensityAir; }        // the mound
-                        else if (y <= ground && y > tops[x, z] && b.isair) { b = dirt; density = MarchingCubes.DensityTerrain; }                     // a dip
                         piece.SetBlock(x, y, z, b);
-                        piece.SetDensity(x, y, z, density);
+                        piece.SetDensity(x, y, z, pf.GetDensity(ox, y, oz));
                         piece.SetTexture(x, y, z, pf.GetTexture(ox, y, oz));
                     }
-            // trees and plants that stood on the mound
+            // trees and plants with nothing under them
             for (int x = 0; x < crop.width; x++)
                 for (int z = 0; z < crop.height; z++)
-                    for (int y = ground + 1; y < s.y; y++)
+                    for (int y = 1; y < s.y; y++)
                     {
                         BlockValue b = piece.GetBlock(x, y, z);
                         if (b.isair || b.ischild || !(b.Block is BlockModelTree || b.Block is BlockPlant)) continue;
@@ -538,7 +583,7 @@ namespace Attrition
             if (!Extraction.On || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
             TryBuild(w);
             powerTick += dt;
-            if (powerTick >= 1f && ++widenTick % 5 == 0) { RaidCamp.WidenPieces(w); RaidCamp.Gates(w); if (widenTick % 60 == 0) RaidCamp.FloatingTrees(w); }
+            if (powerTick >= 1f && ++widenTick % 5 == 0) { RaidCamp.WidenPieces(w); RaidCamp.Gates(w); RaidCamp.WallDensity(w); if (widenTick % 60 == 0) RaidCamp.FloatingTrees(w); }
             if (powerTick >= 1f)
             {
                 powerTick = 0f;

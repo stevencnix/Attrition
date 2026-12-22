@@ -214,6 +214,26 @@ namespace Attrition
         }
 
         /// <summary>
+        /// Server: the wall above the ground had ground's density in camps built before 0.12.5, so the rock and earth
+        /// outside it showed through its face. Set to air's, once per loaded stretch; safe to call again and again.
+        /// </summary>
+        public static void WallDensity(World w)
+        {
+            if (!Extraction.CampBuilt || Extraction.Walls.width == 0) return;
+            int level = Extraction.Level;
+            var fix = new List<BlockChangeInfo>();
+            foreach (Vector2Int c in Perimeter(Extraction.Walls))
+                for (int y = level + 1; y <= level + WallHigh; y++)
+                {
+                    if (w.GetChunkFromWorldPos(new Vector3i(c.x, y, c.y)) == null) break;
+                    if (w.GetDensity(c.x, y, c.y) >= 0) continue;
+                    BlockValue b = w.GetBlock(c.x, y, c.y);
+                    if (b.Block.GetBlockName() == WallBlock) fix.Add(new BlockChangeInfo(new Vector3i(c.x, y, c.y), b, MarchingCubes.DensityAir));
+                }
+            if (fix.Count > 0) { GameManager.Instance.SetBlocksRPC(fix); Log.Out($"[Attrition] Extraction: {fix.Count} wall blocks no longer show the ground through"); }
+        }
+
+        /// <summary>
         /// Server: a gate in the middle of the west wall and of the east wall. Cut into a wall that doesn't have one yet
         /// (a camp built before there were gates too), so it's safe to call again and again.
         /// </summary>
@@ -480,7 +500,7 @@ namespace Attrition
             int i = 0;
             foreach (Vector2Int c in Perimeter(r))
             {
-                for (int y = level - 3; y <= level + WallHigh; y++) ring.Add(new BlockChangeInfo(new Vector3i(c.x, y, c.y), wall, MarchingCubes.DensityTerrain));
+                for (int y = level - 3; y <= level + WallHigh; y++) ring.Add(new BlockChangeInfo(new Vector3i(c.x, y, c.y), wall, y <= level ? MarchingCubes.DensityTerrain : MarchingCubes.DensityAir)); // ground density above it shows rock through the wall
                 if (++i % 10 == 0 && !lamp.isair) ring.Add(new BlockChangeInfo(new Vector3i(c.x, level + WallHigh + 1, c.y), lamp, MarchingCubes.DensityAir));
             }
             gm.SetBlocksRPC(ring);
