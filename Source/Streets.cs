@@ -116,6 +116,7 @@ namespace Attrition
             playerIndex = (playerIndex + 1) % players.Count; // take turns between players
             EntityPlayer p = players[playerIndex];
             if (p == null || !p.Spawned || p.IsDead()) return;
+            if (Extraction.RaidFull(w, p.position)) return; // a raid's streets are thinner, and empty for a minute after the drop
             foreach (ChunkAreaBiomeSpawnData sd in Population.AreasNear(w, p.position, Settings.StreetsRadius))
             {
                 if (sd?.chunk == null || !IsStreet(w, sd)) continue;
@@ -227,6 +228,7 @@ namespace Attrition
         }
 
         public static bool InGroup(int entityId) => memberOf.ContainsKey(entityId);
+
 
         /// <summary>A zombie fell in behind another: it joins the other's group, which is how a herd grows.</summary>
         public static bool Join(int followerId, int leaderId, int max)

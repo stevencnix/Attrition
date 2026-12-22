@@ -135,6 +135,7 @@ namespace Attrition
             public readonly List<Member> Members = new List<Member>();
             public ChunkManager.ChunkObserver Obs;
             public float ObsUntil;
+            public float DroppedAt = -1f; // Time.time of the drop in
             public bool Live => Members.Any(m => m.S == State.In || m.S == State.Away);
         }
 
@@ -838,7 +839,8 @@ namespace Attrition
             RaidLayout.MarkExfils(w, r.Zone);
             ExfilRules.Roll(w, r);
             r.Obs = obs; r.ObsUntil = Time.time + 30f;
-            Vector3 entry = r.Zone.Entry == Vector3.zero ? r.Zone.Center : r.Zone.Entry;
+            Vector3 entry = ClearOfBuildings(w, r.Zone, r.Zone.Entry == Vector3.zero ? r.Zone.Center : r.Zone.Entry);
+            r.DroppedAt = Time.time;
             int i = 0;
             foreach (Member m in r.Members)
             {
@@ -861,6 +863,100 @@ namespace Attrition
                 : string.Format(Loc("attritionRaidPouchN", "[ffd060]Secure pouch:[-] the last {0} slots of your toolbelt are kept if you die."), pouch));
             if (r.Left > 0f) Team.Chat(Players(w, r), string.Format(Loc("attritionRaidClockStart", "[ffd060]Raid:[-] you have {0} minutes. Anyone still in the zone when time runs out is missing in action and loses everything."), Mathf.RoundToInt(r.Left / 60f)));
             Log.Out($"[Attrition] Raid: {string.Join(", ", r.Members.Select(m => m.Name))} dropped into {r.Zone.Name}");
+        }
+
+        /// <summary>
+        /// Street zombies a raider may have about them (Streets): none for DropGrace seconds after the drop, then
+        /// RaidZombies plus RaidZombiesTier a tier. -1 for anyone not in a running raid (no limit).
+        /// </summary>
+        public static int StreetLimit(EntityPlayer p)
+        {
+            if (!On || p == null) return -1;
+            Raid r = RaidOf(Registry.PlayerId(p));
+            if (r == null || r.Ph != Phase.Running) return -1;
+            Member m = MemberOf(r, Registry.PlayerId(p));
+            if (m == null || m.S != State.In) return -1;
+            if (r.DroppedAt >= 0f && Time.time - r.DroppedAt < Settings.DropGrace) return 0;
+            return Settings.RaidZombies + Settings.RaidZombiesTier * (Mathf.Clamp(r.Zone.Tier, 1, 5) - 1);
+        }
+
+        public const float CrowdReach = 160f; // a raider's crowd: open-world zombies this near (an 80 m spawn area's far corner can be 170 m from them)
+        private static readonly Dictionary<int, (float at, int n)> crowd = new Dictionary<int, (float, int)>();
+
+        /// <summary>Open-world zombies (the game's and Streets', not a building's sleepers) alive within CrowdReach of a player; counted once a second.</summary>
+        private static int Crowd(World w, EntityPlayer p)
+        {
+            if (crowd.TryGetValue(p.entityId, out var c) && Time.time - c.at < 1f) return c.n;
+            int n = 0;
+            float r2 = CrowdReach * CrowdReach;
+            foreach (Entity e in w.Entities.list)
+                if (e is EntityEnemy z && !z.IsDead() && z.GetSpawnerSource() == EnumSpawnerSource.Biome && (z.position - p.position).sqrMagnitude <= r2) n++;
+            crowd[p.entityId] = (Time.time, n);
+            return n;
+        }
+
+        /// <summary>
+        /// True if no more open-world zombies should come out near this spot: a raider is within CrowdReach of it
+        /// who already has their raid's share about them (StreetLimit), or who dropped in less than DropGrace ago.
+        /// </summary>
+        public static bool RaidFull(World w, Vector3 pos)
+        {
+            if (!On || Raids.Count == 0 || w == null) return false;
+            float r2 = CrowdReach * CrowdReach;
+            foreach (Raid r in Raids)
+                foreach (Member m in r.Members)
+                {
+                    if (m.S != State.In || !(w.GetEntity(m.Id) is EntityPlayer p) || Flat(p.position - pos) * Flat(p.position - pos) > r2) continue;
+                    int limit = StreetLimit(p);
+                    if (limit >= 0 && Crowd(w, p) >= limit) return true;
+                }
+            return false;
+        }
+
+        /// <summary>
+        /// The drop point moved, if need be, to where no building stands within DropClear metres (its sleepers
+        /// wake as you land otherwise), keeping inside the zone and as near the planned spot as it can.
+        /// </summary>
+        private static Vector3 ClearOfBuildings(World w, RaidZone z, Vector3 entry)
+        {
+            if (Settings.DropClear <= 0f) return entry;
+            var boxes = new List<Rect>();
+            DynamicPrefabDecorator dec = GameManager.Instance.GetDynamicPrefabDecorator();
+            if (dec == null) return entry;
+            float near = z.Radius + 120f;
+            foreach (PrefabInstance pi in dec.allPrefabs)
+            {
+                Vector3 mid = pi.boundingBoxPosition.ToVector3() + pi.boundingBoxSize.ToVector3() * 0.5f;
+                if (Flat(mid - z.Center) > near) continue;
+                boxes.Add(new Rect(pi.boundingBoxPosition.x, pi.boundingBoxPosition.z, pi.boundingBoxSize.x, pi.boundingBoxSize.z));
+            }
+            float Clear(Vector3 v)
+            {
+                float best = float.MaxValue;
+                foreach (Rect b in boxes)
+                {
+                    float dx = Mathf.Max(b.xMin - v.x, 0f, v.x - b.xMax), dz = Mathf.Max(b.yMin - v.z, 0f, v.z - b.yMax);
+                    best = Mathf.Min(best, Mathf.Sqrt(dx * dx + dz * dz));
+                }
+                return best;
+            }
+            if (Clear(entry) >= Settings.DropClear) return entry;
+            // the nearest spot DropClear from every building; failing that (a packed district), the nearest a little way out of them all
+            float least = Mathf.Min(8f, Settings.DropClear);
+            Vector3 fallback = entry;
+            float fallbackRad = -1f, fallbackClear = Clear(entry);
+            for (float rad = 8f; rad <= 80f; rad += 8f)
+                for (int a = 0; a < 16; a++)
+                {
+                    float ang = a * Mathf.PI / 8f;
+                    Vector3 v = entry + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * rad;
+                    if (!z.Has(v)) continue;
+                    float c = Clear(v);
+                    if (c >= Settings.DropClear) { Log.Out($"[Attrition] Raid: drop in {z.Name} moved {rad:0} m to land {c:0} m from any building"); return v; }
+                    if (fallbackRad < 0f && c >= least || fallbackRad < 0f && fallbackClear < least && c > fallbackClear) { fallback = v; fallbackClear = c; if (c >= least) fallbackRad = rad; }
+                }
+            if (fallback != entry) Log.Out($"[Attrition] Raid: drop in {z.Name} moved {(fallback - entry).magnitude:0} m to land {fallbackClear:0} m from any building");
+            return fallback;
         }
 
         private static Vector3 CampSpot(World w)

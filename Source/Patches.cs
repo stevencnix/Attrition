@@ -24,6 +24,21 @@ namespace Attrition
         }
     }
 
+    /// <summary>
+    /// Extraction: the game's own open-world spawner keeps to a raid's share too (Extraction.RaidFull), as Streets
+    /// does: a town's packed count is for survival, a raid drops you in the middle of it.
+    /// </summary>
+    [HarmonyPatch(typeof(SpawnManagerBiomes), nameof(SpawnManagerBiomes.SpawnUpdate))]
+    public static class Patch_RaidShare
+    {
+        public static void Prefix(SpawnManagerBiomes __instance, ref bool _isSpawnEnemy, ChunkAreaBiomeSpawnData _spawnData)
+        {
+            if (!_isSpawnEnemy || _spawnData == null || !Extraction.On) return;
+            Vector3 mid = new Vector3(_spawnData.area.center.x, 0f, _spawnData.area.center.y);
+            if (Extraction.RaidFull(__instance.world, mid)) _isSpawnEnemy = false;
+        }
+    }
+
     /// <summary>Difficulty preset: scale an area's starting population (zombie lines only, not animals).</summary>
     [HarmonyPatch(typeof(ChunkAreaBiomeSpawnData), nameof(ChunkAreaBiomeSpawnData.ResetRespawn))]
     public static class Patch_Density
