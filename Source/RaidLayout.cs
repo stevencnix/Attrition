@@ -7,12 +7,11 @@ namespace Attrition
 {
     /// <summary>
     /// Extraction mode laid out from the map, so nobody has to set it up: the camp goes round the trader nearest the
-    /// middle of the map, the raid board beside it, and the zones are the biggest towns, each with an entry facing the
-    /// camp and exfil gates round its edge. Tier comes from the buildings' difficulty, plus one in snow and wasteland.
+    /// middle of the map, the district board beside it, and the districts are the biggest towns. Tier comes from the
+    /// buildings' difficulty, plus one in snow and wasteland.
     /// </summary>
     public static class RaidLayout
     {
-        public const string ExfilBlock = "attritionExfilMarker", FlareBlock = "attritionExfilFlare", SmokeBlock = "attritionExfilSmoke";
         public const string PostBlock = "attritionBoardPost";
         private const float Link = 70f;          // buildings this close belong to the same town
         private const int MinBuildings = 5;      // real buildings (tier 1+) a town needs
@@ -129,23 +128,12 @@ namespace Attrition
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (Town t in chosen.OrderBy(t => t.Tier).ThenBy(t => Extraction.Flat(t.Center - camp)))
             {
-                Vector3 toCamp = camp - t.Center; toCamp.y = 0f;
-                if (toCamp.sqrMagnitude < 1f) toCamp = Vector3.forward;
-                toCamp.Normalize();
                 string name = Name(t, camp);
                 for (int i = 2; names.Contains(name); i++) name = Name(t, camp) + " " + i;
                 names.Add(name);
-                var z = new RaidZone { Name = name, Center = t.Center, Radius = t.Radius, Tier = t.Tier, Entry = t.Center + toCamp * t.Radius * 0.85f };
-                int gates = t.Tier <= 2 ? 3 : 2;
-                float baseAngle = Mathf.Atan2(toCamp.z, toCamp.x);
-                for (int g = 0; g < gates; g++)
-                {
-                    float a = baseAngle + Mathf.PI * (gates == 3 ? 0.5f + 0.5f * g : (g == 0 ? 0.65f : 1.35f));
-                    z.Exfils.Add(t.Center + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * t.Radius * 0.85f);
-                }
-                Extraction.Zones.Add(z);
+                Extraction.Zones.Add(new RaidZone { Name = name, Center = t.Center, Radius = t.Radius, Tier = t.Tier });
             }
-            return $"camp at {(home != null ? "a trader" : "the middle of the map")} ({camp.x:0}, {camp.z:0}) radius {campR:0}; {Extraction.Zones.Count} zones from {towns.Count} towns: " +
+            return $"camp at {(home != null ? "a trader" : "the middle of the map")} ({camp.x:0}, {camp.z:0}) radius {campR:0}; {Extraction.Zones.Count} districts from {towns.Count} towns: " +
                    string.Join(", ", Extraction.Zones.Select(z => $"{z.Name} tier {z.Tier}"));
         }
 
@@ -260,237 +248,10 @@ namespace Attrition
             }
         }
 
-        /// <summary>What an exfil looks like: a helipad set down on levelled ground, flares burning at its corners and smoke
-        /// rising beside the lit marker you stand at, and its name on the compass.</summary>
-        public static readonly (string part, string key, string name)[] ExfilKinds =
-        {
-            ("part_helipad_01", "attritionExfilHeli", "Helipad exfil"),
-        };
-
-        /// <summary>Which kind exfil i of a zone is: the same on the server and every client.</summary>
-        public static int ExfilKind(RaidZone z, int i) => 0;
-
-        /// <summary>What exfils were built as before they were all helipads (same order and pick), so an old one can be cleared away.</summary>
-        private static readonly string[] OldParts =
-            { "part_helipad_01", "part_bus_stop_01", "roadblock_01", "part_armytruck_01", "part_wilderness_filler_02_tent_01", "part_bus_stop_02" };
-
-        private static int OldKind(RaidZone z, int i)
-        {
-            int h = 17;
-            foreach (char c in z.Name ?? "") h = h * 31 + c;
-            return (int)((uint)(h + i * 7) % (uint)OldParts.Length);
-        }
-
-        private static readonly HashSet<string> exfilChecked = new HashSet<string>();
-
-        private static readonly HashSet<string> exfilWaiting = new HashSet<string>();
-
-        /// <summary>
-        /// Server: build each of a zone's exfils that isn't there yet (its chunks have to be loaded and finished):
-        /// a spot near the planned one that's fairly flat and clear of buildings, the ground levelled, the part
-        /// set down, and the lit marker where you stand to get out. Safe to call again and again.
-        /// </summary>
-        public static void MarkExfils(World w, RaidZone z)
-        {
-            BlockValue marker = Block.GetBlockValue(ExfilBlock);
-            if (marker.isair) return;
-            bool moved = false;
-            for (int i = 0; i < z.Exfils.Count; i++)
-            {
-                Vector3 g = z.Exfils[i];
-                int x = Mathf.FloorToInt(g.x), zz = Mathf.FloorToInt(g.z);
-                string id = $"{z.Name}#{i}@{x},{zz}";
-                if (exfilChecked.Contains(id)) continue;
-                var kind = ExfilKinds[ExfilKind(z, i)];
-                var pf = new Prefab();
-                if (!pf.Load(kind.part)) { if (!HasMarker(w, x, zz)) PlainMarker(w, x, zz, marker); continue; }
-                int sx = pf.size.x, sz = pf.size.z;
-                if (!Ready(w, x - sx / 2 - 14, zz - sz / 2 - 14, sx + 28, sz + 28))
-                {
-                    if (exfilWaiting.Add(z.Name + i)) Log.Out($"[Attrition] Raid: exfil {i + 1} of {z.Name} waits for its ground to load");
-                    continue;
-                }
-                exfilWaiting.Remove(z.Name + i);
-                Vector2Int c;
-                if (HasMarker(w, x, zz))
-                {
-                    // Built already. An exfil from before they were all helipads (no flares by it) is cleared and built again where it stands.
-                    if (HasFlare(w, x, zz)) { exfilChecked.Add(id); continue; }
-                    ClearOld(w, z, i, x, zz);
-                    c = new Vector2Int(x, zz);
-                    Log.Out($"[Attrition] Raid: exfil {i + 1} of {z.Name} was a {OldParts[OldKind(z, i)]}; it becomes a helipad");
-                }
-                else c = BestSpot(w, x, zz, sx, sz);
-                if (c.x != x || c.y != zz) { z.Exfils[i] = new Vector3(c.x + 0.5f, 0f, c.y + 0.5f); moved = true; }
-                Vector3i at = Build(w, c.x, c.y, pf, marker, kind.part.Contains("helipad"));
-                Flares(w, c.x, c.y, pf, at);
-                exfilChecked.Add($"{z.Name}#{i}@{c.x},{c.y}");
-                Log.Out($"[Attrition] Raid: {kind.name} {i + 1} of {z.Name} built at {at}");
-            }
-            if (moved) { Extraction.SaveNow(); Extraction.SendMap(null); shownFor = null; }
-        }
-
-        private static bool HasMarker(World w, int x, int z)
-        {
-            if (w.GetChunkFromWorldPos(x, 0, z) == null) return true; // can't tell: leave it
-            int top = w.GetHeight(x, z) + 1;
-            for (int y = top; y > top - 10 && y > 1; y--)
-                if (w.GetBlock(x, y, z).Block.GetBlockName() == ExfilBlock) return true;
-            return false;
-        }
-
-        private static bool HasFlare(World w, int x, int z)
-        {
-            int top = w.GetHeight(x, z) + 1;
-            for (int dx = -8; dx <= 8; dx++)
-                for (int dz = -8; dz <= 8; dz++)
-                    for (int y = top - 6; y <= top + 3; y++)
-                        if (w.GetBlock(x + dx, y, z + dz).Block.GetBlockName() == FlareBlock) return true;
-            return false;
-        }
-
-        /// <summary>Takes away an old exfil's part and marker (everything that isn't ground over its footprint).</summary>
-        private static void ClearOld(World w, RaidZone z, int i, int x, int zz)
-        {
-            var old = new Prefab();
-            int sx = 10, sz = 10, sy = 8;
-            if (old.Load(OldParts[OldKind(z, i)])) { sx = old.size.x; sz = old.size.z; sy = old.size.y; }
-            int ground = RaidCamp.Ground(w, x, zz);
-            var changes = new List<BlockChangeInfo>();
-            for (int px = x - sx / 2 - 1; px <= x - sx / 2 + sx; px++)
-                for (int pz = zz - sz / 2 - 1; pz <= zz - sz / 2 + sz; pz++)
-                    for (int y = ground - 3; y <= ground + sy + 3; y++)
-                    {
-                        BlockValue b = w.GetBlock(px, y, pz);
-                        if (!b.isair && !b.Block.shape.IsTerrain()) changes.Add(new BlockChangeInfo(new Vector3i(px, y, pz), BlockValue.Air, MarchingCubes.DensityAir));
-                    }
-            if (changes.Count > 0) GameManager.Instance.SetBlocksRPC(changes);
-        }
-
-        /// <summary>Signal flares on cones at the pad's four corners, and a smoke column beside the marker: seen from far off, day or night.</summary>
-        private static void Flares(World w, int x, int z, Prefab pf, Vector3i marker)
-        {
-            BlockValue flare = Block.GetBlockValue(FlareBlock), smoke = Block.GetBlockValue(SmokeBlock);
-            if (flare.isair) return;
-            int x0 = x - pf.size.x / 2, z0 = z - pf.size.z / 2;
-            var spots = new List<(int x, int z, BlockValue b)>
-            {
-                (x0 + 1, z0 + 1, flare), (x0 + pf.size.x - 2, z0 + 1, flare),
-                (x0 + 1, z0 + pf.size.z - 2, flare), (x0 + pf.size.x - 2, z0 + pf.size.z - 2, flare),
-            };
-            if (!smoke.isair) spots.Add((marker.x + 2, marker.z, smoke));
-            foreach (var s in spots)
-            {
-                // the first free cell with something under it, from the top of the pad down
-                for (int y = marker.y + 2; y > marker.y - 6; y--)
-                {
-                    if (!w.GetBlock(s.x, y, s.z).isair || w.GetBlock(s.x, y - 1, s.z).isair) continue;
-                    w.SetBlockRPC(new Vector3i(s.x, y, s.z), s.b);
-                    break;
-                }
-            }
-        }
-
-        private static void PlainMarker(World w, int x, int z, BlockValue marker)
-        {
-            var at = new Vector3i(x, w.GetHeight(x, z) + 1, z);
-            if (w.GetBlock(at).isair) w.SetBlockRPC(at, marker);
-        }
-
-        private static bool Ready(World w, int x0, int z0, int sx, int sz)
-        {
-            for (int cx = World.toChunkXZ(x0); cx <= World.toChunkXZ(x0 + sx); cx++)
-                for (int cz = World.toChunkXZ(z0); cz <= World.toChunkXZ(z0 + sz); cz++)
-                    if (!(w.GetChunkSync(cx, cz) is Chunk ch) || ch.NeedsDecoration) return false;
-            return true;
-        }
-
-        /// <summary>Within 12 m of the planned spot: the footprint with the fewest built blocks on it and the flattest ground.</summary>
-        private static Vector2Int BestSpot(World w, int x, int z, int sx, int sz)
-        {
-            Vector2Int best = new Vector2Int(x, z);
-            float bestScore = float.MaxValue;
-            for (int dx = -12; dx <= 12; dx += 3)
-                for (int dz = -12; dz <= 12; dz += 3)
-                {
-                    int cx = x + dx, cz = z + dz, lo = int.MaxValue, hi = int.MinValue, built = 0;
-                    for (int px = cx - sx / 2 - 1; px <= cx - sx / 2 + sx; px += 2)
-                        for (int pz = cz - sz / 2 - 1; pz <= cz - sz / 2 + sz; pz += 2)
-                        {
-                            int gy = RaidCamp.Ground(w, px, pz);
-                            BlockValue b = w.GetBlock(px, gy, pz);
-                            if (!b.isair && !b.Block.shape.IsTerrain()) { built++; continue; }
-                            if (w.GetWater(px, gy + 1, pz).HasMass()) built++;
-                            lo = Mathf.Min(lo, gy); hi = Mathf.Max(hi, gy);
-                        }
-                    float score = built * 10f + (hi >= lo ? hi - lo : 20) * 3f + Mathf.Sqrt(dx * dx + dz * dz);
-                    if (score < bestScore) { bestScore = score; best = new Vector2Int(cx, cz); }
-                }
-            return best;
-        }
-
-        /// <summary>Levels the footprint, sets the part down centred on x, z and puts the marker where you stand. Returns the marker's spot.</summary>
-        private static Vector3i Build(World w, int x, int z, Prefab pf, BlockValue marker, bool onTop)
-        {
-            GameManager gm = GameManager.Instance;
-            bool physics = GameManager.bPhysicsActive;
-            GameManager.bPhysicsActive = false;
-            try
-            {
-                int sx = pf.size.x, sz = pf.size.z, x0 = x - sx / 2, z0 = z - sz / 2;
-                var hs = new List<int>();
-                for (int px = x0; px < x0 + sx; px += 2)
-                    for (int pz = z0; pz < z0 + sz; pz += 2) hs.Add(RaidCamp.Ground(w, px, pz));
-                hs.Sort();
-                int level = hs[hs.Count / 2];
-                BlockValue dirt = Block.GetBlockValue("terrDirt");
-                var changes = new List<BlockChangeInfo>();
-                for (int px = x0 - 1; px <= x0 + sx; px++)
-                    for (int pz = z0 - 1; pz <= z0 + sz; pz++)
-                    {
-                        int h = w.GetHeight(px, pz);
-                        for (int y = level + 1; y <= Mathf.Max(h, level + 1) + 1; y++)
-                            if (!w.GetBlock(px, y, pz).isair) changes.Add(new BlockChangeInfo(new Vector3i(px, y, pz), BlockValue.Air, MarchingCubes.DensityAir));
-                        BlockValue topb = w.GetBlock(px, level, pz);
-                        BlockValue fill = !topb.isair && topb.Block.shape.IsTerrain() ? topb : dirt;
-                        for (int y = level - 3; y <= level; y++)
-                        {
-                            BlockValue b = w.GetBlock(px, y, pz);
-                            if (b.isair || !b.Block.shape.IsTerrain()) changes.Add(new BlockChangeInfo(new Vector3i(px, y, pz), y == level ? fill : dirt, MarchingCubes.DensityTerrain));
-                        }
-                    }
-                if (changes.Count > 0) gm.SetBlocksRPC(changes);
-                pf.CopyIntoRPC(gm, new Vector3i(x0, level + 1 + pf.yOffset, z0), true);
-
-                // The marker: the first free cell with a floor under it, from the ground up, at the middle.
-                Vector3i at = new Vector3i(x, level + 1, z);
-                if (onTop)
-                {
-                    for (int y = level + pf.size.y + 1; y > level; y--)
-                        if (w.GetBlock(x, y, z).isair && !w.GetBlock(x, y - 1, z).isair) { at = new Vector3i(x, y, z); break; }
-                }
-                else
-                    for (int y = level + 1; y <= level + 8; y++)
-                        if (w.GetBlock(x, y, z).isair && w.GetBlock(x, y + 1, z).isair && !w.GetBlock(x, y - 1, z).isair) { at = new Vector3i(x, y, z); break; }
-                if (!w.GetBlock(at).isair) at = new Vector3i(x, w.GetHeight(x, z) + 1, z);
-                w.SetBlockRPC(at, marker);
-
-                var si = new StabilityInitializer(w);
-                var chunks = new List<Chunk>();
-                for (int cx = World.toChunkXZ(x0 - 2); cx <= World.toChunkXZ(x0 + sx + 2); cx++)
-                    for (int cz = World.toChunkXZ(z0 - 2); cz <= World.toChunkXZ(z0 + sz + 2); cz++)
-                        if (w.GetChunkSync(cx, cz) is Chunk ch) chunks.Add(ch);
-                foreach (Chunk ch in chunks) ch.ResetStability();
-                foreach (Chunk ch in chunks) si.DistributeStability(ch);
-                return at;
-            }
-            finally { GameManager.bPhysicsActive = physics; }
-        }
-
-        // ---- Compass markers for the exfils of the zone you're in (each player's own game) ----
+        // ---- The districts on the map, and the one you marked on the compass (each player's own game) ----
 
         private static readonly List<NavObject> shown = new List<NavObject>();
-        private static RaidZone shownFor;
+        private static string shownKey;
         private static float check;
 
         private static NavObject board;
@@ -505,44 +266,38 @@ namespace Attrition
             EntityPlayerLocal p = GameManager.Instance?.World?.GetPrimaryPlayer();
             ShowBoard(p);
             if (p != null) ShowCamp();
-            RaidZone z = p == null || p.IsDead() ? null : Extraction.ZoneAt(p.position);
-            bool raid = z != null && RaidClock.InRaid && RaidClock.Zone == z.Name;
-            int version = raid ? RaidClock.Version : -1;
-            if (z == shownFor && version == shownVersion) return;
+            if (p == null || NavObjectManager.Instance == null) return;
+            string key = RaidBoardView.Marked + "|" + string.Join(";", Extraction.Zones.Select(z => z.Name + z.Tier + z.Boss + z.Center));
+            if (key == shownKey) return;
             Unshow();
-            shownFor = z; shownVersion = version;
-            if (z == null || NavObjectManager.Instance == null) return;
-            for (int i = 0; i < z.Exfils.Count; i++)
+            shownKey = key;
+            foreach (RaidZone z in Extraction.Zones)
             {
-                Vector3 g = z.Exfils[i];
-                var kind = ExfilKinds[ExfilKind(z, i)];
-                string label = Loc.Get(kind.key, kind.name);
-                Color color = new Color(0.4f, 1f, 0.4f);
-                if (raid && i < RaidClock.Rules.Count) (label, color) = ExfilRules.Label(i, RaidClock.Rules[i], i < RaidClock.Open.Count && RaidClock.Open[i], label);
-                Vector3 at = new Vector3(g.x, p.position.y, g.z);
-                NavObject nav = NavObjectManager.Instance.RegisterNavObject("waypoint", at, "ui_game_symbol_run", hiddenOnCompass: false);
+                bool marked = z.Name == RaidBoardView.Marked;
+                NavObject nav = NavObjectManager.Instance.RegisterNavObject("waypoint", new Vector3(z.Center.x, p.position.y, z.Center.z), marked ? "ui_game_symbol_quest" : "ui_game_symbol_map_city", hiddenOnCompass: !marked);
                 if (nav == null) continue;
                 nav.UseOverrideColor = true;
-                nav.OverrideColor = color;
-                nav.name = label;
+                nav.OverrideColor = marked ? new Color(1f, 0.84f, 0.3f) : TierColor(z.Tier);
+                nav.name = $"{z.Name} {z.Stars}" + RaidBoardView.BossText(z.Boss, " - ");
                 shown.Add(nav);
-            }
-            if (raid && RaidClock.Switch.HasValue)
-            {
-                NavObject nav = NavObjectManager.Instance.RegisterNavObject("waypoint", RaidClock.Switch.Value.ToVector3() + new Vector3(0.5f, 1f, 0.5f), "ui_game_symbol_electric_power", hiddenOnCompass: false);
-                if (nav != null)
-                {
-                    nav.UseOverrideColor = true;
-                    nav.OverrideColor = new Color(1f, 0.85f, 0.2f);
-                    nav.name = Loc.Get("attritionExfilSwitchMark", "Power switch");
-                    shown.Add(nav);
-                }
             }
         }
 
-        private static int shownVersion = -1;
+        public static Color TierColor(int tier)
+        {
+            switch (Mathf.Clamp(tier, 1, 5))
+            {
+                case 1: return new Color(0.55f, 0.95f, 0.55f);
+                case 2: return new Color(0.85f, 0.95f, 0.45f);
+                case 3: return new Color(1f, 0.75f, 0.35f);
+                case 4: return new Color(1f, 0.5f, 0.3f);
+                default: return new Color(1f, 0.3f, 0.3f);
+            }
+        }
 
-        /// <summary>The raid board on the map and compass, always.</summary>
+
+
+        /// <summary>The district board on the map and compass, always.</summary>
         private static void ShowBoard(EntityPlayerLocal p)
         {
             if (NavObjectManager.Instance == null) return;
@@ -553,7 +308,7 @@ namespace Attrition
             if (board == null) return;
             board.UseOverrideColor = true;
             board.OverrideColor = new Color(1f, 0.84f, 0.3f);
-            board.name = Loc.Get("attritionRaidBoard", "Raid board");
+            board.name = Loc.Get("attritionRaidBoard", "District board");
             boardShownAt = at;
         }
 
@@ -603,7 +358,7 @@ namespace Attrition
         {
             foreach (NavObject n in shown) NavObjectManager.Instance?.UnRegisterNavObject(n);
             shown.Clear();
-            shownFor = null;
+            shownKey = null;
         }
     }
 }

@@ -50,12 +50,12 @@
 	    <has group="g" count="n"/>          n things of a <group> in the room (by words in their block names; the core doesn't count).
 	  value / value2 per level:
 	    * medstation: value = health a second to everyone in camp (the buffs buffAttritionBaseMed1-3 in Config/buffs.xml match);
-	    * restarea: value2 = seconds in camp since your last raid to leave rested (buffAttritionRested1-3);
-	    * workshop: value = share of every tool, weapon and worn piece mended, once after every raid;
-	    * inteldesk: value = how long a zone's cooldown is (1 = all of it);
+	    * restarea: value2 = seconds in camp you need before you leave rested (buffAttritionRested1-3);
+	    * workshop: value = share of every tool, weapon and worn piece mended, once each time you come home;
+	    * inteldesk: no value; level 1 shows on the district board which districts a boss holds, level 2 names the boss,
+	      level 3 follows the bosses that roam as well;
 	    * baseplans: value = how many blocks above the camp's ground the base may go, value2 = how deep. Before any plans: <base up down>.
 	    * securecase: value = how many of the last toolbelt slots you keep when you die (before any case: <base pouch>).
-	  A <cost> with fir="true" only takes items found in raid (brought home through an exfil; Source/RaidLoot.cs).
 	-->
 	<base up="8" down="4" pouch="1" />
 	<!-- Each thing counts once, for the first group here that it fits. -->
@@ -82,7 +82,7 @@
 		</level>
 		<level name="Med station: surgery" value="0.4">
 			<room floor="25" /><has group="bed" count="3" /><has group="light" count="3" /><has group="sink" /><has group="storage" count="2" />
-			<cost item="medicalFirstAidKit" count="5" fir="true" /><cost item="drugAntibiotics" count="5" fir="true" /><cost item="resourceElectricParts" count="10" />
+			<cost item="medicalFirstAidKit" count="5" /><cost item="drugAntibiotics" count="5" /><cost item="resourceElectricParts" count="10" />
 		</level>
 	</module>
 	<module kind="restarea" block="attritionBaseRestArea" broken="Rest area (not set up)">
@@ -96,7 +96,7 @@
 		</level>
 		<level name="Rest area: quarters" value2="180">
 			<room floor="25" /><has group="bed" count="4" /><has group="light" count="2" /><has group="storage" count="2" /><has group="chair" />
-			<cost item="resourceForgedSteel" count="10" /><cost item="resourceCloth" count="40" /><cost item="resourceElectricParts" count="5" fir="true" />
+			<cost item="resourceForgedSteel" count="10" /><cost item="resourceCloth" count="40" /><cost item="resourceElectricParts" count="5" />
 		</level>
 	</module>
 	<module kind="workshop" block="attritionBaseWorkshop" broken="Base workshop (not set up)">
@@ -110,21 +110,21 @@
 		</level>
 		<level name="Workshop: machine shop" value="1">
 			<room floor="25" /><has group="workbench" /><has group="forge" /><has group="light" count="3" /><has group="storage" count="4" />
-			<cost item="resourceForgedSteel" count="30" /><cost item="resourceMechanicalParts" count="30" fir="true" /><cost item="resourceElectricParts" count="15" fir="true" />
+			<cost item="resourceForgedSteel" count="30" /><cost item="resourceMechanicalParts" count="30" /><cost item="resourceElectricParts" count="15" />
 		</level>
 	</module>
 	<module kind="inteldesk" block="attritionBaseIntel" broken="Intel desk (not set up)">
-		<level name="Intel desk: maps on the wall" value="0.75">
+		<level name="Intel desk: maps on the wall">
 			<room floor="6" /><has group="table" /><has group="chair" /><has group="light" />
 			<cost item="resourcePaper" count="30" /><cost item="resourceElectricParts" count="10" />
 		</level>
-		<level name="Intel desk: radio room" value="0.5">
+		<level name="Intel desk: radio room">
 			<room floor="9" /><has group="table" /><has group="chair" /><has group="light" /><has group="computer" />
 			<cost item="resourceElectricParts" count="25" /><cost item="resourceScrapPolymers" count="30" /><cost item="resourceDuctTape" count="10" />
 		</level>
-		<level name="Intel desk: command post" value="0.3">
+		<level name="Intel desk: command post">
 			<room floor="12" /><has group="table" count="2" /><has group="chair" count="2" /><has group="light" count="2" /><has group="computer" count="2" /><has group="radio" />
-			<cost item="resourceElectricParts" count="40" fir="true" /><cost item="resourceForgedSteel" count="15" /><cost item="resourceMechanicalParts" count="20" fir="true" />
+			<cost item="resourceElectricParts" count="40" /><cost item="resourceForgedSteel" count="15" /><cost item="resourceMechanicalParts" count="20" />
 		</level>
 	</module>
 	<module kind="baseplans" block="attritionBasePlans" broken="Base plans (not drawn up)">
@@ -140,13 +140,13 @@
 	</module>
 	<module kind="securecase" block="attritionBaseSecure" broken="Secure case (not set up)">
 		<level name="Secure case: two slots" value="2">
-			<cost item="resourceForgedIron" count="30" /><cost item="resourceLeather" count="20" /><cost item="resourceSpring" count="5" fir="true" />
+			<cost item="resourceForgedIron" count="30" /><cost item="resourceLeather" count="20" /><cost item="resourceSpring" count="5" />
 		</level>
 		<level name="Secure case: three slots" value="3">
-			<cost item="resourceForgedSteel" count="20" /><cost item="resourceMechanicalParts" count="15" fir="true" /><cost item="resourceDuctTape" count="10" fir="true" />
+			<cost item="resourceForgedSteel" count="20" /><cost item="resourceMechanicalParts" count="15" /><cost item="resourceDuctTape" count="10" />
 		</level>
 		<level name="Secure case: four slots" value="4">
-			<cost item="resourceForgedSteel" count="40" /><cost item="resourceElectricParts" count="20" fir="true" /><cost item="resourceMechanicalParts" count="25" fir="true" />
+			<cost item="resourceForgedSteel" count="40" /><cost item="resourceElectricParts" count="20" /><cost item="resourceMechanicalParts" count="25" />
 		</level>
 	</module>
 </campUpgrades>

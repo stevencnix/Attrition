@@ -75,7 +75,7 @@ namespace Attrition
             return n;
         }
 
-        public static void Clear() { RoomLevel.Clear(); RoomNote.Clear(); inCamp.Clear(); repaired.Clear(); }
+        public static void Clear() { RoomLevel.Clear(); RoomNote.Clear(); inCamp.Clear(); repaired.Clear(); home.Clear(); }
 
         // ------------------------------------------------------------ levels
 
@@ -102,8 +102,28 @@ namespace Attrition
         public static int HeightCap() { int l = Working(Plans); return l > 0 ? Mathf.RoundToInt(Value(Plans, l)) : BaseUp; }
         public static int DepthCap() { int l = Working(Plans); return l > 0 ? Mathf.RoundToInt(Value(Plans, l, true)) : BaseDown; }
 
-        /// <summary>A raid's cooldown, shortened by the intel desk.</summary>
-        public static float CooldownScale() { int l = Working(Intel); return l > 0 ? Mathf.Clamp(Value(Intel, l), 0.05f, 1f) : 1f; }
+        /// <summary>
+        /// Server: what the intel desk knows of each district's boss, onto the districts: level 1 that a boss holds it,
+        /// 2 which boss, 3 the roaming bosses too, wherever they are now. True if anything changed.
+        /// </summary>
+        public static bool KnowBosses(List<RaidZone> zones)
+        {
+            int l = Working(Intel);
+            bool changed = false;
+            foreach (RaidZone z in zones)
+            {
+                string know = "";
+                if (l > 0)
+                    foreach (Bosses.Record r in Bosses.All)
+                    {
+                        if (r.Dead || r.Test || (r.Roams && l < 3) || !z.Has(r.Pos)) continue;
+                        know = l >= 2 ? Bosses.Name(r.Kind) : "?";
+                        break;
+                    }
+                if (z.Boss != know) { z.Boss = know; changed = true; }
+            }
+            return changed;
+        }
 
         // ------------------------------------------------------------ the core blocks
 
@@ -283,14 +303,22 @@ namespace Attrition
             int med = Mathf.Min(CampWorkshop.Levels.TryGetValue(Med, out int ml) ? ml : 0, RoomLevel.TryGetValue(Med, out int mr) ? mr : 0);
             foreach (EntityPlayer p in w.Players.list)
             {
-                if (p == null || p.IsDead() || !Extraction.InCamp(p.position)) continue;
+                if (p == null || p.IsDead()) continue;
+                if (!Extraction.InCamp(p.position))
+                {
+                    if (home.Remove(p.entityId)) LeftCamp(p, Registry.PlayerId(p));
+                    continue;
+                }
+                home.Add(p.entityId);
                 inCamp[p.entityId] = (inCamp.TryGetValue(p.entityId, out float t) ? t : 0f) + step;
                 if (med > 0) p.Buffs.AddBuff("buffAttritionBaseMed" + Mathf.Min(med, 3));
             }
         }
 
-        /// <summary>Server: a player drops into a raid: rested if they spent long enough in camp and the base has a rest area; their repair is ready again.</summary>
-        public static void DroppedIn(EntityPlayer p, string pid)
+        private static readonly HashSet<int> home = new HashSet<int>(); // in camp at the last look
+
+        /// <summary>Server: a player heads out of camp: rested if they spent long enough in it and the base has a rest area; their repair is ready again.</summary>
+        public static void LeftCamp(EntityPlayer p, string pid)
         {
             if (p == null) return;
             int rest = Mathf.Min(CampWorkshop.Levels.TryGetValue(Rest, out int rl) ? rl : 0, RoomLevel.TryGetValue(Rest, out int rr) ? rr : 0);
@@ -370,9 +398,11 @@ namespace Attrition
             switch (d.Kind)
             {
                 case Med: what = work > 0 ? string.Format(Loc.Get("attritionBaseMedLine", "Heals everyone in camp by {0} health a minute."), Mathf.RoundToInt(Value(Med, work) * 60f)) : ""; break;
-                case Rest: what = work > 0 ? string.Format(Loc.Get("attritionBaseRestLine", "{0} minutes in camp and you leave for your next raid rested."), Mathf.RoundToInt(Value(Rest, work, true) / 60f)) : ""; break;
-                case Shop: what = work > 0 ? string.Format(Loc.Get("attritionBaseShopLine", "Mends your belt and what you wear by {0}%, once after every raid."), Mathf.RoundToInt(Value(Shop, work) * 100f)) : ""; break;
-                case Intel: what = work > 0 ? string.Format(Loc.Get("attritionBaseIntelLine", "Zones can be raided again {0}% sooner."), Mathf.RoundToInt((1f - CooldownScaleAt(work)) * 100f)) : ""; break;
+                case Rest: what = work > 0 ? string.Format(Loc.Get("attritionBaseRestLine", "{0} minutes in camp and you head out rested."), Mathf.RoundToInt(Value(Rest, work, true) / 60f)) : ""; break;
+                case Shop: what = work > 0 ? string.Format(Loc.Get("attritionBaseShopLine", "Mends your belt and what you wear by {0}%, once each time you come home."), Mathf.RoundToInt(Value(Shop, work) * 100f)) : ""; break;
+                case Intel: what = work <= 0 ? "" : work == 1 ? Loc.Get("attritionBaseIntelLine1", "The district board shows which towns a boss holds.")
+                    : work == 2 ? Loc.Get("attritionBaseIntelLine2", "The district board names the boss in each town.")
+                    : Loc.Get("attritionBaseIntelLine3", "The district board names every boss, the roaming ones too."); break;
                 case Case: what = string.Format(Loc.Get("attritionBaseCaseLine", "If you die, you keep the last {0} slots of your toolbelt."), work > 0 ? Mathf.RoundToInt(Value(Case, work)) : BasePouch); break;
                 case Plans: what = string.Format(Loc.Get("attritionBasePlansLine", "The base may go {0} blocks up and {1} down."), work > 0 ? Mathf.RoundToInt(Value(Plans, work)) : BaseUp, work > 0 ? Mathf.RoundToInt(Value(Plans, work, true)) : BaseDown); break;
                 default: what = ""; break;
@@ -381,7 +411,6 @@ namespace Attrition
             return head + (what.Length > 0 ? " " + what : "");
         }
 
-        private static float CooldownScaleAt(int l) => Mathf.Clamp(Value(Intel, l), 0.05f, 1f);
     }
 
     /// <summary>Player to server: the workshop's repair, or that it wasn't needed.</summary>

@@ -306,24 +306,16 @@
 
 	<!-- Extraction mode (prototype, off by default). Needs a fresh world. The camp is one walled compound built
 	     when the world starts, on open forest ground near the middle of the map: the five traders' own buildings
-	     across the north, a plaza with the raid board, and the players' section in the south (a build yard, the
-	     only place in camp you can build, and a strip kept for the workshop). The wall can't be broken and the
-	     rest of camp is protected like a trader's compound. The biggest towns are the zones. Raid from the board;
-	     get home alive through an exfil gate. Turns off PvP, revenants, base alarms and the vanilla blood moon,
-	     and makes death drop everything. Admins can change the layout with the console command atraid.
-	     sealed: false = players can walk out of camp through its gates (west and east walls). true = the only way out of camp is a raid (anyone outside who isn't raiding is put back, and
-	     exfil gates always bring you home). zones: how many towns become zones. buildYard: how deep the
-	     players' section is, in metres. countdown: seconds from everyone ready to the drop. exfilSeconds:
-	     seconds to stand at a gate. exfilHome: (when not sealed) true = the gate sends you to camp, false = it
-	     lets you out and you walk home. edgeGrace / edgeDamage: seconds outside a zone (not through a gate)
-	     before it hurts, and how much each second. awayGrace: seconds a disconnected player's body waits in
-	     the zone. cooldown: seconds before the same players can raid the same zone again. When a raid ends
-	     the whole zone is regenerated from the map once nobody is near; at drop-in its buildings are reset
-	     too. resetTerrain: also rebuild the ground at drop-in (loses trees; leave false). raidTime: minutes a raid
-	     lasts in a tier 1 zone; raidTimeTier: how many fewer for each tier up (45, 40, 35, 30, 25). Anyone still in
-	     the zone when the clock runs out is missing in action: they die there and lose what they carried. raidTime="0": no clock. exfilPay: Dukes a pay exfil's pilot wants. exfilChance: how often (0 to 1) a chance exfil is running. campRadius: only
-	     for camps without a wall. -->
-	<Extraction enabled="false" sealed="false" zones="8" buildYard="50" campRadius="60" countdown="10" exfilSeconds="10" exfilHome="true" edgeGrace="10" edgeDamage="5" awayGrace="300" cooldown="1800" raidTime="45" raidTimeTier="5" exfilPay="500" exfilChance="0.5" resetTerrain="false" />
+	     across the north, a plaza with the district board, and the players' section in the south (a build yard,
+	     the only place in camp you can build, and a strip kept for the workshop). The wall can't be broken and the
+	     rest of camp is protected like a trader's compound; no zombie or animal gets in. The biggest towns are
+	     districts, by tier, on the board and the map. You go out through the gates (west and east walls) on foot or
+	     by vehicle, and come home with what you found: the world never resets, so what you clear stays cleared.
+	     No building in the districts. Turns off PvP, revenants, base alarms and the vanilla blood moon, and makes
+	     death drop everything (the secure pouch keeps the last toolbelt slot). Admins can change the layout with
+	     the console command atraid. zones: how many towns become districts. buildYard: how deep the players'
+	     section is, in metres. campRadius: only for camps without a wall. -->
+	<Extraction enabled="false" zones="8" buildYard="50" campRadius="60" />
 
 	<!-- New Game+: reclaim goalPercent of the county's districts to unlock the next run. Your next
 	     character in a NEW world starts from nothing (no items, levels or recipes) but learns

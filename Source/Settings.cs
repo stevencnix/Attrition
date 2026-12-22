@@ -123,12 +123,9 @@ namespace Attrition
         public static bool Downed = true;
         public static float DownedSeconds = 30f, DownedHitCost = 3f, ReviveSeconds = 5f, ReviveHealth = 0.3f, DownedAgain = 120f, DownedMateRange = 60f;
         public static bool BaseAlarms = true;
-        public static bool Extraction = false, ExfilHome = true, ResetTerrain = false, Sealed = false;
+        public static bool Extraction = false;
         public static int RaidZones = 8, BuildArea = 50;
-        public static int ExfilPay = 500;                  // Dukes the pilot wants at a pay exfil
-        public static float ExfilChance = 0.5f;            // how often a chance exfil is running
-        public static float RaidTime = 45f, RaidTimeTier = 5f; // minutes a raid lasts in a tier 1 zone, and how many fewer each tier up (0 = no clock)
-        public static float CampRadius = 60f, RaidCountdown = 10f, ExfilSeconds = 10f, EdgeGrace = 10f, EdgeDamage = 5f, AwayGrace = 300f, ZoneCooldown = 1800f;
+        public static float CampRadius = 60f;
         public static int AlarmHorde = 12;
         public static float AlarmCooldown = 600f;
 
@@ -552,20 +549,7 @@ namespace Attrition
                 {
                     Extraction = AttrBool(ex, "enabled", Extraction);
                     CampRadius = Mathf.Max(30f, Float(ex, "campRadius", CampRadius));
-                    RaidCountdown = Mathf.Max(3f, Float(ex, "countdown", RaidCountdown));
-                    ExfilSeconds = Mathf.Max(1f, Float(ex, "exfilSeconds", ExfilSeconds));
-                    ExfilHome = AttrBool(ex, "exfilHome", ExfilHome);
-                    EdgeGrace = Float(ex, "edgeGrace", EdgeGrace);
-                    EdgeDamage = Float(ex, "edgeDamage", EdgeDamage);
-                    AwayGrace = Mathf.Max(30f, Float(ex, "awayGrace", AwayGrace));
-                    ZoneCooldown = Float(ex, "cooldown", ZoneCooldown);
-                    RaidTime = Mathf.Max(0f, Float(ex, "raidTime", RaidTime));
-                    RaidTimeTier = Mathf.Max(0f, Float(ex, "raidTimeTier", RaidTimeTier));
-                    ExfilPay = Mathf.Max(0, Mathf.RoundToInt(Float(ex, "exfilPay", ExfilPay)));
-                    ExfilChance = Mathf.Clamp01(Float(ex, "exfilChance", ExfilChance));
-                    ResetTerrain = AttrBool(ex, "resetTerrain", ResetTerrain);
                     RaidZones = Mathf.Clamp(Mathf.RoundToInt(Float(ex, "zones", RaidZones)), 1, 30);
-                    Sealed = AttrBool(ex, "sealed", Sealed);
                     BuildArea = Mathf.Clamp(Mathf.RoundToInt(Float(ex, "buildYard", BuildArea)), 0, 100);
                 }
                 XElement eh = root.Element("EarlyHunger");

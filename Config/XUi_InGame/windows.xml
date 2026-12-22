@@ -54,15 +54,8 @@
 	</window>
 	</append>
 
-	<!-- Extraction mode: the raid board (Source/RaidBoard.cs). Click a zone, then Pick zone; everyone in the party presses Ready. -->
+	<!-- Extraction mode: the district board (Source/RaidBoard.cs). Click a district, then Mark on map. -->
 	<append xpath="/windows">
-	<!-- Extraction mode: the raid clock, top middle of the HUD while you're in a zone (Source/RaidClock.cs). -->
-	<window name="windowAttritionRaidClock" anchor="Top" pos="-200,-110" width="400" height="34" depth="-20" controller="Attrition.RaidClock, Attrition" cursor_area="false">
-		<rect name="box" visible="{clockvis}">
-			<sprite depth="1" name="bg" width="400" height="34" color="0,0,0,150" type="sliced" />
-			<label depth="3" name="text" pos="0,-5" width="400" height="26" font_size="24" justify="center" color="{clockcolor}" text="{clocktext}" />
-		</rect>
-	</window>
 	<window name="windowAttritionRaidBoard" anchor="Center" pos="-390,330" width="780" height="660" depth="30" controller="Attrition.RaidBoard, Attrition" cursor_area="true">
 		<rect name="frame" depth="1">
 			<sprite depth="1" name="bg" width="780" height="660" color="20,18,16,235" type="sliced" />
@@ -79,9 +72,8 @@
 			<label depth="3" name="more" pos="14,-430" width="750" height="24" font_size="20" justify="left" color="190,190,190" text="{more}" />
 			<label depth="3" name="status" pos="14,-456" width="750" height="120" font_size="22" justify="left" color="235,235,235" text="{status}" />
 			<label depth="3" name="note" pos="14,-560" width="750" height="40" font_size="22" justify="left" color="255,170,90" text="{note}" />
-			<labeledbutton name="btnPick" depth="3" pos="10,-606" width="180" height="46" font_size="26" caption_key="attritionRaidPick" />
-			<labeledbutton name="btnReady" depth="3" pos="200,-606" width="180" height="46" font_size="26" caption_key="attritionRaidReady" />
-			<labeledbutton name="btnCancel" depth="3" pos="390,-606" width="180" height="46" font_size="26" caption_key="attritionRaidCancel" />
+			<labeledbutton name="btnPick" depth="3" pos="10,-606" width="250" height="46" font_size="26" caption_key="attritionDistrictMark" />
+			<labeledbutton name="btnCancel" depth="3" pos="270,-606" width="250" height="46" font_size="26" caption_key="attritionDistrictClear" />
 			<labeledbutton name="btnClose" depth="3" pos="590,-606" width="180" height="46" font_size="26" caption_key="attritionRaidClose" />
 		</rect>
 	</window>

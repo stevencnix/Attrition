@@ -502,10 +502,9 @@
 			<property name="DescriptionKey" value="attritionBaseSecureDesc" />
 			<property name="SortOrder1" value="B900" />
 		</block>
-		<!-- Extraction mode: the power switch a raid's power exfils need (Source/ExfilRules.cs). -->
+		<!-- Extraction mode's old exfils (removed): their blocks stay defined so worlds that have them still load. -->
 		<block name="attritionExfilSwitch">
 			<property name="Extends" value="electricalBox02" />
-			<property name="Class" value="Attrition.AttritionExfilSwitch, Attrition" />
 			<property name="CreativeMode" value="Dev" />
 			<property name="MaxDamage" value="1000000" />
 			<property name="CanPickup" value="false" />

@@ -36,9 +36,7 @@ namespace Attrition
             ModEvents.GameUpdate.RegisterHandler(RaidLoot.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(CampDistant.OnUpdate);
             ModEvents.WorldShuttingDown.RegisterHandler(Extraction.OnWorldShuttingDown);
-            ModEvents.ChatMessage.RegisterHandler(Extraction.OnChat);
             ModEvents.PlayerSpawnedInWorld.RegisterHandler(Extraction.OnSpawned);
-            ModEvents.PlayerDisconnected.RegisterHandler(Extraction.OnDisconnected);
             ModEvents.GameUpdate.RegisterHandler((ref ModEvents.SGameUpdateData _d) => ClaimStorage.Tick());
             Compatibility.Check();
             Log.Out("[Attrition] Loaded");
