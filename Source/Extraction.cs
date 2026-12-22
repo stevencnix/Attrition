@@ -1189,6 +1189,7 @@ namespace Attrition
         private bool boardPlaced, on;
         private RectInt yard;
         private RectInt walls;
+        private int level;
         private readonly List<CampPiece> pieces = new List<CampPiece>();
         private readonly List<RaidZone> zones = new List<RaidZone>();
 
@@ -1198,7 +1199,7 @@ namespace Attrition
         {
             hasCamp = Extraction.HasCamp; camp = Extraction.Camp; campRadius = Extraction.CampRadius;
             boardAt = Extraction.BoardAt; boardPlaced = Extraction.BoardPlaced; on = Extraction.On;
-            yard = Extraction.BuildArea; walls = Extraction.Walls; pieces.Clear(); pieces.AddRange(Extraction.Pieces);
+            yard = Extraction.BuildArea; walls = Extraction.Walls; level = Extraction.Level; pieces.Clear(); pieces.AddRange(Extraction.Pieces);
             zones.Clear(); zones.AddRange(Extraction.Zones);
             return this;
         }
@@ -1225,6 +1226,7 @@ namespace Attrition
                 for (int j = 0; j < e; j++) z.Exfils.Add(R(br));
                 zones.Add(z);
             }
+            level = br.ReadInt32();
         }
 
         public override void write(PooledBinaryWriter bw)
@@ -1245,6 +1247,7 @@ namespace Attrition
                 w.Write(z.Exfils.Count);
                 foreach (Vector3 e in z.Exfils) W(w, e);
             }
+            w.Write(level);
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)
@@ -1253,7 +1256,7 @@ namespace Attrition
             Extraction.FromServer(on);
             Extraction.HasCamp = hasCamp; Extraction.Camp = camp; Extraction.CampRadius = campRadius;
             Extraction.BoardAt = boardAt; Extraction.BoardPlaced = boardPlaced;
-            Extraction.BuildArea = yard; Extraction.Walls = walls; Extraction.Pieces.Clear(); Extraction.Pieces.AddRange(pieces);
+            Extraction.BuildArea = yard; Extraction.Walls = walls; Extraction.Level = level; Extraction.Pieces.Clear(); Extraction.Pieces.AddRange(pieces);
             Extraction.Zones.Clear(); Extraction.Zones.AddRange(zones);
             Log.Out($"[Attrition] Extraction map: camp {(hasCamp ? camp.ToString() : "none")}, {zones.Count} zones");
         }
