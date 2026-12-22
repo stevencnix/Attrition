@@ -8,7 +8,7 @@ VERSION=$(sed -n 's/.*<Version value="\([^"]*\)".*/\1/p' ModInfo.xml)
 dotnet build Source -c Release -nologo -v q
 STAGE="$(mktemp -d)"
 mkdir -p "$STAGE/Attrition"
-cp -r ModInfo.xml Attrition.dll settings.xml skills.xml README.md CHANGELOG.md Config Models build.sh build.cmd build.ps1 "$STAGE/Attrition/"
+cp -r ModInfo.xml Attrition.dll settings.xml skills.xml camp_upgrades.xml README.md CHANGELOG.md Config Models build.sh build.cmd build.ps1 "$STAGE/Attrition/"
 # Source too, so anyone can rebuild the DLL against their own game version (build.cmd / build.sh).
 mkdir -p "$STAGE/Attrition/Source"
 cp Source/*.cs Source/Attrition.csproj "$STAGE/Attrition/Source/"

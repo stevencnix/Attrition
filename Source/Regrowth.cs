@@ -55,6 +55,7 @@ namespace Attrition
             Kind k = KindOf(bv.Block);
             if (k == Kind.None) return;
             if (w.GetPOIAtPosition(pos.ToVector3()) != null) return; // POI decoration: not ours to regrow
+            if (Extraction.On && Extraction.InCamp(pos.ToVector3())) return; // the extraction camp's cleared ground stays clear
             ulong due = w.worldTime + (ulong)(DelayDays(k) * 24000f);
             if (pending.TryGetValue(pos, out Rec r)) { r.Due = due; return; } // keep the original (the tree, not its stump)
             pending[pos] = new Rec { Block = bv.Block.GetBlockName(), Due = due, Kind = k };
@@ -89,7 +90,9 @@ namespace Attrition
                 bool claimed = claims.Any(c => Mathf.Abs(c.x - pos.x) <= half && Mathf.Abs(c.z - pos.z) <= half);
                 BlockValue below = w.GetBlock(pos + Vector3i.down);
                 BlockValue grow = Block.GetBlockValue(r.Block);
-                if (!free || claimed || below.isair || grow.isair || Built(w, pos, r.Kind))
+                bool ground = !below.isair && below.Block.shape.IsTerrain(); // on the ground, never on a floor or in the air
+                bool camp = Extraction.On && Extraction.InCamp(pos.ToVector3());
+                if (!free || claimed || !ground || camp || grow.isair || Built(w, pos, r.Kind))
                 {
                     pending.Remove(pos); dropped++; // built over, claimed, dug out, or unknown block
                     continue;

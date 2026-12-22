@@ -194,5 +194,64 @@
 		<buff name="buffAttritionTrophyRime" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="HypothermalResist" operation="base_add" value="15"/><passive_effect name="ElementalDamageResist" operation="base_add" value="25" tags="cold"/></effect_group></buff>
 		<buff name="buffAttritionTrophyHalflife" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="StaminaChangeOT" operation="perc_add" value=".08"/></effect_group></buff>
 		<buff name="buffAttritionTrophyHarvest" hidden="true" remove_on_death="false"><stack_type value="ignore"/><duration value="0"/><effect_group><passive_effect name="EntityDamage" operation="perc_add" value=".06"/><passive_effect name="HealthMax" operation="base_add" value="15"/></effect_group></buff>
+		<buff name="buffAttritionDropIn" name_key="buffAttritionDropIn" description_key="buffAttritionDropInDesc" icon="ui_game_symbol_run" icon_color="255,210,96" remove_on_death="true">
+			<stack_type value="replace"/>
+			<duration value="8"/>
+			<effect_group>
+				<passive_effect name="GeneralDamageResist" operation="base_add" value="1"/>
+				<passive_effect name="PhysicalDamageResist" operation="base_add" value="200"/>
+				<passive_effect name="ElementalDamageResist" operation="base_add" value="200"/>
+				<triggered_effect trigger="onSelfBuffStart" action="ModifyScreenEffect" effect_name="Dark" intensity="1" fade="0"/>
+				<triggered_effect trigger="onSelfBuffStart" action="ModifyScreenEffect" effect_name="Dark" intensity="0" fade="4"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="ModifyScreenEffect" effect_name="Dark" intensity="0" fade="0"/>
+			</effect_group>
+		</buff>
+		<!-- Extraction base (Source/CampBase.cs): the med station heals everyone in camp, the rest area leaves you rested for a raid. -->
+		<buff name="buffAttritionBaseMed1" name_key="buffAttritionBaseMedName" description_key="buffAttritionBaseMedDesc" icon="ui_game_symbol_add" icon_color="90,220,120">
+			<stack_type value="replace"/>
+			<duration value="12"/>
+			<effect_group>
+				<passive_effect name="HealthChangeOT" operation="base_add" value="0.1"/>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionBaseMed2" name_key="buffAttritionBaseMedName" description_key="buffAttritionBaseMedDesc" icon="ui_game_symbol_add" icon_color="90,220,120">
+			<stack_type value="replace"/>
+			<duration value="12"/>
+			<effect_group>
+				<passive_effect name="HealthChangeOT" operation="base_add" value="0.2"/>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionBaseMed3" name_key="buffAttritionBaseMedName" description_key="buffAttritionBaseMedDesc" icon="ui_game_symbol_add" icon_color="90,220,120">
+			<stack_type value="replace"/>
+			<duration value="12"/>
+			<effect_group>
+				<passive_effect name="HealthChangeOT" operation="base_add" value="0.4"/>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionRested1" name_key="buffAttritionRestedName" description_key="buffAttritionRestedDesc1" icon="ui_game_symbol_run" icon_color="120,200,255">
+			<stack_type value="replace"/>
+			<duration value="1800"/>
+			<effect_group>
+				<passive_effect name="StaminaChangeOT" operation="perc_add" value="0.15"/>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionRested2" name_key="buffAttritionRestedName" description_key="buffAttritionRestedDesc2" icon="ui_game_symbol_run" icon_color="120,200,255">
+			<stack_type value="replace"/>
+			<duration value="1800"/>
+			<effect_group>
+				<passive_effect name="StaminaChangeOT" operation="perc_add" value="0.25"/>
+				<passive_effect name="FoodLossPerStaminaPointGained" operation="perc_add" value="-0.15"/>
+				<passive_effect name="WaterLossPerStaminaPointGained" operation="perc_add" value="-0.15"/>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionRested3" name_key="buffAttritionRestedName" description_key="buffAttritionRestedDesc3" icon="ui_game_symbol_run" icon_color="120,200,255">
+			<stack_type value="replace"/>
+			<duration value="1800"/>
+			<effect_group>
+				<passive_effect name="StaminaChangeOT" operation="perc_add" value="0.35"/>
+				<passive_effect name="FoodLossPerStaminaPointGained" operation="perc_add" value="-0.25"/>
+				<passive_effect name="WaterLossPerStaminaPointGained" operation="perc_add" value="-0.25"/>
+			</effect_group>
+		</buff>
 	</append>
 </configs>

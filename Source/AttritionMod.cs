@@ -31,6 +31,12 @@ namespace Attrition
             ModEvents.GameUpdate.RegisterHandler(Team.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(Team.OnMarkerUpdate);
             ModEvents.GameUpdate.RegisterHandler(Downed.OnUpdate);
+            ModEvents.GameUpdate.RegisterHandler(Extraction.OnUpdate);
+            ModEvents.GameUpdate.RegisterHandler(RaidLayout.OnUpdate);
+            ModEvents.GameUpdate.RegisterHandler(RaidLoot.OnUpdate);
+            ModEvents.GameUpdate.RegisterHandler(CampDistant.OnUpdate);
+            ModEvents.WorldShuttingDown.RegisterHandler(Extraction.OnWorldShuttingDown);
+            ModEvents.PlayerSpawnedInWorld.RegisterHandler(Extraction.OnSpawned);
             ModEvents.GameUpdate.RegisterHandler((ref ModEvents.SGameUpdateData _d) => ClaimStorage.Tick());
             Compatibility.Check();
             Log.Out("[Attrition] Loaded");
@@ -65,6 +71,7 @@ namespace Attrition
             Arrivals.Tick(w);
             Team.Tick(w, dt);
             AreaSync.Tick(w, dt);
+            Extraction.Tick(w, dt);
         }
 
         private static bool joining;
@@ -119,7 +126,9 @@ namespace Attrition
             AreaCache.Clear();
             Team.Clear();
             Downed.Clear();
+            Extraction.Clear();
             Registry.Init(GameManager.Instance.World);
+            Extraction.Begin(GameManager.Instance.World);
 
             if (Settings.MaxAliveZombies > 0 && SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
             {

@@ -53,4 +53,41 @@
 		</rect>
 	</window>
 	</append>
+
+	<!-- Extraction mode: the district board (Source/RaidBoard.cs). Click a district, then Mark on map. -->
+	<append xpath="/windows">
+	<window name="windowAttritionRaidBoard" anchor="Center" pos="-390,330" width="780" height="660" depth="30" controller="Attrition.RaidBoard, Attrition" cursor_area="true">
+		<rect name="frame" depth="1">
+			<sprite depth="1" name="bg" width="780" height="660" color="20,18,16,235" type="sliced" />
+			<label depth="3" name="title" pos="14,-10" width="500" height="40" font_size="34" justify="left" color="255,214,90" text_key="attritionRaidBoard" />
+			<label depth="3" name="hint" pos="440,-18" width="326" height="30" font_size="20" justify="right" color="190,190,190" text_key="attritionRaidBoardHint" />
+			<labeledbutton name="zone0" depth="3" pos="10,-60" width="760" height="42" font_size="26" caption="{z0}" visible="{z0vis}" />
+			<labeledbutton name="zone1" depth="3" pos="10,-106" width="760" height="42" font_size="26" caption="{z1}" visible="{z1vis}" />
+			<labeledbutton name="zone2" depth="3" pos="10,-152" width="760" height="42" font_size="26" caption="{z2}" visible="{z2vis}" />
+			<labeledbutton name="zone3" depth="3" pos="10,-198" width="760" height="42" font_size="26" caption="{z3}" visible="{z3vis}" />
+			<labeledbutton name="zone4" depth="3" pos="10,-244" width="760" height="42" font_size="26" caption="{z4}" visible="{z4vis}" />
+			<labeledbutton name="zone5" depth="3" pos="10,-290" width="760" height="42" font_size="26" caption="{z5}" visible="{z5vis}" />
+			<labeledbutton name="zone6" depth="3" pos="10,-336" width="760" height="42" font_size="26" caption="{z6}" visible="{z6vis}" />
+			<labeledbutton name="zone7" depth="3" pos="10,-382" width="760" height="42" font_size="26" caption="{z7}" visible="{z7vis}" />
+			<label depth="3" name="more" pos="14,-430" width="750" height="24" font_size="20" justify="left" color="190,190,190" text="{more}" />
+			<label depth="3" name="status" pos="14,-456" width="750" height="120" font_size="22" justify="left" color="235,235,235" text="{status}" />
+			<label depth="3" name="note" pos="14,-560" width="750" height="40" font_size="22" justify="left" color="255,170,90" text="{note}" />
+			<labeledbutton name="btnPick" depth="3" pos="10,-606" width="250" height="46" font_size="26" caption_key="attritionDistrictMark" />
+			<labeledbutton name="btnCancel" depth="3" pos="270,-606" width="250" height="46" font_size="26" caption_key="attritionDistrictClear" />
+			<labeledbutton name="btnClose" depth="3" pos="590,-606" width="180" height="46" font_size="26" caption_key="attritionRaidClose" />
+		</rect>
+	</window>
+	<window name="windowAttritionCampUpgrade" anchor="Center" pos="-360,260" width="720" height="520" depth="30" controller="Attrition.CampUpgrade, Attrition" cursor_area="true">
+		<rect name="frame" depth="1">
+			<sprite depth="1" name="bg" width="720" height="520" color="20,18,16,235" type="sliced" />
+			<label depth="3" name="title" pos="14,-10" width="690" height="40" font_size="34" justify="left" color="255,214,90" text="{title}" />
+			<label depth="3" name="level" pos="14,-56" width="690" height="56" font_size="22" justify="left" color="235,235,235" text="{level}" />
+			<label depth="3" name="next" pos="14,-116" width="690" height="30" font_size="24" justify="left" color="255,214,90" text="{next}" />
+			<label depth="3" name="items" pos="24,-150" width="680" height="230" font_size="23" justify="left" color="235,235,235" text="{items}" />
+			<label depth="3" name="note" pos="14,-392" width="690" height="60" font_size="22" justify="left" color="255,170,90" text="{note}" />
+			<labeledbutton name="btnHandIn" depth="3" pos="10,-462" width="340" height="46" font_size="26" caption_key="attritionCampHandIn" />
+			<labeledbutton name="btnClose" depth="3" pos="370,-462" width="340" height="46" font_size="26" caption_key="attritionRaidClose" />
+		</rect>
+	</window>
+	</append>
 </configs>
