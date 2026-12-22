@@ -10,6 +10,7 @@ namespace Attrition
         public void InitMod(Mod _modInstance)
         {
             ModPath = _modInstance.Path;
+            Team.Version = _modInstance.VersionString ?? "?";
             Settings.Load(_modInstance.Path);
             SkillConfig.Load(_modInstance.Path);
             new Harmony("com.stevencnix.attrition").PatchAll(Assembly.GetExecutingAssembly());
@@ -27,6 +28,9 @@ namespace Attrition
             ModEvents.GameUpdate.RegisterHandler(RevenantRespawn.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(Ambience.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(EarlyHunger.OnUpdate);
+            ModEvents.GameUpdate.RegisterHandler(Team.OnUpdate);
+            ModEvents.GameUpdate.RegisterHandler(Team.OnMarkerUpdate);
+            ModEvents.GameUpdate.RegisterHandler(Downed.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler((ref ModEvents.SGameUpdateData _d) => ClaimStorage.Tick());
             Compatibility.Check();
             Log.Out("[Attrition] Loaded");
@@ -59,6 +63,7 @@ namespace Attrition
             int day = GameUtils.WorldTimeToDays(w.worldTime);
             if (day != lastSaveDay) { if (lastSaveDay >= 0 && Registry.Loaded) Registry.Save(); lastSaveDay = day; }
             Arrivals.Tick(w);
+            Team.Tick(w, dt);
             AreaSync.Tick(w, dt);
         }
 
@@ -112,6 +117,8 @@ namespace Attrition
             Bodies.Clear();
             Arrivals.Reset();
             AreaCache.Clear();
+            Team.Clear();
+            Downed.Clear();
             Registry.Init(GameManager.Instance.World);
 
             if (Settings.MaxAliveZombies > 0 && SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)

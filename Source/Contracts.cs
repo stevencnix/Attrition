@@ -53,6 +53,19 @@ namespace Attrition
                 }
             }
 
+            // Your party already has one: it's yours too.
+            Contract theirs = PartyContract(p);
+            if (theirs != null)
+            {
+                c = new Contract { Key = theirs.Key, Zone = theirs.Zone };
+                Active[id] = c;
+                Registry.Save();
+                Vector3 to = CenterOf(c.Key);
+                Send(p, Loc.Format("attritionContractParty", "Your party's contract: reclaim the {0} district {1:0} m {2}. Each of you is paid {3} dukes. It's on your map.",
+                    Loc.ZoneName(c.Zone), Dist(p, to), Dir(p, to), Pay(c.Zone)), to, Loc.ZoneName(c.Zone));
+                return;
+            }
+
             // Offer the nearest unreclaimed district within range (not the one you're standing in).
             long here = Population.KeyAt(p.position);
             var pick = Registry.Districts
@@ -68,6 +81,34 @@ namespace Attrition
             Vector3 pos = CenterOf(c.Key);
             Send(p, Loc.Format("attritionContractOffer", "New contract: reclaim the {0} district {1:0} m {2}. Pays {3} dukes. It's on your map.",
                 Loc.ZoneName(c.Zone), pick.dist, Dir(p, pos), Pay(c.Zone)), pos, Loc.ZoneName(c.Zone));
+            ShareWithParty(p, c);
+        }
+
+        private static IEnumerable<EntityPlayer> Party(EntityPlayer p) =>
+            Settings.SharedContracts && p.Party != null ? p.Party.MemberList.Where(q => q != null && q != p) : Enumerable.Empty<EntityPlayer>();
+
+        /// <summary>An open contract somebody in your party has.</summary>
+        private static Contract PartyContract(EntityPlayer p)
+        {
+            foreach (EntityPlayer q in Party(p))
+                if (Active.TryGetValue(Registry.PlayerId(q), out Contract c) && !c.Done && !Registry.Reclaimed.Contains(c.Key)) return c;
+            return null;
+        }
+
+        /// <summary>A new contract is the whole party's: each of them without one gets it too.</summary>
+        private static void ShareWithParty(EntityPlayer p, Contract c)
+        {
+            Vector3 pos = CenterOf(c.Key);
+            foreach (EntityPlayer q in Party(p))
+            {
+                string qid = Registry.PlayerId(q);
+                if (Active.TryGetValue(qid, out Contract had) && !had.Done) continue;
+                if (had != null && had.Done) continue; // paid first, at a trader
+                Active[qid] = new Contract { Key = c.Key, Zone = c.Zone };
+                Send(q, Loc.Format("attritionContractShared", "{0} took a contract for your party: reclaim the {1} district {2:0} m {3}. Each of you is paid {4} dukes. It's on your map.",
+                    p.EntityName, Loc.ZoneName(c.Zone), Dist(q, pos), Dir(q, pos), Pay(c.Zone)), pos, Loc.ZoneName(c.Zone));
+            }
+            Registry.Save();
         }
 
         /// <summary>Server: a district was reclaimed; finish any contract for it.</summary>

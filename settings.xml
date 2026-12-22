@@ -284,6 +284,26 @@
 	     to normal over this many hours of play. hours="0" turns it off. -->
 	<EarlyHunger less="0.5" hours="6" />
 
+	<!-- Playing together on a server.
+	     versionCheck: tell a player who joins with a different Attrition version or settings.xml than the
+	     server's what's different. markers: when a teammate (party member or land claim ally) is downed
+	     or dies, the rest of the team gets a map marker and a message saying what got them.
+	     bossLootEach: every player who fought a boss gets their own bag of its loot. partyRevenants: a
+	     revenant goes for whoever of its owner's team is nearest, not only its owner. sharedContracts:
+	     a trader contract taken by one party member is the whole party's, and each of them is paid. -->
+	<Team versionCheck="true" markers="true" bossLootEach="true" partyRevenants="true" sharedContracts="true" />
+
+	<!-- Downed, not dead: with a teammate within mateRange metres, a killing blow puts you down instead.
+	     You can crawl but can't fight back; you die after "seconds", and each hit you take while down
+	     costs hitCost of them. A teammate crouching beside you for "revive" seconds gets you up with
+	     "health" of your health. Go down again within "again" seconds of getting up and you die. Alone,
+	     you die as usual. -->
+	<Downed enabled="true" seconds="30" hitCost="3" revive="5" health="0.3" again="120" mateRange="60" />
+
+	<!-- Base alarm: the owner and allies of a land claim are told when a boss, or "horde" or more zombies,
+	     reach it while none of them is there. At most once every "cooldown" seconds per claim. -->
+	<BaseAlarm enabled="true" horde="12" cooldown="600" />
+
 	<!-- New Game+: reclaim goalPercent of the county's districts to unlock the next run. Your next
 	     character in a NEW world starts from nothing (no items, levels or recipes) but learns
 	     xpPerRun faster per run (run 2 = 1.25x, run 3 = 1.5x ...) up to maxXp. The run count is kept per

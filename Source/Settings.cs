@@ -118,6 +118,14 @@ namespace Attrition
         // Hunger and thirst of a new character: this share less, fading out over these hours of play
         public static float EarlyHungerLess = 0.5f, EarlyHungerHours = 6f;
 
+        // Playing together
+        public static bool VersionCheck = true, TeamMarkers = true, BossLootEach = true, PartyRevenants = true, SharedContracts = true;
+        public static bool Downed = true;
+        public static float DownedSeconds = 30f, DownedHitCost = 3f, ReviveSeconds = 5f, ReviveHealth = 0.3f, DownedAgain = 120f, DownedMateRange = 60f;
+        public static bool BaseAlarms = true;
+        public static int AlarmHorde = 12;
+        public static float AlarmCooldown = 600f;
+
         // Census
         public static bool Census = true, ClearedMarkers = true, PopulationMap = true, QuietMapLabels = true, ShareMap = true;
         public static float ScoutRadius = 200f;
@@ -505,6 +513,33 @@ namespace Attrition
                     StarterQuality = Mathf.Clamp((int)Float(kit, "quality", StarterQuality), 1, 6);
                     StarterWear = (string)kit.Attribute("wear") ?? StarterWear;
                     StarterItems = (string)kit.Attribute("items") ?? StarterItems;
+                }
+                XElement team = root.Element("Team");
+                if (team != null)
+                {
+                    VersionCheck = AttrBool(team, "versionCheck", VersionCheck);
+                    TeamMarkers = AttrBool(team, "markers", TeamMarkers);
+                    BossLootEach = AttrBool(team, "bossLootEach", BossLootEach);
+                    PartyRevenants = AttrBool(team, "partyRevenants", PartyRevenants);
+                    SharedContracts = AttrBool(team, "sharedContracts", SharedContracts);
+                }
+                XElement down = root.Element("Downed");
+                if (down != null)
+                {
+                    Downed = AttrBool(down, "enabled", Downed);
+                    DownedSeconds = Mathf.Max(5f, Float(down, "seconds", DownedSeconds));
+                    DownedHitCost = Mathf.Max(0f, Float(down, "hitCost", DownedHitCost));
+                    ReviveSeconds = Mathf.Max(1f, Float(down, "revive", ReviveSeconds));
+                    ReviveHealth = Mathf.Clamp(Float(down, "health", ReviveHealth), 0.05f, 1f);
+                    DownedAgain = Mathf.Max(0f, Float(down, "again", DownedAgain));
+                    DownedMateRange = Mathf.Max(5f, Float(down, "mateRange", DownedMateRange));
+                }
+                XElement alarm = root.Element("BaseAlarm");
+                if (alarm != null)
+                {
+                    BaseAlarms = AttrBool(alarm, "enabled", BaseAlarms);
+                    AlarmHorde = Mathf.Max(1, Mathf.RoundToInt(Float(alarm, "horde", AlarmHorde)));
+                    AlarmCooldown = Mathf.Max(30f, Float(alarm, "cooldown", AlarmCooldown));
                 }
                 XElement eh = root.Element("EarlyHunger");
                 if (eh != null)
