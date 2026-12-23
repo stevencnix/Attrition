@@ -23,7 +23,8 @@ namespace Attrition
     public static class CampBase
     {
         public const string Med = "medstation", Rest = "restarea", Shop = "workshop", Intel = "inteldesk", Case = "securecase",
-            Kitchen = "kitchen", Climate = "climate", Air = "airpurifier", Bath = "bathroom";
+            Kitchen = "kitchen", Climate = "climate", Air = "airpurifier", Bath = "bathroom",
+            Garage = "garage", Greenhouse = "greenhouse", Watchtower = "watchtower";
         public const int Reach = 14, Up = 8, Down = 3; // how far a room is looked for from its core
 
         /// <summary>What a level asks of the room round the core.</summary>
@@ -77,7 +78,7 @@ namespace Attrition
             return n;
         }
 
-        public static void Clear() { RoomLevel.Clear(); RoomNote.Clear(); atHome.Clear(); repaired.Clear(); home.Clear(); }
+        public static void Clear() { RoomLevel.Clear(); RoomNote.Clear(); atHome.Clear(); repaired.Clear(); home.Clear(); BaseMore.Clear(); }
 
         // ------------------------------------------------------------ levels
 
@@ -191,6 +192,7 @@ namespace Attrition
             public bool Enclosed;
             public int Floor;
             public Vector3i Leak; // where it was found open
+            public HashSet<Vector3i> Cells; // every open cell of it (when it's closed)
             public readonly Dictionary<string, int> Counts = new Dictionary<string, int>();
         }
 
@@ -226,6 +228,7 @@ namespace Attrition
                 }
             }
             room.Floor = floor.Count;
+            room.Cells = seen;
             return room;
         }
 
@@ -264,6 +267,7 @@ namespace Attrition
             {
                 if (!CampWorkshop.Placed.TryGetValue(d.Kind, out var pl))
                 {
+                    if (d.Kind == Greenhouse) BaseMore.GreenhouseCells = null;
                     RoomLevel[d.Kind] = 0;
                     RoomNote[d.Kind] = Loc.Get("attritionBaseNoCore", "Put its core down inside a land claim.");
                     continue;
@@ -278,6 +282,7 @@ namespace Attrition
                 }
                 bool needsRoom = d.Needs.Any(n => n.Enclosed || n.Floor > 0 || n.Has.Count > 0);
                 Room room = needsRoom ? Look(w, pl.at, d.Block) : new Room { Enclosed = true };
+                if (d.Kind == Greenhouse) BaseMore.GreenhouseCells = room.Enclosed ? room.Cells : null;
                 int lvl = 0;
                 string note = "";
                 for (int i = 0; i < d.Max; i++)
@@ -306,6 +311,7 @@ namespace Attrition
             List<Vector3i> homes = HomeClaims();
             bool anyoneHome = w.Players.list.Any(p => p != null && !p.IsDead() && AtHome(p.position));
             bool supply = BaseSupply.Tick(w, anyoneHome);
+            BaseMore.Tick(w, step);
             bool levels = RoomLevel.Any(kv => !before.TryGetValue(kv.Key, out int v) || v != kv.Value);
             if (levels) HomeBase.SaveNow();
             if (levels || supply || RoomNote.Any(kv => !notes.TryGetValue(kv.Key, out string s) || s != kv.Value) || !homes.SequenceEqual(lastHomes))
@@ -430,6 +436,12 @@ namespace Attrition
                 case Bath: what = work <= 0 ? "" : work == 1 ? Loc.Get("attritionBaseBathLine1", "Washes off the Stench at the base.")
                     : work == 2 ? Loc.Get("attritionBaseBathLine2", "Washes off the Stench and cures dysentery at the base.")
                     : Loc.Get("attritionBaseBathLine3", "Washes off the Stench, cures dysentery and slows an infection by half at the base."); break;
+                case Garage: what = work > 0 ? string.Format(Loc.Get("attritionBaseGarageLine", "Mends vehicles parked at the base by {0}% a minute"), (Value(Garage, work) * 100f).ToString("0.#"))
+                    + (Value(Garage, work, true) > 0f ? string.Format(Loc.Get("attritionBaseGarageFuel", ", and fills their tanks from gas cans in the base's crates ({0} a minute)."), Mathf.RoundToInt(Value(Garage, work, true))) : ".") : ""; break;
+                case Greenhouse: what = work > 0 ? string.Format(Loc.Get("attritionBaseGreenhouseLine", "Crops in its room grow {0}% faster."), Mathf.RoundToInt((Value(Greenhouse, work) - 1f) * 100f)) : ""; break;
+                case Watchtower: what = work <= 0 ? "" : string.Format(Loc.Get("attritionBaseWatchLine", "Calls out a boss or a crowd {0} m from the base."), Mathf.RoundToInt(Value(Watchtower, work)))
+                    + (work >= 2 ? " " + Loc.Get("attritionBaseWatchLine2", "On a blood moon, says which way the horde comes from.") : "")
+                    + (work >= 3 ? " " + string.Format(Loc.Get("attritionBaseWatchLine3", "Spots a roaming boss {0} m out."), Mathf.RoundToInt(Value(Watchtower, work) * 2f)) : ""); break;
                 case BaseSupply.Substation: what = work > 0 ? string.Format(Loc.Get("attritionBaseSubLine", "Gives the base {0} W, no wires: its modules first, then everything that takes power in its land claim."), Mathf.RoundToInt(Value(BaseSupply.Substation, work))) : ""; break;
                 case BaseSupply.Tower: what = work > 0 ? string.Format(Loc.Get("attritionBaseTowerLine", "Makes {0} jars of {1} water an hour and holds {2}. Sinks in its land claim draw from it."), Value(BaseSupply.Tower, work, true).ToString("0.#"), BaseSupply.CleanAt(work) ? Loc.Get("attritionWaterClean", "clean") : Loc.Get("attritionWaterMurky", "murky"), Mathf.RoundToInt(Value(BaseSupply.Tower, work))) : ""; break;
                 default: what = ""; break;

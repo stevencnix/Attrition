@@ -566,5 +566,50 @@
 			<property name="DescriptionKey" value="attritionBaseBathroomDesc" />
 			<property name="SortOrder1" value="B900" />
 		</block>
+		<block name="attritionBaseGarage">
+			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
+			<property name="Material" value="Mmetal" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="@:Entities/Industrial/gasPumpEmptyPrefab.prefab" />
+			<property name="CustomIcon" value="cntGasPumpEmpty" />
+			<property name="Collide" value="movement,melee,bullet,arrow,rocket" />
+			<property name="Path" value="solid" />
+			<property name="Place" value="TowardsPlacerInverted" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
+			<property name="MaxDamage" value="800" />
+			<property name="DescriptionKey" value="attritionBaseGarageDesc" />
+			<property name="SortOrder1" value="B900" />
+		</block>
+		<block name="attritionBaseGreenhouse">
+			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
+			<property name="Material" value="Mwood" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="@:Entities/OutdoorDecor/planterPrefab.prefab" />
+			<property name="CustomIcon" value="planter" />
+			<property name="Collide" value="movement,melee,bullet,arrow,rocket" />
+			<property name="Path" value="solid" />
+			<property name="Place" value="TowardsPlacerInverted" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
+			<property name="MaxDamage" value="800" />
+			<property name="DescriptionKey" value="attritionBaseGreenhouseDesc" />
+			<property name="SortOrder1" value="B900" />
+		</block>
+		<block name="attritionBaseWatchtower">
+			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
+			<property name="Material" value="Mmetal" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="@:Entities/Electrical/spotlight2_PlayerPrefab.prefab" />
+			<property name="CustomIcon" value="spotlightPlayer" />
+			<property name="Collide" value="movement,melee,bullet,arrow,rocket" />
+			<property name="Path" value="solid" />
+			<property name="Place" value="TowardsPlacerInverted" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
+			<property name="MaxDamage" value="800" />
+			<property name="DescriptionKey" value="attritionBaseWatchtowerDesc" />
+			<property name="SortOrder1" value="B900" />
+		</block>
 	</append>
 </configs>

@@ -48,7 +48,7 @@ namespace Attrition
             return lead + (boss == "?" ? Loc.Get("attritionDistrictBossSome", "a boss holds it") : string.Format(Loc.Get("attritionDistrictBossNamed", "held by {0}"), boss));
         }
 
-        private static string Way(Vector3 d)
+        public static string Way(Vector3 d)
         {
             string[] names = { "attritionDirN", "attritionDirNE", "attritionDirE", "attritionDirSE", "attritionDirS", "attritionDirSW", "attritionDirW", "attritionDirNW" };
             string[] plain = { "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" };

@@ -35,7 +35,13 @@
 	    * airpurifier: the burnt forest's smoke and the desert's dust (hazards and storms) clear at home; level 2 the
 	      wasteland's radiation too; level 3 faster (buffAttritionBaseAir1-3);
 	    * bathroom: washes off the Stench (level 1), cures dysentery (2), and slows an infection by half (3), at home
-	      (buffAttritionBaseBath1-3).
+	      (buffAttritionBaseBath1-3);
+	    * garage: value = share of a vehicle's health mended a minute while it's parked at the base (nobody in it);
+	      value2 = gas cans a minute it fills their tanks with, from the storage crates in its land claim;
+	    * greenhouse: value = how much faster crops in its room grow (2 = twice as fast);
+	    * watchtower: value = metres out from the base it watches: a boss or a crowd (BaseAlarm horde) that far out is
+	      called out to everyone on the server, with which way. Level 2 also says on a blood moon which way the horde
+	      comes from; level 3 also calls out a roaming boss twice that far out.
 	-->
 	<base pouch="0" />
 	<!-- Each thing counts once, for the first group here that it fits. -->
@@ -206,6 +212,50 @@
 			<supply watts="20" water="2" />
 			<room floor="6" /><has group="sink" /><has group="shower" /><has group="light" />
 			<cost item="resourceMetalPipe" count="10" /><cost item="resourceElectricParts" count="10" /><cost item="medicalBandage" count="10" />
+		</level>
+	</module>
+	<module kind="garage" block="attritionBaseGarage" broken="Garage (not set up)">
+		<level name="Garage: lean-to" value="0.01" value2="0">
+			<room enclosed="false" />
+			<cost item="resourceForgedIron" count="20" /><cost item="resourceMechanicalParts" count="10" /><cost item="resourceDuctTape" count="5" />
+		</level>
+		<level name="Garage: workshop bay" value="0.02" value2="5">
+			<room floor="25" /><has group="workbench" /><has group="light" />
+			<cost item="resourceForgedIron" count="40" /><cost item="resourceSpring" count="10" /><cost item="resourceMetalPipe" count="6" />
+		</level>
+		<level name="Garage: service station" value="0.05" value2="20">
+			<supply watts="40" />
+			<room floor="36" /><has group="workbench" /><has group="light" count="2" /><has group="storage" count="2" />
+			<cost item="resourceForgedSteel" count="20" /><cost item="resourceMechanicalParts" count="25" /><cost item="resourceElectricParts" count="10" />
+		</level>
+	</module>
+	<module kind="greenhouse" block="attritionBaseGreenhouse" broken="Greenhouse (not set up)">
+		<level name="Greenhouse: cold frame" value="1.25">
+			<room floor="9" /><has group="light" />
+			<cost item="resourceWood" count="40" /><cost item="resourceScrapPolymers" count="10" /><cost item="resourceNail" count="10" />
+		</level>
+		<level name="Greenhouse: greenhouse" value="1.5">
+			<supply water="1" />
+			<room floor="16" /><has group="light" count="2" />
+			<cost item="resourceScrapPolymers" count="30" /><cost item="resourceMetalPipe" count="6" /><cost item="resourceDuctTape" count="5" />
+		</level>
+		<level name="Greenhouse: hydroponics" value="2">
+			<supply watts="30" water="2" />
+			<room floor="25" /><has group="light" count="4" /><has group="storage" />
+			<cost item="resourceElectricParts" count="15" /><cost item="resourceScrapPolymers" count="40" /><cost item="resourceMechanicalParts" count="10" />
+		</level>
+	</module>
+	<module kind="watchtower" block="attritionBaseWatchtower" broken="Watchtower (not set up)">
+		<level name="Watchtower: lookout" value="100">
+			<cost item="resourceWood" count="60" /><cost item="resourceNail" count="20" /><cost item="resourceCloth" count="10" />
+		</level>
+		<level name="Watchtower: radio post" value="150">
+			<supply watts="20" />
+			<cost item="resourceElectricParts" count="15" /><cost item="resourceForgedIron" count="20" /><cost item="resourceDuctTape" count="5" />
+		</level>
+		<level name="Watchtower: searchlights" value="250">
+			<supply watts="50" />
+			<cost item="resourceElectricParts" count="30" /><cost item="resourceForgedSteel" count="15" /><cost item="resourceMechanicalParts" count="15" />
 		</level>
 	</module>
 	<module kind="securecase" block="attritionBaseSecure" broken="Secure case (not set up)">

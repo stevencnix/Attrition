@@ -307,6 +307,9 @@ Blood moons already split by group: players more than 80 m apart each get their 
 | **Climate control** | Keeps you warm, then cool too, at the base: the snow's cold and the desert's heat wear off there. |
 | **Air purifier** | Clears the burnt forest's smoke and the desert's dust at the base, storms included, then the wasteland's radiation. |
 | **Bathroom** | Washes off the Stench, then cures dysentery, then slows an infection by half, at the base. The core is the room's toilet. |
+| **Garage** | Vehicles parked at the base with nobody in them are mended, and from level 2 their tanks are filled from gas cans in the base's storage crates. |
+| **Greenhouse** | Crops in its room grow faster: 25%, 50%, then twice as fast. |
+| **Watchtower** | Calls out to everyone a boss or a crowd coming near the base (100, 150, then 250 m), and which way. From level 2 it says on a blood moon which way the horde comes from; at level 3 it spots roaming bosses twice as far out. |
 | **Secure case** | What's in the last toolbelt slots (the 0 key, then 9, 8...) stays with you when you die: two slots with the case set up, up to four as you upgrade it. |
 | **Town board** | Craft it and put it up at home: the map's biggest towns, each with its tier (1 to 5), distance and direction from the board. Mark one and it's on your compass. Every board town is on your map, coloured by tier (`<TownBoard towns>`). |
 
