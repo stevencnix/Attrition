@@ -33,7 +33,6 @@ namespace Attrition
             Updated = Time.time;
         }
 
-        public static bool TryGet(Vector3 pos, out AreaInfo info) => Areas.TryGetValue(Population.KeyAt(pos), out info);
 
         public static int ReclaimedNear(Vector3 pos, float radius)
         {

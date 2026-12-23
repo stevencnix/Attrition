@@ -120,16 +120,6 @@
 			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
 		</block>
 
-		<!-- The same stove in the retro look. No longer obtainable (it came from salvaging POI stoves); kept so ones
-		     already placed in a save keep working. -->
-		<block name="attritionElectricStoveRetro">
-			<property name="Extends" value="attritionElectricStove" />
-			<property name="CustomIcon" value="cntStoveOldVer1Closed" />
-			<property name="Model" value="@:Entities/LootContainers/stoveElectricRetro_01Prefab.prefab" />
-			<property name="SortOrder2" value="0011" />
-		</block>
-
-
 		<block name="attritionElectricChemistryStation">
 			<property name="Extends" value="chemistryStation" param1="ParticleName,ParticleOffset,HeatMapStrength,HeatMapTime,HeatMapFrequency,ActiveRadiusEffects,TraderStageTemplate,UnlockedBy,Tags" />
 			<property name="Class" value="Workstation" />
@@ -240,43 +230,6 @@
 			<property name="SortOrder2" value="0013" />
 		</block>
 
-		<!-- The Water Pump from the wired plumbing: no longer craftable and no longer part of plumbing, kept only so
-		     worlds that have one placed still load. It's just a wire relay now; pick it up. -->
-		<block name="attritionWaterPump">
-			<property name="Extends" value="electricwirerelay" param1="UnlockedBy,TraderStageTemplate" />
-			<property name="CreativeMode" value="None" />
-			<property name="CustomIcon" value="electricwirerelay" />
-			<property name="CustomIconTint" value="3A9BD9" />
-			<property name="DescriptionKey" value="attritionWaterPumpDesc" />
-		</block>
-
-		<!-- Pipe and filter blocks from the first plumbing (0.11.6): no longer craftable and no longer part of
-		     plumbing, kept only so worlds that have them placed still load. Pick them up for their metal pipe. -->
-		<block name="attritionWaterPipeStraight">
-			<property name="Extends" value="pipeSmall1x1" />
-			<property name="CreativeMode" value="None" />
-			<property name="CanPickup" value="true" />
-		</block>
-		<block name="attritionWaterPipeCorner">
-			<property name="Extends" value="pipeSmallCorner" />
-			<property name="CreativeMode" value="None" />
-			<property name="CanPickup" value="true" />
-		</block>
-		<block name="attritionWaterPipeJoint">
-			<property name="Extends" value="pipeSmallJoint" />
-			<property name="CreativeMode" value="None" />
-			<property name="CanPickup" value="true" />
-		</block>
-		<block name="attritionWaterPipe">
-			<property name="Extends" value="attritionWaterPipeStraight" />
-			<property name="CustomIcon" value="pipeSmall1x1" />
-		</block>
-		<block name="attritionWaterFilter">
-			<property name="Extends" value="pipeSmallValve" />
-			<property name="CreativeMode" value="None" />
-			<property name="CanPickup" value="true" />
-			<property name="CustomIcon" value="pipeSmallValve" />
-		</block>
 	</append>
 
 	<!-- Quick barricades: boards you nail across a window or doorway in seconds, no workbench, so you can

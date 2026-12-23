@@ -38,7 +38,6 @@ namespace Attrition
         public static readonly List<RaidZone> Zones = new List<RaidZone>();
 
         public static float Flat(Vector3 d) => new Vector2(d.x, d.z).magnitude;
-        public static RaidZone ZoneAt(Vector3 p) { foreach (RaidZone z in Zones) if (z.Has(p)) return z; return null; }
         public static RaidZone Named(string n)
         {
             if (int.TryParse(n, out int i) && i >= 1 && i <= Zones.Count) return Zones[i - 1];

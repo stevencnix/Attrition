@@ -22,14 +22,12 @@ namespace Attrition
 
         private static float left, helped, upAt = -9999f, shown, hint;
         private static string cause;
-        private static bool down, dying, wasDead = true;
+        private static bool down, wasDead = true;
         private static float bledAt = -9999f;
         private static EntityPlayerLocal mine;
 
         public static bool IsDown(EntityAlive e) => e != null && e.Buffs != null && e.Buffs.HasBuff(Buff);
 
-        /// <summary>The cause the local player went down with, while they bleed out.</summary>
-        public static string Cause => down || dying ? cause : null;
 
         private static bool MateNear(EntityPlayer p, float range) =>
             Team.MatesOf(p.world, p).Any(q => Team.Standing(q) && (q.position - p.position).sqrMagnitude < range * range);
@@ -129,16 +127,11 @@ namespace Attrition
         private static void BleedOut(EntityPlayerLocal p)
         {
             down = false;
-            dying = true;
             p.Buffs.RemoveBuff(Buff);
             bledAt = Time.time;
             var src = new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Suicide);
-            try
-            {
-                p.DamageEntity(src, 99999, false); // as the game's own kill command does
-                if (!p.IsDead()) { p.Health = 0; p.Kill(DamageResponse.New(src, true)); }
-            }
-            finally { dying = false; }
+            p.DamageEntity(src, 99999, false); // as the game's own kill command does
+            if (!p.IsDead()) { p.Health = 0; p.Kill(DamageResponse.New(src, true)); }
             Log.Out("[Attrition] Downed: nobody came in time");
         }
 
@@ -169,7 +162,7 @@ namespace Attrition
             hint = 6f;
         }
 
-        public static void Clear() { down = dying = false; mine = null; upAt = bledAt = -9999f; wasDead = true; }
+        public static void Clear() { down = false; mine = null; upAt = bledAt = -9999f; wasDead = true; }
     }
 
     [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.ProcessDamageResponseLocal))]

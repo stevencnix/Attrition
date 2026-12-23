@@ -1,10 +1,6 @@
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Xml.Linq;
 using HarmonyLib;
 using UnityEngine;
-using UnityEngine.Scripting;
 
 namespace Attrition
 {

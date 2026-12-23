@@ -37,7 +37,6 @@ namespace Attrition
         private static readonly Dictionary<long, int> live = new Dictionary<long, int>();      // (area chunk key, line) -> zombies in the world
         private static readonly HashSet<long> overBefore = new HashSet<long>(), overNow = new HashSet<long>();
         private static readonly List<KeyValuePair<int, int>> fixes = new List<KeyValuePair<int, int>>();
-        private static int healed;
 
         private static long LineKey(long chunkKey, int idHash) => chunkKey * 31 + idHash;
 
@@ -81,7 +80,6 @@ namespace Attrition
                     {
                         sd.entitesSpawned.TryGetValue(f.Key, out var v);
                         if (Settings.Debug) Log.Out($"[Attrition] Streets: area {sd.area.x},{sd.area.y} counted {v.count} out but {f.Value} are, freed {v.count - f.Value} (of {v.maxCount} left)");
-                        healed += v.count - f.Value;
                         sd.SetCounts(f.Key, f.Value, v.maxCount);
                         sd.chunk.isModified = true;
                     }
@@ -91,8 +89,6 @@ namespace Attrition
             foreach (long k in overNow) overBefore.Add(k);
         }
 
-        /// <summary>Street places freed by Recount since the game started (atstreets).</summary>
-        public static int Healed => healed;
         private static int playerIndex, lastClassId = -1;
 
         public static void Tick(World w, float dt)
@@ -478,7 +474,6 @@ namespace Attrition
             live.Clear(); overBefore.Clear(); overNow.Clear(); fixes.Clear();
             spawnTimer = driftTimer = recountTimer = 0f;
             playerIndex = 0;
-            healed = 0;
         }
     }
 

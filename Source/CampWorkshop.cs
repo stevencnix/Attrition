@@ -425,7 +425,7 @@ namespace Attrition
         }
     }
 
-    /// <summary>Player to server: materials handed in at a camp site.</summary>
+    /// <summary>Player to server: materials handed in at a base module.</summary>
     [Preserve]
     public class NetPackageAttritionCampHandIn : NetPackage
     {
