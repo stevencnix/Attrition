@@ -337,8 +337,8 @@
 			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
 			<property name="Material" value="Mplastics" />
 			<property name="Shape" value="ModelEntity" />
-			<property name="Model" value="@:Entities/Industrial/barrelPlasticPrefab.prefab" />
-			<property name="CustomIcon" value="cntBarrelPlasticSingle00" />
+			<property name="Model" value="@:Entities/Industrial/barrelPlasticQuadAPrefab.prefab" />
+			<property name="CustomIcon" value="cntBarrelPlasticQuadA" />
 			<property name="Collide" value="movement,melee,bullet,arrow,rocket" />
 			<property name="Path" value="solid" />
 			<property name="Place" value="TowardsPlacerInverted" />
