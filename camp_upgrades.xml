@@ -10,7 +10,8 @@
 	  at the core, but only as far as the room has what that level needs:
 	    <room enclosed="true" floor="n"/>  walls, a roof and closed doors all round (whole blocks; plates and half blocks leak),
 	                                        and n blocks of floor;
-	    <has group="g" count="n"/>          n things of a <group> in the room (by words in their block names; the core doesn't count).
+	    <has group="g" count="n"/>          n things of a <group> in the room (by words in their block names; the core doesn't count,
+	                                        except the rest area's, which is one of its beds).
 	  value / value2 per level:
 	    * medstation: value = health a second to everyone at home (the buffs buffAttritionBaseMed1-3 in Config/buffs.xml match);
 	    * restarea: value2 = seconds at home you need before you leave rested (buffAttritionRested1-3);

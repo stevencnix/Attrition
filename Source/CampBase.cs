@@ -194,6 +194,7 @@ namespace Attrition
         public static Room Look(World w, Vector3i core, string ownBlock)
         {
             var room = new Room { Enclosed = true };
+            if (ownBlock == CampWorkshop.DefOf(Rest)?.Block) room.Counts["bed"] = 1; // the rest area is a bed itself
             var seen = new HashSet<Vector3i> { core };
             var q = new Queue<Vector3i>();
             q.Enqueue(core);

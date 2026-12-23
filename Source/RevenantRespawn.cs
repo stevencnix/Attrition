@@ -5,7 +5,7 @@ namespace Attrition
 {
     /// <summary>
     /// Revenant death, client side: where you come back. Whatever the spawn window's button says, you
-    /// wake on your bedroll; with no bedroll, just outside the nearest trader you've found; with no
+    /// wake on your bedroll; with no bedroll, beside the base's rest area (BaseSpawn); with neither, just outside the nearest trader you've found; with no
     /// trader found either, somewhere in the forest.
     ///
     /// A trader counts as found once you've been inside its compound or a quest has sent you to it.
@@ -58,6 +58,7 @@ namespace Attrition
         {
             SpawnPosition bed = p.GetSpawnPoint();
             if (!bed.IsUndef()) { where = "bedroll"; return bed; }
+            if (BaseSpawn.RestArea(out Vector3i rest)) { where = "the base's rest area"; return BaseSpawn.Target(rest); }
 
             Vector3 died = p.position;
             TraderArea best = null;

@@ -257,8 +257,9 @@
 	                but everything you carried (backpack, toolbelt and what you wore) rises as a zombie
 	                that hunts you across the map. Kill it to get it all back as a backpack. The further
 	                you'd come, the tougher it is (Revenant below). You wake with nothing: on your bedroll;
-	                with no bedroll, just outside the nearest trader you've found (been inside its
-	                compound, or sent to by a quest); with neither, somewhere in the pine forest.
+	                with no bedroll, beside the base's rest area; with neither, just outside the nearest
+	                trader you've found (been inside its compound, or sent to by a quest); failing that,
+	                somewhere in the pine forest.
 	     oneLife    (hardcore) as newPerson, and everything you carry is lost too. Only your base remains. -->
 	<DeathMode value="revenant" />
 
