@@ -65,14 +65,8 @@ namespace Attrition
         public static void Begin(World w)
         {
             if (!IsServer) return;
-            // An older version turned the blood moon off and the world kept day 0 (never): it comes back on the next one due.
-            if (AIDirectorBloodMoonComponent.BloodMoonFrequency > 0 && GameStats.GetInt(EnumGameStats.BloodMoonDay) < GameUtils.WorldTimeToDays(w.worldTime))
-                try { w.aiDirector?.BloodMoonComponent?.CalcNextDay(); Log.Out("[Attrition] Base: the blood moon is back, next on day " + GameStats.GetInt(EnumGameStats.BloodMoonDay)); }
-                catch (Exception e) { Log.Warning("[Attrition] Base: blood moon: " + e.Message); }
             string dir = GameIO.GetSaveGameDir();
             file = Path.Combine(dir, "Attrition_base.xml");
-            string old = Path.Combine(dir, "Attrition_extraction.xml"); // what it was called before
-            if (!File.Exists(file) && File.Exists(old)) try { File.Move(old, file); } catch (Exception e) { Log.Warning("[Attrition] Base: " + e.Message); }
             Load();
             if (!laidOut)
             {
@@ -99,10 +93,9 @@ namespace Attrition
             try
             {
                 XElement root = XElement.Load(file);
-                // the base's modules: saved under <base>, or in an older world under its camp
-                CampWorkshop.Load(root.Element("base") ?? root.Element("camp")?.Element("workshop"));
+                CampWorkshop.Load(root.Element("base"));
                 laidOut = ((int?)root.Attribute("layout") ?? 0) >= LayoutVersion || (string)root.Attribute("byHand") == "true";
-                if (!laidOut) return; // an older world's towns were named from its camp: laid out again
+                if (!laidOut) return; // laid out by an earlier layout: laid out again
                 foreach (XElement z in root.Elements("zone"))
                 {
                     Zones.Add(new RaidZone

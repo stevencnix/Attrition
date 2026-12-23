@@ -90,7 +90,7 @@ namespace Attrition
             View = new CampView(); Dirty = true;
         }
 
-        /// <summary>The base's modules: a &lt;base&gt; element, or an older world's camp &lt;workshop&gt; (its utilities are dropped).</summary>
+        /// <summary>The base's modules: the &lt;base&gt; element of the save.</summary>
         public static void Load(XElement ws)
         {
             Clear();
@@ -303,7 +303,7 @@ namespace Attrition
 
     }
 
-    /// <summary>A base module's core: set up and upgrade it here. (An older world's camp substation box and water tower tap are this class too, and now do nothing.)</summary>
+    /// <summary>A base module's core: set up and upgrade it here.</summary>
     public class BlockAttritionCampUtility : Block
     {
         public override string GetActivationText(WorldBase _world, BlockValue _blockValue, Vector3i _blockPos, EntityAlive _entityFocusing) =>

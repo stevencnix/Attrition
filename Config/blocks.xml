@@ -306,115 +306,6 @@
 			<property name="DescriptionKey" value="attritionRaidBoardDesc" />
 			<property name="SortOrder1" value="B900" />
 		</block>
-		<!-- An older world's camp (removed): its blocks stay defined so those worlds still load. The board's stand. -->
-		<block name="attritionBoardPost">
-			<property name="Extends" value="woodMaster" />
-			<property name="CreativeMode" value="Dev" />
-			<property name="Shape" value="New" />
-			<property name="Model" value="@:Shapes/Pole1m.fbx" />
-			<property name="Texture" value="21,21,116,116,116,116" />
-			<property name="UseGlobalUV" value="Local" />
-			<property name="MaxDamage" value="1000000" />
-			<property name="CanPickup" value="false" />
-			<property name="StabilityIgnore" value="true" />
-			<property name="CustomIcon" value="woodLogPillar100" />
-		</block>
-		<!-- Camp buildings (Source/RaidCamp.cs): the trader houses and the build yard fence. Can't be broken. -->
-		<block name="attritionHutWall">
-			<property name="Material" value="Mmetal_shapes" />
-			<property name="Shape" value="New" />
-			<property name="Model" value="@:Shapes/Cube.fbx" />
-			<property name="Texture" value="194" />
-			<property name="Path" value="solid" />
-			<property name="CreativeMode" value="Dev" />
-			<property name="MaxDamage" value="1000000" />
-			<property name="CanPickup" value="false" />
-			<property name="StabilityIgnore" value="true" />
-			<property name="CustomIcon" value="shapeCube" />
-		</block>
-		<block name="attritionCampWall">
-			<property name="Extends" value="attritionHutWall" />
-			<property name="Material" value="Mconcrete_shapes" />
-			<property name="Texture" value="8" />
-		</block>
-		<!-- The camp wall's dressing (Source/CampLooks.cs): pillars, a band of blocks along its foot, wire along its top, and ladders up the gate bastions. -->
-		<block name="attritionCampWallPillar">
-			<property name="Extends" value="attritionHutWall" />
-			<property name="Material" value="Mconcrete_shapes" />
-			<property name="Texture" value="315" />
-		</block>
-		<block name="attritionCampWallBase">
-			<property name="Extends" value="attritionHutWall" />
-			<property name="Material" value="Mconcrete_shapes" />
-			<property name="Texture" value="12" />
-		</block>
-		<block name="attritionCampWire">
-			<property name="Extends" value="barbedWireSpindle1m" />
-			<property name="CreativeMode" value="Dev" />
-			<property name="MaxDamage" value="1000000" />
-			<property name="CanPickup" value="false" />
-			<property name="StabilityIgnore" value="true" />
-		</block>
-		<block name="attritionCampLadder">
-			<property name="Extends" value="ladderWood" />
-			<property name="CreativeMode" value="Dev" />
-			<property name="MaxDamage" value="1000000" />
-			<property name="CanPickup" value="false" />
-			<property name="StabilityIgnore" value="true" />
-		</block>
-		<block name="attritionFenceWall">
-			<property name="Extends" value="attritionHutWall" />
-			<property name="Material" value="Mwood_shapes" />
-			<property name="Texture" value="241" />
-		</block>
-		<block name="attritionFencePole">
-			<property name="Extends" value="attritionHutWall" />
-			<property name="Material" value="Mwood_shapes" />
-			<property name="Model" value="@:Shapes/pole_square_centered.fbx" />
-			<property name="Texture" value="241" />
-			<property name="CustomIcon" value="shapePoleSquareCentered" />
-		</block>
-		<!-- The camp's gates, one in the middle of the west wall and one in the east: the trader's big wooden gate, but no
-		     lock and no trader hours (it doesn't shut at night), and it can't be broken or picked up. -->
-		<block name="attritionCampGate">
-			<property name="Extends" value="doorWoodLargeGate" param1="CompositeFeatures,IndexName" />
-			<property class="CompositeFeatures">
-				<property class="TEFeatureDoor" />
-				<property class="TEFeatureDoor">
-					<property name="OpenSound" value="gate_wood_large_open" />
-					<property name="CloseSound" value="gate_wood_large_close" />
-					<property name="LockedSound" value="gate_wood_large_locked" />
-				</property>
-			</property>
-			<property name="CreativeMode" value="Dev" />
-			<property name="MaxDamage" value="1000000" />
-			<property name="CanPickup" value="false" />
-			<property name="StabilityIgnore" value="true" />
-		</block>
-		<!-- An older world's camp utilities (Source/CampWorkshop.cs, camp_upgrades.xml): where players repair and upgrade the camp's
-		     substation (its electrical box) and water tower (the tap at its foot). -->
-		<block name="attritionCampSubstation">
-			<property name="Extends" value="electricalBox02" />
-			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
-			<property name="CreativeMode" value="Dev" />
-			<property name="MaxDamage" value="1000000" />
-			<property name="CanPickup" value="false" />
-			<property name="StabilityIgnore" value="true" />
-			<dropextendsoff />
-		</block>
-		<block name="attritionCampWaterTower">
-			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
-			<property name="Material" value="Mplastics" />
-			<property name="Shape" value="ModelEntity" />
-			<property name="Model" value="@:Entities/Industrial/barrelPlasticPrefab.prefab" />
-			<property name="CustomIcon" value="cntBarrelPlasticSingle00" />
-			<property name="Collide" value="movement,melee,bullet,arrow,rocket" />
-			<property name="Path" value="solid" />
-			<property name="CreativeMode" value="Dev" />
-			<property name="MaxDamage" value="1000000" />
-			<property name="CanPickup" value="false" />
-			<property name="StabilityIgnore" value="true" />
-		</block>
 		<!-- Base modules (Source/CampBase.cs): cores the players craft and build a room round in a land claim. -->
 		<block name="attritionBaseMedStation">
 			<property name="Extends" value="hospitalBed" param1="CustomIcon" />
@@ -450,15 +341,6 @@
 			<property name="CreativeMode" value="Player" />
 			<property name="CanPickup" value="true" />
 			<property name="DescriptionKey" value="attritionBaseIntelDesc" />
-			<property name="SortOrder1" value="B900" />
-		</block>
-		<block name="attritionBasePlans">
-			<property name="Extends" value="posterBlueprintRifle" param1="CustomIcon" />
-			<property name="CustomIcon" value="posterBlueprintRifle" />
-			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
-			<property name="CreativeMode" value="Dev" />
-			<property name="CanPickup" value="true" />
-			<property name="DescriptionKey" value="attritionBasePlansDesc" />
 			<property name="SortOrder1" value="B900" />
 		</block>
 		<block name="attritionBaseSecure">
