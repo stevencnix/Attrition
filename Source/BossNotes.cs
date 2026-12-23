@@ -38,7 +38,7 @@ namespace Attrition
             ItemValue v = ItemClass.GetItem(Item);
             if (v == null || v.IsEmpty()) return null;
             v = v.Clone();
-            List<Bosses.Record> can = Bosses.All.Where(r => !r.Dead && !r.Test && !r.Moon && (!r.Wild || Settings.BossesWild)).ToList();
+            List<Bosses.Record> can = Bosses.All.Where(r => !r.Dead && !r.Test && !r.Moon && !r.Sent && (!r.Wild || Settings.BossesWild)).ToList();
             if (Settings.BossesMoon && (can.Count == 0 || Random.value < 0.06f))
             {
                 v.SetMetadata(Kind, (int)BossKind.Harvest);

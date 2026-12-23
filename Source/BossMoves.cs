@@ -147,7 +147,7 @@ namespace Attrition
         /// <summary>True: it has its own idea of where to go, so the game's chase waits.</summary>
         public static bool Think(EAIApproachAndAttackTarget task, Bosses.Record r, EntityAlive e)
         {
-            if (r.Kind != BossKind.Butcher || !(task.entityTarget is EntityPlayer p) || task.isTargetToEat) return false;
+            if (r.Kind != BossKind.Butcher && r.Kind != BossKind.Minotaur || !(task.entityTarget is EntityPlayer p) || task.isTargetToEat) return false;
             float now = Time.time;
             if (r.Phase != 0 && now > r.PhaseEnd + 1f) r.Phase = 0; // something else had its attention
             if (r.Phase == 0)
@@ -194,7 +194,7 @@ namespace Attrition
                 e.moveHelper.Stop();
                 e.PlayOneShot("chuckboulderimpact");
                 Stagger(e);
-                Tell(e.world, e, Loc.Get("attritionBossStunned", "The Butcher has stunned itself. Hit it now."));
+                Tell(e.world, e, Loc.Format("attritionBossStunnedOne", "{0} has stunned itself. Hit it now.", Bosses.Name(r)));
                 return true;
             }
             if (now >= r.PhaseEnd) { r.Phase = 0; r.NextMove = now + 9f; }
@@ -211,6 +211,7 @@ namespace Attrition
             switch (kind)
             {
                 case BossKind.Butcher: k = open ? 2f : 0.6f; break;
+                case BossKind.Minotaur: k = open ? 2f : 0.7f; break;
                 case BossKind.Furnace: k = s.GetDamageType() == EnumDamageTypes.Heat ? 0.1f : open ? 1.5f : 0.5f; break;
                 case BossKind.Conductor: k = open ? 1.75f : 0.6f; break;
                 case BossKind.Shade: k = Lit(e) ? 1f : 0.15f; break;

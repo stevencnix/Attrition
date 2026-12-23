@@ -139,7 +139,7 @@ namespace Attrition
                 if (l > 0)
                     foreach (Bosses.Record r in Bosses.All)
                     {
-                        if (r.Dead || r.Test || (r.Roams && l < 3) || !z.Has(r.Pos)) continue;
+                        if (r.Dead || r.Test || r.Sent || (r.Roams && l < 3) || !z.Has(r.Pos)) continue;
                         know = l >= 2 ? Bosses.Name(r.Kind) : "?";
                         break;
                     }

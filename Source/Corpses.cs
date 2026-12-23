@@ -95,14 +95,17 @@ namespace Attrition
         }
 
         /// <summary>How many lie rotting within so far of here.</summary>
-        public static int RottingNear(World w, Vector3 at, float radius)
+        public static int RottingNear(World w, Vector3 at, float radius) => Near(w, at, radius, true);
+
+        /// <summary>How many bodies lie within so far of here, not yet bones; only the rotting ones if rotting.</summary>
+        public static int Near(World w, Vector3 at, float radius, bool rotting = false)
         {
             var found = new List<Body>();
             for (int x = World.toChunkXZ(Mathf.FloorToInt(at.x - radius)); x <= World.toChunkXZ(Mathf.FloorToInt(at.x + radius)); x++)
                 for (int z = World.toChunkXZ(Mathf.FloorToInt(at.z - radius)); z <= World.toChunkXZ(Mathf.FloorToInt(at.z + radius)); z++)
                     InChunk(w, w.GetChunkSync(x, z) as Chunk, found);
             int n = 0;
-            foreach (Body b in found) if (b.Rotting && (b.Pos.ToVector3Center() - at).sqrMagnitude <= radius * radius) n++;
+            foreach (Body b in found) if ((rotting ? b.Rotting : !b.Bones) && (b.Pos.ToVector3Center() - at).sqrMagnitude <= radius * radius) n++;
             return n;
         }
 

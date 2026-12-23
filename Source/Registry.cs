@@ -36,6 +36,7 @@ namespace Attrition
             Revenants.Load(null);
             SharedMap.Clear();
             Reinforcements.Load(null);
+            Provoked.Load(null);
             ZombiesKilled = BloodMoonDrawn = 0;
             hive = bosses = null;
             Hive.Clear();
@@ -136,6 +137,7 @@ namespace Attrition
                     Loaded ? Hive.Save() : hive,
                     Loaded && Bosses.All.Count > 0 ? Bosses.Save() : bosses,
                     Reinforcements.Save(),
+                    Provoked.Save(),
                     new XElement("Districts", Districts.Select(d =>
                         new XElement("D", new XAttribute("k", d.Key), new XAttribute("z", (int)d.Value),
                             Reclaimed.Contains(d.Key) ? new XAttribute("r", 1) : null))));
@@ -163,6 +165,7 @@ namespace Attrition
                 hive = root.Element("Hive");
                 bosses = root.Element("Bosses");
                 Reinforcements.Load(root.Element("Reinforcements"));
+                Provoked.Load(root.Element("Provoked"));
                 foreach (string m in ((string)root.Element("Milestones") ?? "").Split(','))
                     if (m.Length > 0) Milestones.Add(m);
                 foreach (XElement d in root.Element("Districts")?.Elements("D") ?? Enumerable.Empty<XElement>())

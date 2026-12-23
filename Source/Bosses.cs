@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Attrition
 {
     /// <summary>Saved by number: add new ones at the end.</summary>
-    public enum BossKind { Warden, Caller, Stalker, Butcher, Matron, Furnace, Shade, Brood, Conductor, Quarryman, Hollow, Ashen, Buried, Rime, Halflife, Harvest }
+    public enum BossKind { Warden, Caller, Stalker, Butcher, Matron, Furnace, Shade, Brood, Conductor, Quarryman, Hollow, Ashen, Buried, Rime, Halflife, Harvest, Minotaur }
 
     /// <summary>
     /// Bosses. Every real town and city has one that holds a district there, which can't be reclaimed while
@@ -19,6 +19,7 @@ namespace Attrition
     ///   Caller: keeps away from you and screams for the district every 20 s while it sees you.
     ///   Stalker: follows your trail, and twice in a fight it runs to heal. If it has nowhere to run, it stays.
     ///   Seven more are in BossMoves; one for each biome and the blood moon's are in BossWilds.
+    ///   Some come for you because of what you did (Provoked): the Minotaur only so, the others as well as where they live.
     /// BossPlaces deals the towns' and roamers' kinds out: each where it suits, every one before any comes twice.
     /// What each is carrying is in Prizes here and in Config/loot.xml.
     /// Server side, except what a hit does, which counts wherever the hit is worked out.
@@ -31,7 +32,11 @@ namespace Attrition
             public BossKind Kind;
             public bool Roams, City, Dead, Test; // Test: put there from the console, never saved
             public bool Moon;        // tonight's: not saved either
-            public bool Wild => !Test && BossWilds.Is(Kind); // holds a biome, not a district
+            public bool Sent;        // Provoked: after one player, For, for what they did, Cause. Not saved
+            public int For = -1;
+            public Provoked.Why Cause;
+            public ulong GiveUpAt;
+            public bool Wild => !Test && !Sent && BossWilds.Is(Kind); // holds a biome, not a district
             public int Misses;       // how often there was no room for it
             public bool Noted;       // somebody has a note on it, saying it's at NotePos
             public Vector3 NotePos;
@@ -80,7 +85,7 @@ namespace Attrition
         public static bool Holds(long key)
         {
             if (!Settings.Bosses) return false;
-            foreach (Record r in All) if (!r.Dead && !r.Roams && !r.Wild && !r.Moon && r.Home == key) return true;
+            foreach (Record r in All) if (!r.Dead && !r.Roams && !r.Wild && !r.Moon && !r.Sent && r.Home == key) return true;
             return false;
         }
 
@@ -118,14 +123,14 @@ namespace Attrition
             var open = new Dictionary<BossPlaces.Spot, KeyValuePair<Record, long[]>>();
             foreach (Record r in All)
             {
-                if (r.Dead || r.Health < 1f || r.Wild || r.Noted) continue;
+                if (r.Dead || r.Health < 1f || r.Wild || r.Noted || r.Sent) continue;
                 Hive.Town town = r.Roams ? null : Hive.Towns.FirstOrDefault(t => t.Districts.Contains(r.Home));
                 long[] free = town == null ? new[] { r.Home } : town.Districts.Where(k => Registry.Districts.ContainsKey(k) && !Registry.Reclaimed.Contains(k)).ToArray();
                 var spot = new BossPlaces.Spot { Roams = r.Roams, Now = Registry.Districts.TryGetValue(r.Home, out Zone z) ? z : Zone.Default };
                 foreach (long k in free) if (Registry.Districts.TryGetValue(k, out Zone has)) spot.Can.Add(has);
                 open[spot] = new KeyValuePair<Record, long[]>(r, free);
             }
-            BossPlaces.Deal(open.Keys.ToList(), All.Where(r => !r.Wild && (r.Dead || r.Health < 1f || r.Noted)).Select(r => r.Kind), new System.Random());
+            BossPlaces.Deal(open.Keys.ToList(), All.Where(r => !r.Wild && !r.Sent && (r.Dead || r.Health < 1f || r.Noted)).Select(r => r.Kind), new System.Random());
             foreach (var o in open)
             {
                 Record r = o.Value.Key;
@@ -155,7 +160,7 @@ namespace Attrition
             [BossKind.Shade] = "gunHandgunT3DesertVulture", [BossKind.Brood] = "gunShotgunT3AutoShotgun", [BossKind.Conductor] = "meleeWpnBatonT2StunBaton",
             [BossKind.Quarryman] = "meleeWpnSledgeT3SteelSledgehammer", [BossKind.Hollow] = "meleeToolAxeT3Chainsaw", [BossKind.Ashen] = "meleeWpnClubT3SteelClub",
             [BossKind.Buried] = "meleeToolPickT3Auger", [BossKind.Rime] = "meleeWpnSpearT3SteelSpear", [BossKind.Halflife] = "gunBotT3JunkDrone",
-            [BossKind.Harvest] = "meleeWpnKnucklesT3SteelKnuckles",
+            [BossKind.Harvest] = "meleeWpnKnucklesT3SteelKnuckles", [BossKind.Minotaur] = "gunBowT3CompoundCrossbow",
         };
 
         /// <summary>The ones that are harder to find or to kill have a second bag.</summary>
@@ -214,6 +219,7 @@ namespace Attrition
                 if (r.Dead) continue;
                 if (!r.Test && !r.Moon && (!r.Wild || Settings.BossesWild)) BossMap.Near(w, r, WarnWithin);
                 if (r.EntityId != -1) { Live(w, r); continue; }
+                if (r.Sent && !Provoked.Walk(w, r, step)) { Provoked.Over(w, r, false); continue; }
                 if (r.Wild && !Settings.BossesWild) continue;
                 if (r.Health < 1f) r.Health = Mathf.Min(1f, r.Health + step * Settings.BossesHeal / BossMight.FullHeal); // out of sight it heals as fast
                 if (r.Roams) Walk(r, step);
@@ -221,7 +227,7 @@ namespace Attrition
                 if (p == null) continue;
                 if (r.Wild) BossWilds.Rumour(w, r, warned);
                 if (d < WarnWithin) Warn(w, r);
-                if (d >= SpawnWithin || moon && !r.Moon || Spawn(w, r) || !r.Wild && !r.Moon || d > 60f || ++r.Misses % 20 != 0) continue;
+                if (d >= (r.Sent ? Provoked.SpawnWithin : SpawnWithin) || moon && !r.Moon || Spawn(w, r) || !r.Wild && !r.Moon || d > 60f || ++r.Misses % 20 != 0) continue;
                 BossWilds.Shift(r); // you're close, and there's still no room for it there
             }
         }
@@ -270,6 +276,7 @@ namespace Attrition
             BossKind.Ashen => Loc.Get("attritionBossHintAshen", "It falls apart when it's hurt. Break the heap that glows before it rises."),
             BossKind.Buried => Loc.Get("attritionBossHintBuried", "It comes at you under the sand. Stand on rock or road, or throw it up with an explosion."),
             BossKind.Rime => Loc.Get("attritionBossHintRime", "Its ice turns your blows. Burn it off, then hit it before it freezes over."),
+            BossKind.Minotaur => Loc.Get("attritionBossHintMinotaur", "It lowers its horns, then charges in a straight line, and calls the wolves in. Step aside, or put a tree or a wall behind you."),
             BossKind.Harvest => Loc.Get("attritionBossHintHarvest", "It feeds on zombies that die near it, and a crowd shields it. Draw it off alone, then kill it and the night ends."),
             _ => Loc.Get("attritionBossHintHalflife", "The pools it leaves burn you and heal it. Draw it away from them."),
         };
@@ -297,11 +304,12 @@ namespace Attrition
             Vector3 at = r.Pos;
             at.y = w.GetHeight(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.z)) + 1f;
             if (!w.IsChunkAreaLoaded(at)) return false;
-            if (!w.GetRandomSpawnPositionMinMaxToPosition(at, 0, 35, 35, true, out Vector3 pos, -1, true, 20)) return false;
+            int room = r.Sent ? 15 : 35; // a sent one comes out where it can see you
+            if (!w.GetRandomSpawnPositionMinMaxToPosition(at, 0, room, room, true, out Vector3 pos, -1, true, 20)) return false;
             if (!(EntityFactory.CreateEntity(classId, pos, new Vector3(0f, Random.Range(0f, 360f), 0f)) is EntityAlive e)) return false;
             e.SetSpawnerSource(EnumSpawnerSource.Dynamic); // the record is the boss, not the chunk
             w.SpawnEntityInWorld(e);
-            float more = Settings.BossesHealth * (r.City ? 1.6f : r.Roams || r.Moon ? 1.3f : 1f);
+            float more = Settings.BossesHealth * (r.City ? 1.6f : r.Roams || r.Moon || r.Sent ? 1.3f : 1f);
             r.Full = e.GetMaxHealth() * more;
             e.Buffs.SetCustomVar("attritionBossHP", more - 1f);
             e.Buffs.SetCustomVar("attritionBossDmg", Settings.BossesDamage - 1f);
@@ -327,7 +335,12 @@ namespace Attrition
 
         private static void Live(World w, Record r)
         {
-            if (!(w.GetEntity(r.EntityId) is EntityAlive e)) { Away(r); return; }
+            if (!(w.GetEntity(r.EntityId) is EntityAlive e))
+            {
+                if (Settings.Debug) Log.Out($"[Attrition] Boss {r.Id} {r.Kind}: gone from the world");
+                Away(r);
+                return;
+            }
             if (e.IsDead()) { Killed(w, r, e); return; }
             float now = Time.time;
             EntityPlayer prey = Keep(w, r, e, now);
@@ -339,10 +352,11 @@ namespace Attrition
             }
             if (e.Health < r.Health * e.GetMaxHealth() - 1f) r.Saw = now; // hurt
             r.Health = Mathf.Clamp01((float)e.Health / Mathf.Max(1, e.GetMaxHealth()));
-            if (r.Roams || r.Moon) r.Pos = e.position;
+            if (r.Roams || r.Moon || r.Sent) r.Pos = e.position;
             EntityPlayer p = Closest(w, e.position, out float d);
-            if (p == null || d > GoneBeyond)
+            if (p == null || d > (r.Sent ? Provoked.GoneBeyond : GoneBeyond))
             {
+                if (Settings.Debug) Log.Out($"[Attrition] Boss {r.Id} {r.Kind}: nobody within {(r.Sent ? Provoked.GoneBeyond : GoneBeyond):0} m, put away");
                 Away(r);
                 w.RemoveEntity(e.entityId, EnumRemoveEntityReason.Despawned);
                 return;
@@ -361,8 +375,9 @@ namespace Attrition
             BossMight.Tick(w, r, e, prey, now);
             BossMoves.Tick(w, r, e, prey, now);
             BossWilds.Tick(w, r, e, prey, now);
+            if (r.Sent) Provoked.Chase(w, r, e, prey, now);
             if (r.Kind == BossKind.Stalker) Stalk(r, e, prey, p, d, now);
-            else if (prey == null && !e.HasInvestigatePosition && Random.value < 0.04f) // paces its ground
+            else if (!r.Sent && prey == null && !e.HasInvestigatePosition && Random.value < 0.04f) // paces its ground
             {
                 Vector3 c = r.Roams ? e.position + (Contracts.CenterOf(r.Home) - e.position).normalized * 25f : r.Pos;
                 e.SetInvestigatePosition(new Vector3(c.x + Random.Range(-15f, 15f), e.position.y, c.z + Random.Range(-15f, 15f)), 900, false);
@@ -431,9 +446,16 @@ namespace Attrition
             r.Dead = true;
             BossMoves.Died(w, r, e);
             if (r.Test) return;
-            bool spoils = r.Roams || r.City || r.Wild || r.Moon;
+            bool spoils = r.Roams || r.City || r.Wild || r.Moon || r.Sent;
             if (spoils) Spoils(w, e.position);
             ShareSpoils(w, r, e.position, spoils);
+            if (r.Sent)
+            {
+                Log.Out($"[Attrition] Boss {r.Id} {r.Kind}, sent for {r.Cause}, killed");
+                Provoked.Over(w, r, true);
+                Registry.Save();
+                return;
+            }
             if (r.Moon)
             {
                 foreach (EntityPlayer p in w.GetPlayers())
@@ -522,7 +544,7 @@ namespace Attrition
         private static int Weak(EntityAlive e, DamageSource s, int strength)
         {
             if (strength <= 0 || s == null || !Settings.Bosses || !KindOf(e, out BossKind kind)) return strength;
-            if (kind >= BossKind.Hollow) return BossWilds.Hurt(e, kind, s, strength, live.TryGetValue(e.entityId, out Record wild) ? wild : null);
+            if (kind >= BossKind.Hollow && kind <= BossKind.Harvest) return BossWilds.Hurt(e, kind, s, strength, live.TryGetValue(e.entityId, out Record wild) ? wild : null);
             if (kind != BossKind.Warden) return BossMoves.Hurt(e, kind, s, strength);
             if (e.Buffs.HasBuff(Broken)) return strength;
             if (s.GetDamageType() == EnumDamageTypes.Heat)
@@ -553,7 +575,7 @@ namespace Attrition
             return el;
         }
 
-        private static XElement List() => new XElement("Bosses", new XAttribute("kinds", BossPlaces.Kinds), new XAttribute("places", 1), All.Where(r => !r.Test && !r.Moon).Select(r => new XElement("B",
+        private static XElement List() => new XElement("Bosses", new XAttribute("kinds", BossPlaces.Kinds), new XAttribute("places", 1), All.Where(r => !r.Test && !r.Moon && !r.Sent).Select(r => new XElement("B",
             new XAttribute("id", r.Id), new XAttribute("kind", (int)r.Kind), new XAttribute("home", r.Home),
             new XAttribute("x", r.Pos.x.ToString("0", CultureInfo.InvariantCulture)), new XAttribute("z", r.Pos.z.ToString("0", CultureInfo.InvariantCulture)),
             new XAttribute("health", r.Health), r.Roams ? new XAttribute("roams", 1) : null, r.City ? new XAttribute("city", 1) : null, r.Dead ? new XAttribute("dead", 1) : null,
@@ -609,7 +631,7 @@ namespace Attrition
         {
             yield return $"Bosses: {All.Count(r => !r.Dead)} alive, {All.Count(r => r.Dead && !r.Test)} dead";
             foreach (Record r in All.Where(r => !r.Dead).OrderBy(r => p != null ? (r.Pos - p.position).sqrMagnitude : r.Id))
-                yield return $"  #{r.Id} {r.Kind}{(r.Test ? ", test" : r.Moon ? ", blood moon" : r.Wild ? ", wild" : r.Roams ? ", roaming" : r.City ? ", city" : ", town")} at {r.Pos.x:0},{r.Pos.z:0}" +
+                yield return $"  #{r.Id} {r.Kind}{(r.Test ? ", test" : r.Moon ? ", blood moon" : r.Sent ? $", sent for {r.Cause}" : r.Wild ? ", wild" : r.Roams ? ", roaming" : r.City ? ", city" : ", town")} at {r.Pos.x:0},{r.Pos.z:0}" +
                     (p != null ? $", {new Vector2(r.Pos.x - p.position.x, r.Pos.z - p.position.z).magnitude:0} m {MovingHerds.Direction(r.Pos - p.position)}" : "") +
                     $", health {r.Health * 100f:0}%{(r.EntityId != -1 ? ", in the world" : "")}";
         }
@@ -658,8 +680,8 @@ namespace Attrition
     public class ConsoleCmdAtBoss : ConsoleCmdAbstract
     {
         public override string[] getCommands() => new[] { "atboss" };
-        public override string getDescription() => "Attrition: list the living bosses, nearest first; atboss spawn <kind> puts one near you to try; atboss note; atboss moon";
-        public override string getHelp() => "atboss: list the living bosses, nearest first\natboss note: drops a boss note at your feet\natboss moon: sends out the Red Harvest without waiting for a blood moon, or calls it back\natboss spawn <kind>: one near you, not saved. Kinds: " + string.Join(", ", System.Enum.GetNames(typeof(BossKind)));
+        public override string getDescription() => "Attrition: list the living bosses, nearest first; atboss spawn <kind> puts one near you to try; atboss note; atboss moon; atboss provoke <why>";
+        public override string getHelp() => "atboss: list the living bosses, nearest first\natboss note: drops a boss note at your feet\natboss moon: sends out the Red Harvest without waiting for a blood moon, or calls it back\natboss provoke <why>: puts your tally for that at its limit (Hunting, Logging, Mining, Burning, Gunfire)\natboss spawn <kind>: one near you, not saved. Kinds: " + string.Join(", ", System.Enum.GetNames(typeof(BossKind)));
 
         public override void Execute(List<string> _params, CommandSenderInfo _senderInfo)
         {
@@ -685,7 +707,17 @@ namespace Attrition
                 return;
             }
             if (_params.Count > 0 && _params[0].Equals("moon", System.StringComparison.OrdinalIgnoreCase)) { c.Output(BossWilds.Force()); return; }
+            if (_params.Count > 1 && _params[0].Equals("provoke", System.StringComparison.OrdinalIgnoreCase))
+            {
+                c.Output(p == null ? "Only for a player in the world." : !Settings.Provoked ? "Provoked is off in settings.xml." : Provoked.Force(w, p, _params[1]));
+                return;
+            }
             foreach (string line in Bosses.Report(p)) c.Output(line);
+            if (p != null && Settings.Provoked)
+            {
+                c.Output("What you've done that something might come for:");
+                foreach (string line in Provoked.Report(w, p)) c.Output(line);
+            }
         }
     }
 }

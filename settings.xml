@@ -120,6 +120,26 @@
 	     atboss spawn butcher (or any other kind) puts one near you to try, not saved; atboss note drops a note; atboss moon sends out the Red Harvest. -->
 	<Bosses enabled="true" roaming="3" biomes="true" bloodMoon="true" notes="true" health="1" toughness="1" damage="2" heal="1" ranged="true" shutTraders="true" armour="1500" />
 
+	<!-- Provoked bosses (needs Bosses). Each player has a tally for each of these, over the last `days` game days:
+	     Hunting: animals killed (not zombie ones): the Minotaur, the game's great boar, which charges and calls wolves.
+	     Logging: trees felled: the Hollow. Mining: blocks dug out underground: the Buried. Burning: zombies killed by
+	     fire: the Ashen. Gunfire: seconds of gunfire in one town (days="0.25" is 6 game hours): the Caller.
+	     Rotting: bodies lying around your base right now (burn or bury them and it falls): the Matron.
+	     At half the limit you're told something has noticed; at 80% you're told plainly, with the numbers. At the limit,
+	     and no sooner than graceMinutes (real) after that plain warning, the boss sets out 400 m away and walks to you
+	     (about 4 minutes): you're told from where. It isn't saved, and gives up after a game day or if you die.
+	     Afterwards that tally starts from nothing and nothing comes for it for cooldownDays. most: how many can be out at
+	     once on the server, one per player. Console: atboss shows your tallies; atboss provoke hunting (or any) puts one
+	     at its limit to try. -->
+	<Provoked enabled="true" graceMinutes="3" cooldownDays="4" most="2">
+		<Hunting enabled="true" limit="12" days="2" />
+		<Logging enabled="true" limit="120" days="2" />
+		<Mining enabled="true" limit="800" days="2" />
+		<Burning enabled="true" limit="40" days="2" />
+		<Rotting enabled="true" limit="30" />
+		<Gunfire enabled="true" limit="150" days="0.25" />
+	</Provoked>
+
 	<!-- How a learned town fights (needs Hive). Guns learned: zombies you aim at zigzag, then run for cover on
 	     the way to you, or when you hit them. Melee learned: they sidestep your blade, then hang back until three can rush you
 	     together. From the first stage some swing round to your sides. Only the maxZombies nearest ones

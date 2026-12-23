@@ -54,6 +54,7 @@ namespace Attrition
             [BossKind.Rime] = new Style { Glow = new Color(1.34f, 2.56f, 3.2f, 0.6f), Skin = 0f, Kit = "rime", Tint = new Color(0.85f, 0.92f, 1f), Grey = 0.1f, LampRange = 5f },
             [BossKind.Halflife] = new Style { Glow = new Color(1.6f, 3.2f, 0.38f, 0.6f), Skin = 0f, Kit = "halflife", Tint = new Color(0.82f, 0.8f, 0.74f), Grey = 0.25f, LampRange = 6f },
             [BossKind.Harvest] = new Style { Glow = new Color(3.4f, 0.15f, 0.07f, 0.6f), Skin = 0f, Kit = "harvest", Tint = new Color(0.8f, 0.66f, 0.62f), Grey = 0.2f, HideHair = true, LampRange = 7f },
+            [BossKind.Minotaur] = new Style { Glow = new Color(3.2f, 0.6f, 0.08f, 0.6f), Skin = 0.12f }, // the game's great boar; only its eyes and scars glow
             [BossKind.Quarryman] = new Style { Glow = new Color(1.34f, 3.2f, 2.37f, 0.6f), Skin = 0f, Kit = "quarryman", Tint = new Color(0.72f, 0.68f, 0.62f), Grey = 0.4f, LampRange = 4f },
         };
 
