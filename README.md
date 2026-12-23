@@ -292,20 +292,19 @@ Your team is your party plus your land claim allies.
 
 Blood moons already split by group: players more than 80 m apart each get their own horde, sized for how many are together. Admins can type `atstatus` in the server console to see everyone's version and state, the bosses, districts, revenants and contracts.
 
-### Extraction mode (prototype, off by default)
-
-A different way to play: your own base, and trips out into a world that never resets. Turn it on with `<Extraction enabled="true">` in settings.xml, on a fresh world.
+### Your base
 
 | | |
 |---|---|
-| **Your base** | Home is a land claim you pick and build up yourselves. Room modules (med station, rest area, workshop, intel desk, secure case) level up as you build rooms round their cores and hand in parts. The first core of each kind inside a land claim counts, and every claim holding one is home. |
-| **Blood moon** | It comes for the base, as in vanilla. Base alarms warn you when it's attacked while you're away. |
-| **Traders** | Where the map put them. Their compounds are the safe stops on the road. |
-| **District board** | Craft it and put it up at home: the biggest towns on the map, each with its tier (1 to 5), distance and direction from the board. Mark one and it's on your compass. With an intel desk the board also shows which towns a boss holds, then which boss, then the roaming ones too. Every district is on your map, coloured by tier. |
-| **Going out** | Walk or drive. No teleporting, no timer: get home before dark. Nothing out there comes back, so what you clear stays cleared and the good loot is further out. No building in the districts. |
-| **Death** | You drop everything where you fall and wake at your bedroll, so your bag is waiting for you out there. The secure pouch (the last toolbelt slot, more with a secure case) comes home with you. No revenants, no friendly fire. You can be downed once per trip; the next fatal hit kills. |
+| **Base modules** | Build your base in a land claim. Craft a module's core, put it in a room you build round it, and set it up and upgrade it with parts you hand in. The better the room (enclosed, floored, a bed, a light, a sink), the higher the module can go. The first core of each kind inside a land claim counts. |
+| **Med station** | Heals everyone at the base. |
+| **Rest area** | Time at the base leaves you rested when you head out. |
+| **Workshop** | Mends your gear once each time you come home. |
+| **Intel desk** | The town board shows which towns a boss holds, then which boss, then the roaming ones too. |
+| **Secure case** | What's in the last toolbelt slots (the 0 key, then 9, 8...) stays with you when you die: two slots with the case set up, up to four as you upgrade it. |
+| **Town board** | Craft it and put it up at home: the map's biggest towns, each with its tier (1 to 5), distance and direction from the board. Mark one and it's on your compass. Every board town is on your map, coloured by tier (`<TownBoard towns>`). |
 
-Admins can change the districts from the console with `atraid` (see below).
+Admins can change the board's towns from the console with `attowns` (see below).
 
 ## <img src="assets/icons/presets.svg" width="32" align="center"> Difficulty presets
 
@@ -357,7 +356,7 @@ Out-of-range values are flagged in the game log at startup.
 | `atgoal` | progress toward reclaiming the county, milestones, world statistics |
 | `atrevenant` / `atrevenant call` | revenants and how far away they are; `call` brings yours to the edge of spawn range (testing) |
 | `atstatus` | server: every player's Attrition version, whether their settings match, and their state; bosses, districts, revenants and contracts |
-| `atraid …` | extraction mode: `auto [districts]`, `zone <name> [x z] <radius> <tier>`, `remove <zone>`, `base [level <module> <n>]`; with no arguments, the districts. Without x z it uses where you stand |
+| `attowns …` | the town board and the base: `auto [towns]`, `town <name> [x z] <radius> <tier>`, `remove <town>`, `base [level <module> <n>]`; with no arguments, the towns. Without x z it uses where you stand (`atraid` still works) |
 | `atsettings [Element] [attr] value` | list or change any setting in game (saved to settings.xml) |
 | `atdebug …` | tuning helpers: `xp <name> <amount>`, `area [n]`, `blueprint <skill>`, `reset` (see `help atdebug`) |
 

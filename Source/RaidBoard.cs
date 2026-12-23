@@ -8,9 +8,9 @@ using UnityEngine.Scripting;
 namespace Attrition
 {
     /// <summary>
-    /// The district board (extraction mode): a notice board players craft and put up in their base. Use it (E) to open a
-    /// window with the towns worth raiding, their tier, how far and which way from the board, and what the base's intel
-    /// desk knows of their bosses. Mark one and it's on your compass. All on the player's own game, from the districts
+    /// The town board: a notice board players craft and put up in their base. Use it (E) to open a
+    /// window with the map's biggest towns, their tier, how far and which way from the board, and what the base's intel
+    /// desk knows of their bosses. Mark one and it's on your compass. All on the player's own game, from the towns
     /// the server sent.
     /// </summary>
     public class BlockAttritionRaidBoard : Block
@@ -18,7 +18,7 @@ namespace Attrition
         public const string Name = "attritionRaidBoard";
 
         public override string GetActivationText(WorldBase _world, BlockValue _blockValue, Vector3i _blockPos, EntityAlive _entityFocusing) =>
-            Loc.Get("attritionRaidBoardUse", "[E] District board");
+            Loc.Get("attritionRaidBoardUse", "[E] Town board");
 
         public override bool HasBlockActivationCommands(WorldBase _world, BlockValue _blockValue, Vector3i _blockPos, EntityAlive _entityFocusing) => true;
 
@@ -30,11 +30,6 @@ namespace Attrition
 
         public override bool OnBlockActivated(WorldBase _world, Vector3i _blockPos, BlockValue _blockValue, EntityPlayerLocal _player)
         {
-            if (!Extraction.On)
-            {
-                GameManager.ShowTooltip(_player, Loc.Get("attritionRaidBoardOff", "Extraction mode is off on this server."), string.Empty, "ui_denied");
-                return true;
-            }
             RaidBoardView.From = _blockPos.ToVector3();
             _player.PlayerUI.windowManager.Open(XUiC_RaidBoard.Group, true);
             return true;
@@ -44,7 +39,7 @@ namespace Attrition
     /// <summary>What the board shows, worked out on this player's game.</summary>
     public static class RaidBoardView
     {
-        public static string Marked = ""; // the district on your compass (this game only)
+        public static string Marked = ""; // the town on your compass (this game only)
         public static bool Dirty = true;
 
         public static string BossText(string boss, string lead)
@@ -100,11 +95,11 @@ namespace Attrition
 
         private void Mark()
         {
-            if (sel < 0 || sel >= Extraction.Zones.Count) note = Loc.Get("attritionDistrictPickFirst", "Click a district first.");
+            if (sel < 0 || sel >= HomeBase.Zones.Count) note = Loc.Get("attritionDistrictPickFirst", "Click a town first.");
             else
             {
-                RaidBoardView.Marked = Extraction.Zones[sel].Name;
-                note = string.Format(Loc.Get("attritionDistrictMarked", "{0} is on your compass and map."), Extraction.Zones[sel].Name);
+                RaidBoardView.Marked = HomeBase.Zones[sel].Name;
+                note = string.Format(Loc.Get("attritionDistrictMarked", "{0} is on your compass and map."), HomeBase.Zones[sel].Name);
             }
             RefreshBindingsSelfAndChildren();
         }
@@ -118,7 +113,7 @@ namespace Attrition
         public override void OnOpen()
         {
             base.OnOpen();
-            sel = Extraction.Zones.FindIndex(z => z.Name == RaidBoardView.Marked);
+            sel = HomeBase.Zones.FindIndex(z => z.Name == RaidBoardView.Marked);
             note = "";
             RefreshBindingsSelfAndChildren();
         }
@@ -133,7 +128,7 @@ namespace Attrition
 
         public override bool GetBindingValueInternal(ref string _value, string _bindingName)
         {
-            List<RaidZone> z = Extraction.Zones;
+            List<RaidZone> z = HomeBase.Zones;
             if (_bindingName != null && _bindingName.Length >= 2 && _bindingName[0] == 'z' && char.IsDigit(_bindingName[1]))
             {
                 int i = _bindingName[1] - '0';
@@ -144,8 +139,8 @@ namespace Attrition
             switch (_bindingName)
             {
                 case "status":
-                    _value = z.Count == 0 ? Loc.Get("attritionRaidNoZonesUi", "No districts yet. An admin lays them out with atraid auto.")
-                        : Loc.Get("attritionDistrictHelp", "Towns worth raiding. The higher the tier, the better the loot and the worse the zombies. Nothing out there comes back: what you clear stays cleared. Go on foot or drive, and get home before dark. If you die, your bag stays where you fell.");
+                    _value = z.Count == 0 ? Loc.Get("attritionRaidNoZonesUi", "No towns yet. An admin lays them out with attowns auto.")
+                        : Loc.Get("attritionDistrictHelp", "The biggest towns on the map. The higher the tier, the better the loot and the worse the zombies.");
                     return true;
                 case "note": _value = note ?? ""; return true;
                 case "more": _value = z.Count > Rows ? string.Format(Loc.Get("attritionRaidMore", "and {0} more (the board shows the first {1})"), z.Count - Rows, Rows) : ""; return true;

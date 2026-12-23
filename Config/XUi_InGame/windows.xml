@@ -54,7 +54,7 @@
 	</window>
 	</append>
 
-	<!-- Extraction mode: the district board (Source/RaidBoard.cs). Click a district, then Mark on map. -->
+	<!-- The town board (Source/RaidBoard.cs). Click a town, then Mark on map. -->
 	<append xpath="/windows">
 	<window name="windowAttritionRaidBoard" anchor="Center" pos="-390,330" width="780" height="660" depth="30" controller="Attrition.RaidBoard, Attrition" cursor_area="true">
 		<rect name="frame" depth="1">

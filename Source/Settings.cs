@@ -123,8 +123,7 @@ namespace Attrition
         public static bool Downed = true;
         public static float DownedSeconds = 30f, DownedHitCost = 3f, ReviveSeconds = 5f, ReviveHealth = 0.3f, DownedAgain = 120f, DownedMateRange = 60f;
         public static bool BaseAlarms = true;
-        public static bool Extraction = false;
-        public static int RaidZones = 8;
+        public static int BoardTowns = 8; // how many of the biggest towns go on the town board
         public static int AlarmHorde = 12;
         public static float AlarmCooldown = 600f;
 
@@ -543,12 +542,8 @@ namespace Attrition
                     AlarmHorde = Mathf.Max(1, Mathf.RoundToInt(Float(alarm, "horde", AlarmHorde)));
                     AlarmCooldown = Mathf.Max(30f, Float(alarm, "cooldown", AlarmCooldown));
                 }
-                XElement ex = root.Element("Extraction");
-                if (ex != null)
-                {
-                    Extraction = AttrBool(ex, "enabled", Extraction);
-                    RaidZones = Mathf.Clamp(Mathf.RoundToInt(Float(ex, "zones", RaidZones)), 1, 30);
-                }
+                XElement tb = root.Element("TownBoard");
+                if (tb != null) BoardTowns = Mathf.Clamp(Mathf.RoundToInt(Float(tb, "towns", BoardTowns)), 1, 30);
                 XElement eh = root.Element("EarlyHunger");
                 if (eh != null)
                 {

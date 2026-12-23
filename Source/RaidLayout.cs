@@ -6,9 +6,9 @@ using UnityEngine;
 namespace Attrition
 {
     /// <summary>
-    /// Extraction mode's districts, laid out from the map so nobody has to set them up: the biggest towns, named by
+    /// The town board's towns, laid out from the map so nobody has to set them up: the biggest towns, named by
     /// which way they lie from the middle of the map. Tier comes from the buildings' difficulty, plus one in snow and
-    /// wasteland. On each player's game, every district is on the map and the one they marked on the compass.
+    /// wasteland. On each player's game, every board town is on the map and the one they marked on the compass.
     /// </summary>
     public static class RaidLayout
     {
@@ -55,7 +55,7 @@ namespace Attrition
                     town.Pis.Add(pi);
                     Vector3 m = Mid(pi);
                     foreach (PrefabInstance q in all)
-                        if (!seen.Contains(q) && Extraction.Flat(Mid(q) - m) <= Link) { seen.Add(q); queue.Enqueue(q); }
+                        if (!seen.Contains(q) && HomeBase.Flat(Mid(q) - m) <= Link) { seen.Add(q); queue.Enqueue(q); }
                 }
                 town.Real = town.Pis.Count(p => p.prefab.DifficultyTier > 0);
                 if (town.Real >= MinBuildings) towns.Add(town);
@@ -71,12 +71,12 @@ namespace Attrition
                 float r = 0f;
                 foreach (PrefabInstance pi in t.Pis)
                 {
-                    float d = Extraction.Flat(Mid(pi) - c) + new Vector2(pi.boundingBoxSize.x, pi.boundingBoxSize.z).magnitude * 0.5f;
+                    float d = HomeBase.Flat(Mid(pi) - c) + new Vector2(pi.boundingBoxSize.x, pi.boundingBoxSize.z).magnitude * 0.5f;
                     if (d <= MaxRadius) r = Mathf.Max(r, d);
                 }
                 t.Center = c;
                 t.Radius = Mathf.Clamp(r + 10f, MinRadius, MaxRadius);
-                var tiers = t.Pis.Where(p => p.prefab.DifficultyTier > 0 && Extraction.Flat(Mid(p) - c) <= t.Radius).Select(p => (int)p.prefab.DifficultyTier).ToList();
+                var tiers = t.Pis.Where(p => p.prefab.DifficultyTier > 0 && HomeBase.Flat(Mid(p) - c) <= t.Radius).Select(p => (int)p.prefab.DifficultyTier).ToList();
                 float avg = tiers.Count > 0 ? (float)tiers.Average() : 1f;
                 int bump = 0;
                 var biome = biomes?.GetBiomeAt(Mathf.FloorToInt(c.x), Mathf.FloorToInt(c.z))?.m_BiomeType;
@@ -90,21 +90,21 @@ namespace Attrition
             foreach (Town t in towns.OrderByDescending(t => t.Real))
             {
                 if (chosen.Count >= maxZones) break;
-                if (chosen.Any(o => Extraction.Flat(o.Center - t.Center) < o.Radius + t.Radius + 10f)) continue;
+                if (chosen.Any(o => HomeBase.Flat(o.Center - t.Center) < o.Radius + t.Radius + 10f)) continue;
                 chosen.Add(t);
             }
 
-            Extraction.Zones.Clear();
+            HomeBase.Zones.Clear();
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (Town t in chosen.OrderBy(t => t.Tier).ThenBy(t => Extraction.Flat(t.Center - mid)))
+            foreach (Town t in chosen.OrderBy(t => t.Tier).ThenBy(t => HomeBase.Flat(t.Center - mid)))
             {
                 string name = Name(t, mid);
                 for (int i = 2; names.Contains(name); i++) name = Name(t, mid) + " " + i;
                 names.Add(name);
-                Extraction.Zones.Add(new RaidZone { Name = name, Center = t.Center, Radius = t.Radius, Tier = t.Tier });
+                HomeBase.Zones.Add(new RaidZone { Name = name, Center = t.Center, Radius = t.Radius, Tier = t.Tier });
             }
-            return $"{Extraction.Zones.Count} districts from {towns.Count} towns: " +
-                   string.Join(", ", Extraction.Zones.Select(z => $"{z.Name} tier {z.Tier}"));
+            return $"{HomeBase.Zones.Count} board towns from {towns.Count} towns: " +
+                   string.Join(", ", HomeBase.Zones.Select(z => $"{z.Name} tier {z.Tier}"));
         }
 
         private static string Name(Town t, Vector3 from)
@@ -133,17 +133,16 @@ namespace Attrition
 
         public static void OnUpdate(ref ModEvents.SGameUpdateData _d)
         {
-            if (!Extraction.On) { if (shown.Count > 0) Unshow(); return; }
             check += Time.deltaTime;
             if (check < 0.5f) return;
             check = 0f;
             EntityPlayerLocal p = GameManager.Instance?.World?.GetPrimaryPlayer();
             if (p == null || NavObjectManager.Instance == null) return;
-            string key = RaidBoardView.Marked + "|" + string.Join(";", Extraction.Zones.Select(z => z.Name + z.Tier + z.Boss + z.Center));
+            string key = RaidBoardView.Marked + "|" + string.Join(";", HomeBase.Zones.Select(z => z.Name + z.Tier + z.Boss + z.Center));
             if (key == shownKey) return;
             Unshow();
             shownKey = key;
-            foreach (RaidZone z in Extraction.Zones)
+            foreach (RaidZone z in HomeBase.Zones)
             {
                 bool marked = z.Name == RaidBoardView.Marked;
                 NavObject nav = NavObjectManager.Instance.RegisterNavObject("waypoint", new Vector3(z.Center.x, p.position.y, z.Center.z), marked ? "ui_game_symbol_quest" : "ui_game_symbol_map_city", hiddenOnCompass: !marked);

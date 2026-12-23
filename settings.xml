@@ -304,15 +304,12 @@
 	     reach it while none of them is there. At most once every "cooldown" seconds per claim. -->
 	<BaseAlarm enabled="true" horde="12" cooldown="600" />
 
-	<!-- Extraction mode (prototype, off by default). Your base is home: build it in a land claim, with base
-	     modules (med station, rest area, workshop, intel desk, secure case) in rooms round cores you craft. Respawn
-	     at your bedroll as usual, and get the base ready for the blood moon: it comes for it. The biggest towns are
-	     districts, by tier, on the map and on the district board you craft and put up at home. Go out on foot or by
-	     vehicle and come home with what you found: the world never resets, so what you clear stays cleared. No
-	     building in the districts. Turns off PvP and revenants, and makes death drop everything (the secure pouch
-	     keeps the last toolbelt slot). Admins can change the districts with the console command atraid.
-	     zones: how many towns become districts. -->
-	<Extraction enabled="false" zones="8" />
+	<!-- Your base and the town board. Build your base in a land claim, with base modules (med station, rest area,
+	     workshop, intel desk, secure case) in rooms round cores you craft. The town board, crafted and put up at home,
+	     lists the map's biggest towns by tier, with how far and which way they are; with an intel desk, which of them a
+	     boss holds. Admins can change the towns with the console command attowns.
+	     towns: how many towns go on the board. -->
+	<TownBoard towns="8" />
 
 	<!-- New Game+: reclaim goalPercent of the county's districts to unlock the next run. Your next
 	     character in a NEW world starts from nothing (no items, levels or recipes) but learns

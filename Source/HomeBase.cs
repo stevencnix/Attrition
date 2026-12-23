@@ -4,13 +4,12 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
-using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Scripting;
 
 namespace Attrition
 {
-    /// <summary>A district worth raiding: a town on the map, with its tier. The server keeps them (atraid) and sends them to every player.</summary>
+    /// <summary>A town on the town board: one of the map's biggest towns, with its tier. The server keeps them (attowns) and sends them to every player.</summary>
     public class RaidZone
     {
         public string Name = "";
@@ -19,51 +18,22 @@ namespace Attrition
         public int Tier = 1;
         public string Boss = ""; // what the base's intel desk knows of a boss there ("" nothing, "?" one, else its name)
 
-        public bool Has(Vector3 p) => Extraction.Flat(p - Center) <= Radius;
+        public bool Has(Vector3 p) => HomeBase.Flat(p - Center) <= Radius;
         public string Stars => "(tier " + Mathf.Clamp(Tier, 1, 5) + ")";
     }
 
     /// <summary>
-    /// Extraction mode. The group's own base is home: they build it in a land claim, with base modules (CampBase) in
-    /// rooms they build round the modules' cores. The towns are districts by tier, listed on the district board (a block
-    /// they craft). They go out on foot or by vehicle and come home with what they found; the world doesn't reset, and
-    /// the blood moon hits the base. Server-authoritative except building (checked on the placing player's game from the
-    /// districts the server sent) and the one save a trip (the player's own game).
+    /// The group's base and the town board. The base is theirs to build in a land claim, with base modules (CampBase)
+    /// in rooms they build round the modules' cores. The board (a block they craft) lists the map's biggest towns by
+    /// tier, and with an intel desk which of them a boss holds. Server-authoritative: the server keeps the towns and the
+    /// modules and sends them to every player.
     /// </summary>
-    public static class Extraction
+    public static class HomeBase
     {
-        /// <summary>
-        /// The server's settings decide: a joined player's own settings.xml doesn't matter. The server says so in the
-        /// district map it sends on joining.
-        /// </summary>
-        public static bool On => IsServer ? Settings.Extraction : fromServer;
         private static bool IsServer => SingletonMonoBehaviour<ConnectionManager>.Instance == null || SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer;
-        private static bool fromServer;
-        private static string before;
 
-        /// <summary>The rules the mode changes on every side (the respawn screen asks about deaths on the player's side).</summary>
-        private static void Rules()
-        {
-            if (before == null) before = Settings.DeathMode;
-            Settings.DeathMode = "practice"; // no revenants: what you carried stays where you fell
-        }
-
-        /// <summary>Client: the server's mode arrived with its district map.</summary>
-        public static void FromServer(bool on)
-        {
-            if (IsServer) return;
-            if (on && !fromServer) { Rules(); Log.Out("[Attrition] Extraction mode is on on this server"); }
-            fromServer = on;
-        }
-
-        /// <summary>Leaving a world: forget the server's mode, put the player's own settings back.</summary>
-        public static void OnWorldShuttingDown(ref ModEvents.SWorldShuttingDownData _d)
-        {
-            fromServer = false;
-            if (before != null) Settings.DeathMode = before;
-            before = null;
-            Clear();
-        }
+        /// <summary>Leaving a world: forget its towns and base.</summary>
+        public static void OnWorldShuttingDown(ref ModEvents.SWorldShuttingDownData _d) => Clear();
 
         public static readonly List<RaidZone> Zones = new List<RaidZone>();
 
@@ -87,31 +57,29 @@ namespace Attrition
         public static void Clear()
         {
             Zones.Clear(); later.Clear(); laidOut = false;
-            sentDownUsed = false;
             RaidLayout.Forget();
             CampWorkshop.Clear();
         }
 
-        /// <summary>Server, at game start: the rules the mode needs, and the districts.</summary>
+        /// <summary>Server, at game start: the towns and the base.</summary>
         public static void Begin(World w)
         {
-            if (!On) return;
-            Rules();
             if (!IsServer) return;
-            GameStats.Set(EnumGameStats.PlayerKillingMode, (int)EnumPlayerKillingMode.NoKilling);
-            GameStats.Set(EnumGameStats.DropOnDeath, 1); // everything
             // An older version turned the blood moon off and the world kept day 0 (never): it comes back on the next one due.
             if (AIDirectorBloodMoonComponent.BloodMoonFrequency > 0 && GameStats.GetInt(EnumGameStats.BloodMoonDay) < GameUtils.WorldTimeToDays(w.worldTime))
-                try { w.aiDirector?.BloodMoonComponent?.CalcNextDay(); Log.Out("[Attrition] Extraction: the blood moon is back, next on day " + GameStats.GetInt(EnumGameStats.BloodMoonDay)); }
-                catch (Exception e) { Log.Warning("[Attrition] Extraction: blood moon: " + e.Message); }
-            file = Path.Combine(GameIO.GetSaveGameDir(), "Attrition_extraction.xml");
+                try { w.aiDirector?.BloodMoonComponent?.CalcNextDay(); Log.Out("[Attrition] Base: the blood moon is back, next on day " + GameStats.GetInt(EnumGameStats.BloodMoonDay)); }
+                catch (Exception e) { Log.Warning("[Attrition] Base: blood moon: " + e.Message); }
+            string dir = GameIO.GetSaveGameDir();
+            file = Path.Combine(dir, "Attrition_base.xml");
+            string old = Path.Combine(dir, "Attrition_extraction.xml"); // what it was called before
+            if (!File.Exists(file) && File.Exists(old)) try { File.Move(old, file); } catch (Exception e) { Log.Warning("[Attrition] Base: " + e.Message); }
             Load();
             if (!laidOut)
             {
-                Log.Out("[Attrition] Extraction: laying out the districts from the map: " + RaidLayout.Build(w, Settings.RaidZones));
+                Log.Out("[Attrition] Base: the town board's towns, from the map: " + RaidLayout.Build(w, Settings.BoardTowns));
                 Save();
             }
-            Log.Out($"[Attrition] Extraction mode: {Zones.Count} districts. PvP off, drop everything, no revenants; the base is yours to build and the blood moon comes for it.");
+            Log.Out($"[Attrition] Base: {Zones.Count} towns on the board");
         }
 
         private static string V(Vector3 v) => string.Format(CultureInfo.InvariantCulture, "{0:0.#},{1:0.#},{2:0.#}", v.x, v.y, v.z);
@@ -122,7 +90,7 @@ namespace Attrition
             return new Vector3(F(0), F(1), F(2));
         }
 
-        private const int LayoutVersion = 5; // 5: districts named from the middle of the map, no camp
+        private const int LayoutVersion = 5; // 5: towns named from the middle of the map, no camp
 
         private static void Load()
         {
@@ -134,7 +102,7 @@ namespace Attrition
                 // the base's modules: saved under <base>, or in an older world under its camp
                 CampWorkshop.Load(root.Element("base") ?? root.Element("camp")?.Element("workshop"));
                 laidOut = ((int?)root.Attribute("layout") ?? 0) >= LayoutVersion || (string)root.Attribute("byHand") == "true";
-                if (!laidOut) return; // an older world's districts were named from its camp: laid out again
+                if (!laidOut) return; // an older world's towns were named from its camp: laid out again
                 foreach (XElement z in root.Elements("zone"))
                 {
                     Zones.Add(new RaidZone
@@ -146,7 +114,7 @@ namespace Attrition
                     });
                 }
             }
-            catch (Exception e) { Log.Error("[Attrition] Extraction: could not read " + file + ": " + e.Message); }
+            catch (Exception e) { Log.Error("[Attrition] Base: could not read " + file + ": " + e.Message); }
         }
 
         private static bool byHand;
@@ -156,11 +124,11 @@ namespace Attrition
         private static void Save()
         {
             if (file == null) return;
-            var root = new XElement("extraction", new XAttribute("layout", LayoutVersion), new XAttribute("byHand", byHand ? "true" : "false"), CampWorkshop.Save());
+            var root = new XElement("base", new XAttribute("layout", LayoutVersion), new XAttribute("byHand", byHand ? "true" : "false"), CampWorkshop.Save());
             foreach (RaidZone z in Zones)
                 root.Add(new XElement("zone", new XAttribute("name", z.Name), new XAttribute("at", V(z.Center)),
                     new XAttribute("radius", z.Radius.ToString(CultureInfo.InvariantCulture)), new XAttribute("tier", z.Tier)));
-            try { root.Save(file); } catch (Exception e) { Log.Error("[Attrition] Extraction: could not save: " + e.Message); }
+            try { root.Save(file); } catch (Exception e) { Log.Error("[Attrition] Base: could not save: " + e.Message); }
             SendMap(null);
         }
 
@@ -168,7 +136,6 @@ namespace Attrition
 
         public static void SendMap(ClientInfo to)
         {
-            if (!On) return;
             CampBase.KnowBosses(Zones);
             var pkg = NetPackageManager.GetPackage<NetPackageAttritionRaidMap>().Setup();
             if (to != null) to.SendPackage(pkg);
@@ -179,7 +146,6 @@ namespace Attrition
 
         public static void Tick(World w, float dt)
         {
-            if (!On) return;
             for (int i = later.Count - 1; i >= 0; i--)
                 if (Time.time >= later[i].at) { var (_, id, act) = later[i]; later.RemoveAt(i); if (w.GetEntity(id) is EntityPlayer lp) act(lp); }
 
@@ -197,34 +163,19 @@ namespace Attrition
 
         public static void OnSpawned(ref ModEvents.SPlayerSpawnedInWorldData d)
         {
-            if (!On || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
+            if (!IsServer) return;
             World w = GameManager.Instance.World;
             if (!(w?.GetEntity(d.EntityId) is EntityPlayer p)) return;
             if (d.ClientInfo != null) { SendMap(d.ClientInfo); CampWorkshop.Push(d.ClientInfo); }
-            if (d.RespawnType == RespawnType.NewGame || d.RespawnType == RespawnType.JoinMultiplayer || d.RespawnType == RespawnType.EnterMultiplayer || d.RespawnType == RespawnType.LoadedGame)
-                later.Add((Time.time + 8f, p.entityId, q => Team.Chat(q, Loc("attritionRaidHelp", "[ffd060]Extraction mode:[-] your base is home: build it in a land claim, and get it ready for the blood moon. Craft a district board to see the towns worth raiding."))));
+            if (d.RespawnType == RespawnType.NewGame)
+                later.Add((Time.time + 8f, p.entityId, q => Team.Chat(q, Loc("attritionBaseHelp", "[ffd060]Your base:[-] build it in a land claim. Base modules (med station, rest area, workshop, intel desk, secure case) and a town board are in your crafting menu."))));
         }
 
-        // ---------------------------------------------------------------- one save a trip out (the player's own game)
-
-        private static bool sentDownUsed;
-
-        /// <summary>Downed asks: may this player go down? Once per trip into a district; home gives it back.</summary>
-        public static bool MayGoDown(EntityPlayer p) => !On || ZoneAt(p.position) == null || !sentDownUsed;
-        public static void WentDown(EntityPlayer p) { if (On && ZoneAt(p.position) != null) sentDownUsed = true; }
-
-        public static void OnUpdate(ref ModEvents.SGameUpdateData _d)
-        {
-            if (!On || !sentDownUsed) return;
-            EntityPlayerLocal p = GameManager.Instance?.World?.GetPrimaryPlayer();
-            if (p != null && (CampBase.AtHome(p.position) || p.IsDead())) sentDownUsed = false;
-        }
-
-        // ---------------------------------------------------------------- status for atraid
+        // ---------------------------------------------------------------- status for attowns
 
         public static IEnumerable<string> Status(World w)
         {
-            yield return $"Extraction {(On ? "on" : "off")}; {Zones.Count} districts" + (byHand ? " (set by hand)" : "") + $"; base claims: {CampBase.HomeClaims().Count}";
+            yield return $"{Zones.Count} towns on the board" + (byHand ? " (set by hand)" : "") + $"; base claims: {CampBase.HomeClaims().Count}";
             for (int i = 0; i < Zones.Count; i++)
             {
                 RaidZone z = Zones[i];
@@ -233,6 +184,8 @@ namespace Attrition
         }
 
         // ---------------------------------------------------------------- admin
+
+        public const string Help = "attowns [status] | auto [towns] | town <name> [x z] <radius> <tier> | remove <town> | base [level <module> <n>]";
 
         public static string Admin(World w, List<string> a, Vector3? here)
         {
@@ -244,13 +197,13 @@ namespace Attrition
                 if (here.HasValue) return here.Value;
                 throw new ArgumentException("give x z (no player position from the server console)");
             }
-            RaidZone Zone(int i) => (a.Count > i ? Named(a[i]) : null) ?? throw new ArgumentException("no zone '" + (a.Count > i ? a[i] : "") + "'");
+            RaidZone Zone(int i) => (a.Count > i ? Named(a[i]) : null) ?? throw new ArgumentException("no town '" + (a.Count > i ? a[i] : "") + "'");
             switch (a[0])
             {
-                case "zone":
+                case "town": case "zone":
                 {
-                    // zone <name> <radius> [tier] | zone <name> <x> <z> <radius> [tier]
-                    if (a.Count < 3) return "atraid zone <name> [x z] <radius> [tier]";
+                    // town <name> <radius> [tier] | town <name> <x> <z> <radius> [tier]
+                    if (a.Count < 3) return "attowns town <name> [x z] <radius> [tier]";
                     string name = a[1];
                     bool xz = a.Count >= 5;
                     Vector3 c = xz ? At(2) : (here ?? throw new ArgumentException("give x z (no player position from the server console)"));
@@ -263,11 +216,11 @@ namespace Attrition
                     if (z == null) { z = new RaidZone { Name = name }; Zones.Add(z); }
                     z.Center = c; z.Radius = Mathf.Max(20f, radius); z.Tier = Mathf.Clamp(tier, 1, 5);
                     byHand = true; laidOut = true;
-                    Save(); return $"district {z.Name} {z.Stars} at {V(z.Center)} r{z.Radius:0}";
+                    Save(); return $"town {z.Name} {z.Stars} at {V(z.Center)} r{z.Radius:0}";
                 }
                 case "auto":
                 {
-                    int n = a.Count > 1 && int.TryParse(a[1], out int k) ? Mathf.Clamp(k, 1, 30) : Settings.RaidZones;
+                    int n = a.Count > 1 && int.TryParse(a[1], out int k) ? Mathf.Clamp(k, 1, 30) : Settings.BoardTowns;
                     string done = RaidLayout.Build(w, n);
                     byHand = false; laidOut = true;
                     Save();
@@ -275,47 +228,24 @@ namespace Attrition
                 }
                 case "base": case "workshop": return CampWorkshop.Admin(w, a);
                 case "remove": { RaidZone z = Zone(1); Zones.Remove(z); byHand = true; Save(); return "removed " + z.Name; }
-                default: return "atraid [status] | auto [districts] | zone <name> [x z] <radius> <tier> | remove <zone> | base [level <module> <n>]";
+                default: return Help;
             }
-        }
-    }
-
-    // ---------------------------------------------------------------- patches
-
-    /// <summary>No building in the districts: blocks, crates, bedrolls, claims, vehicles.</summary>
-    [HarmonyPatch(typeof(World), nameof(World.CanPlaceBlockAt))]
-    public static class Patch_RaidNoBuild
-    {
-        public static void Postfix(Vector3i blockPos, ref bool __result)
-        {
-            if (__result && Extraction.On && Extraction.ZoneAt(blockPos.ToVector3()) != null) __result = false;
-        }
-    }
-
-    [HarmonyPatch(typeof(World), nameof(World.CanPlaceLandProtectionBlockAt))]
-    public static class Patch_RaidNoClaim
-    {
-        public static void Postfix(Vector3i blockPos, ref bool __result)
-        {
-            if (__result && Extraction.On && Extraction.ZoneAt(blockPos.ToVector3()) != null) __result = false;
         }
     }
 
     // ---------------------------------------------------------------- packets and command
 
-    /// <summary>Server to players: the mode and the districts.</summary>
+    /// <summary>Server to players: the town board's towns.</summary>
     [Preserve]
     public class NetPackageAttritionRaidMap : NetPackage
     {
-        private bool on;
         private readonly List<RaidZone> zones = new List<RaidZone>();
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
         public NetPackageAttritionRaidMap Setup()
         {
-            on = Extraction.On;
-            zones.Clear(); zones.AddRange(Extraction.Zones);
+            zones.Clear(); zones.AddRange(HomeBase.Zones);
             return this;
         }
 
@@ -324,7 +254,6 @@ namespace Attrition
 
         public override void read(PooledBinaryReader br)
         {
-            on = br.ReadBoolean();
             zones.Clear();
             int n = Mathf.Clamp(br.ReadInt32(), 0, 64);
             for (int i = 0; i < n; i++)
@@ -335,7 +264,6 @@ namespace Attrition
         {
             base.write(bw);
             BinaryWriter w = bw;
-            w.Write(on);
             w.Write(zones.Count);
             foreach (RaidZone z in zones) { w.Write(z.Name ?? ""); W(w, z.Center); w.Write(z.Radius); w.Write(z.Tier); w.Write(z.Boss ?? ""); }
         }
@@ -343,19 +271,18 @@ namespace Attrition
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
             if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
-            Extraction.FromServer(on);
-            Extraction.Zones.Clear(); Extraction.Zones.AddRange(zones);
-            Log.Out($"[Attrition] Extraction map: {zones.Count} districts");
+            HomeBase.Zones.Clear(); HomeBase.Zones.AddRange(zones);
+            Log.Out($"[Attrition] Town board: {zones.Count} towns");
             RaidBoardView.Dirty = true;
         }
     }
 
-    /// <summary>Console: atraid. Lays out the districts; shows the base.</summary>
+    /// <summary>Console: attowns (atraid before). Lays out the town board's towns; shows the base.</summary>
     public class ConsoleCmdAtRaid : ConsoleCmdAbstract
     {
-        public override string[] getCommands() => new[] { "atraid" };
-        public override string getDescription() => "Attrition extraction: the districts and the base";
-        public override string getHelp() => "atraid [status] | auto [districts] | zone <name> [x z] <radius> <tier> | remove <zone> | base [level <module> <n>]\nWithout x z, uses where you stand.";
+        public override string[] getCommands() => new[] { "attowns", "atraid" };
+        public override string getDescription() => "Attrition: the town board's towns and the base";
+        public override string getHelp() => HomeBase.Help + "\nWithout x z, uses where you stand.";
 
         public override void Execute(List<string> _params, CommandSenderInfo _senderInfo)
         {
@@ -363,8 +290,8 @@ namespace Attrition
             Vector3? here = null;
             if (_senderInfo.RemoteClientInfo != null && w.GetEntity(_senderInfo.RemoteClientInfo.entityId) is EntityPlayer rp) here = rp.position;
             else if (w.GetPrimaryPlayer() is EntityPlayerLocal lp) here = lp.position;
-            try { foreach (string line in Extraction.Admin(w, _params, here).Split('\n')) SingletonMonoBehaviour<SdtdConsole>.Instance.Output(line); }
-            catch (Exception e) { SingletonMonoBehaviour<SdtdConsole>.Instance.Output("atraid: " + e.Message); }
+            try { foreach (string line in HomeBase.Admin(w, _params, here).Split('\n')) SingletonMonoBehaviour<SdtdConsole>.Instance.Output(line); }
+            catch (Exception e) { SingletonMonoBehaviour<SdtdConsole>.Instance.Output("attowns: " + e.Message); }
         }
     }
 }

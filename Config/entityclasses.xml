@@ -295,8 +295,7 @@
 		<entity_class name="attritionBossBagHalflife" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagHalflife"/></entity_class>
 		<entity_class name="attritionBossBagHarvest" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossBagHarvest"/></entity_class>
 		<entity_class name="attritionBossSpoils" extends="EntityLootContainerBoss"><property name="LootList" value="attritionBossSpoils"/></entity_class>
-		<!-- Extraction mode: what stays in a raid zone when a raider loses connection. Zombies go after it as
-		     they would a bandit; it doesn't move or fight. (Prototype: it wears a zombie body.) -->
+		<!-- No longer used: an older version's stand-in, kept so worlds that saved one still load. -->
 		<entity_class name="attritionStandIn" extends="zombieBusinessMan">
 			<property name="Class" value="EntityBandit"/>
 			<property name="AITask" value=""/>

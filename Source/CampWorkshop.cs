@@ -10,7 +10,7 @@ using UnityEngine.Scripting;
 namespace Attrition
 {
     /// <summary>
-    /// Extraction mode's base modules (CampBase): their costs and levels from camp_upgrades.xml, what's been handed in
+    /// The base modules (CampBase): their costs and levels from camp_upgrades.xml, what's been handed in
     /// (shared by the whole server, saved with the world), where each counted core stands, the window at a core, and
     /// what every player is told.
     /// </summary>
@@ -50,7 +50,7 @@ namespace Attrition
             try
             {
                 XElement root = File.Exists(file) ? XElement.Load(file) : null;
-                if (root == null) { Log.Warning("[Attrition] Extraction: camp_upgrades.xml is missing; the base has no modules"); return; }
+                if (root == null) { Log.Warning("[Attrition] Base: camp_upgrades.xml is missing; the base has no modules"); return; }
                 CampBase.LoadGroups(root);
                 foreach (XElement s in root.Elements("module"))
                 {
@@ -64,13 +64,13 @@ namespace Attrition
                         var cost = new List<(string, int)>();
                         foreach (XElement c in l.Elements("cost"))
                             if (ItemClass.GetItem((string)c.Attribute("item")).type != 0 && int.TryParse((string)c.Attribute("count"), out int n)) cost.Add(((string)c.Attribute("item"), n));
-                            else Log.Warning($"[Attrition] Extraction: camp_upgrades.xml: unknown item {(string)c.Attribute("item")} for {d.Kind}");
+                            else Log.Warning($"[Attrition] Base: camp_upgrades.xml: unknown item {(string)c.Attribute("item")} for {d.Kind}");
                         d.Costs.Add(cost);
                     }
                     if (!string.IsNullOrEmpty(d.Kind) && d.Max > 0) Defs.Add(d);
                 }
             }
-            catch (Exception e) { Log.Error("[Attrition] Extraction: could not read camp_upgrades.xml: " + e.Message); }
+            catch (Exception e) { Log.Error("[Attrition] Base: could not read camp_upgrades.xml: " + e.Message); }
         }
 
         // ------------------------------------------------------------ save
@@ -130,7 +130,7 @@ namespace Attrition
                 && shape.IndexOf("Wedge", StringComparison.Ordinal) < 0 && shape.IndexOf("Corner", StringComparison.Ordinal) < 0 && shape.IndexOf("Ramp", StringComparison.Ordinal) < 0;
         }
 
-        /// <summary>Admin: atraid base [level &lt;kind&gt; &lt;n&gt;].</summary>
+        /// <summary>Admin: attowns base [level &lt;kind&gt; &lt;n&gt;].</summary>
         public static string Admin(World w, List<string> a)
         {
             Ensure();
@@ -138,14 +138,14 @@ namespace Attrition
             {
                 Levels[d.Kind] = Mathf.Clamp(n, 0, d.Max);
                 if (Handed.TryGetValue(d.Kind, out var h)) h.Clear();
-                Extraction.SaveNow(); Push();
+                HomeBase.SaveNow(); Push();
                 return $"{d.Kind} is now level {Levels[d.Kind]} ({d.Name(Levels[d.Kind])})";
             }
             var lines = new List<string> { $"base: {CampBase.HomeClaims().Count} land claims are home" };
             foreach (Def x in Defs)
                 lines.Add($"  {x.Kind}: level {(Levels.TryGetValue(x.Kind, out int l) ? l : 0)} of {x.Max}, room allows {(CampBase.RoomLevel.TryGetValue(x.Kind, out int r) ? r : 0)}"
                     + (Placed.TryGetValue(x.Kind, out var pl) ? $", core at {pl.at}" : " (no core down)"));
-            lines.Add("atraid base level <" + string.Join("|", Defs.Select(x => x.Kind)) + "> <n>");
+            lines.Add("attowns base level <" + string.Join("|", Defs.Select(x => x.Kind)) + "> <n>");
             return string.Join("\n", lines);
         }
 
@@ -155,7 +155,7 @@ namespace Attrition
         public static void HandIn(World w, EntityPlayer p, string kind, List<(string item, int n)> gave)
         {
             Def d = DefOf(kind);
-            if (d == null || p == null || !Extraction.On) return;
+            if (d == null || p == null) return;
             int lvl = Levels.TryGetValue(kind, out int l) ? l : 0;
             if (lvl >= d.Max) return;
             if (!Handed.TryGetValue(kind, out var h)) Handed[kind] = h = new Dictionary<string, int>();
@@ -172,7 +172,7 @@ namespace Attrition
                 took.Add($"{add} {ItemClass.GetItem(g.item).ItemClass.GetLocalizedItemName()}");
             }
             if (took.Count == 0) return;
-            Log.Out($"[Attrition] Extraction: {p.EntityName} handed in {string.Join(", ", took)} for the {kind}");
+            Log.Out($"[Attrition] Base: {p.EntityName} handed in {string.Join(", ", took)} for the {kind}");
             if (cost.All(c => (h.TryGetValue(c.item, out int v) ? v : 0) >= c.n))
             {
                 Levels[kind] = lvl + 1;
@@ -181,15 +181,15 @@ namespace Attrition
                     ? string.Format(Loc.Get("attritionCampRepaired", "[60ff60]Base:[-] {0} set up the {1}."), p.EntityName, d.Name(1))
                     : string.Format(Loc.Get("attritionCampUpgraded", "[60ff60]Base:[-] {0} upgraded it to {1}."), p.EntityName, d.Name(lvl + 1));
                 Team.Chat(w.Players.list.Cast<EntityPlayer>(), msg);
-                Log.Out($"[Attrition] Extraction: the {kind} is now level {lvl + 1}");
+                Log.Out($"[Attrition] Base: the {kind} is now level {lvl + 1}");
             }
-            Extraction.SaveNow();
+            HomeBase.SaveNow();
             Push();
         }
 
         public static void ServerTick(World w, float dt)
         {
-            if (!Extraction.On || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
+            if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
             CampBase.ServerTick(w, dt);
         }
 
@@ -237,7 +237,6 @@ namespace Attrition
         /// <summary>Server: tell everyone (or one player who just joined).</summary>
         public static void Push(ClientInfo to = null)
         {
-            if (!Extraction.On) return;
             CampView v = Make();
             if (!GameManager.IsDedicatedServer && to == null) { View = v; Dirty = true; }
             var pkg = NetPackageManager.GetPackage<NetPackageAttritionCamp>().Setup(v);
@@ -252,7 +251,7 @@ namespace Attrition
         public static string ActivationText(Block b, string normal, Vector3i pos)
         {
             Def d = DefOfBlock(b);
-            if (d == null || !Extraction.On) return normal;
+            if (d == null) return normal;
             KindView k = View.Kinds.TryGetValue(d.Kind, out KindView kv) ? kv : null;
             if (k != null && k.Placed && k.At != pos) return normal + "\n" + string.Format(Loc.Get("attritionBaseOther", "Not in use: the base's {0} is the one at {1}, {2}."), d.Name(1), k.At.x, k.At.z);
             if (k == null || !k.Placed) return normal + "\n" + Loc.Get("attritionBaseOnlyClaim", "Works only inside a land claim: that claim is then home.");
@@ -274,7 +273,7 @@ namespace Attrition
         public static bool Activated(Block b, string cmd, EntityPlayerLocal player)
         {
             Def d = DefOfBlock(b);
-            if (d == null || !Extraction.On || player == null) return false;
+            if (d == null || player == null) return false;
             if (cmd == RepairCmd) { CampBase.AskRepair(player); return true; }
             XUiC_CampUpgrade.Kind = d.Kind;
             player.PlayerUI.windowManager.Open(XUiC_CampUpgrade.Group, true);

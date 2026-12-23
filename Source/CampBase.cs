@@ -9,13 +9,13 @@ using UnityEngine.Scripting;
 namespace Attrition
 {
     /// <summary>
-    /// Extraction mode's base: the players build it themselves, in a land claim, shared by everyone on the server.
+    /// The base: the players build it themselves, in a land claim, shared by everyone on the server.
     /// Its modules (camp_upgrades.xml &lt;module&gt;) are rooms the players build around a core block they craft; the
     /// first core of each kind put down in a land claim is the one that counts, and the claims that hold a core are home:
     /// * med station: heals everyone at home;
     /// * rest area: time at home leaves you rested when you head out;
     /// * workshop: mends your gear once each time you come home;
-    /// * intel desk: the district board shows what it knows of the bosses;
+    /// * intel desk: the town board shows what it knows of the bosses;
     /// * secure case (no room): more toolbelt slots kept when you die.
     /// A module's level is what's been handed in at its core, but only as far as the room around it has what that
     /// level needs (walls and a roof, floor space, beds, lights...). Break the room and the module drops back.
@@ -35,7 +35,7 @@ namespace Attrition
 
         /// <summary>Kinds of furniture, by words in their block names.</summary>
         public static readonly Dictionary<string, (string title, string[] words)> Groups = new Dictionary<string, (string, string[])>();
-        public static int BasePouch = 1; // secure pouch slots before any secure case
+        public static int BasePouch = 0; // secure pouch slots before any secure case
 
         // Server state, worked out every few seconds while the core's ground is loaded (saved, so a base nobody is at keeps
         // working) and told to everyone in the base view.
@@ -121,7 +121,7 @@ namespace Attrition
         }
 
         /// <summary>
-        /// Server: what the intel desk knows of each district's boss, onto the districts: level 1 that a boss holds it,
+        /// Server: what the intel desk knows of each board town's boss, onto the towns: level 1 that a boss holds it,
         /// 2 which boss, 3 the roaming bosses too, wherever they are now. True if anything changed.
         /// </summary>
         public static bool KnowBosses(List<RaidZone> zones)
@@ -149,12 +149,12 @@ namespace Attrition
         public static void Added(World w, Vector3i at, Block b)
         {
             CampWorkshop.Def d = CampWorkshop.DefOfBlock(b);
-            if (d == null || !d.Module || !Extraction.On || Plumbing.ClaimAt(at) == null) return;
+            if (d == null || !d.Module || Plumbing.ClaimAt(at) == null) return;
             if (CampWorkshop.Placed.TryGetValue(d.Kind, out var pl) && pl.at != at && w.GetBlock(pl.at).Block == b) return;
             CampWorkshop.Placed[d.Kind] = (at, 0);
-            Log.Out($"[Attrition] Extraction: base {d.Kind} at {at}");
+            Log.Out($"[Attrition] Base: base {d.Kind} at {at}");
             tick = 999f;
-            Extraction.SaveNow();
+            HomeBase.SaveNow();
         }
 
         public static void Removed(Vector3i at, Block b)
@@ -290,7 +290,6 @@ namespace Attrition
 
         public static void ServerTick(World w, float dt)
         {
-            if (!Extraction.On) return;
             tick += dt;
             if (tick < 5f) return;
             float step = Mathf.Min(tick, 30f);
@@ -300,7 +299,7 @@ namespace Attrition
             Rooms(w);
             List<Vector3i> homes = HomeClaims();
             bool levels = RoomLevel.Any(kv => !before.TryGetValue(kv.Key, out int v) || v != kv.Value);
-            if (levels) Extraction.SaveNow();
+            if (levels) HomeBase.SaveNow();
             if (levels || RoomNote.Any(kv => !notes.TryGetValue(kv.Key, out string s) || s != kv.Value) || !homes.SequenceEqual(lastHomes))
                 CampWorkshop.Push();
             lastHomes = homes;
@@ -353,7 +352,7 @@ namespace Attrition
         {
             if (p == null) return;
             if (why == "none") { GameManager.ShowTooltip(p, Loc.Get("attritionBaseShopNone", "The workshop isn't set up yet."), string.Empty, "ui_denied"); return; }
-            if (why == "used") { GameManager.ShowTooltip(p, Loc.Get("attritionBaseShopUsed", "You've had your repair. The workshop has time for you again after your next trip out."), string.Empty, "ui_denied"); return; }
+            if (why == "used") { GameManager.ShowTooltip(p, Loc.Get("attritionBaseShopUsed", "You've had your repair. The workshop has time for you again after you next head out."), string.Empty, "ui_denied"); return; }
             int n = 0;
             for (int i = 0; i < p.inventory.SlotCount; i++)
             {
@@ -406,10 +405,10 @@ namespace Attrition
                 case Med: what = work > 0 ? string.Format(Loc.Get("attritionBaseMedLine", "Heals everyone at the base by {0} health a minute."), Mathf.RoundToInt(Value(Med, work) * 60f)) : ""; break;
                 case Rest: what = work > 0 ? string.Format(Loc.Get("attritionBaseRestLine", "{0} minutes at the base and you head out rested."), Mathf.RoundToInt(Value(Rest, work, true) / 60f)) : ""; break;
                 case Shop: what = work > 0 ? string.Format(Loc.Get("attritionBaseShopLine", "Mends your belt and what you wear by {0}%, once each time you come home."), Mathf.RoundToInt(Value(Shop, work) * 100f)) : ""; break;
-                case Intel: what = work <= 0 ? "" : work == 1 ? Loc.Get("attritionBaseIntelLine1", "The district board shows which towns a boss holds.")
-                    : work == 2 ? Loc.Get("attritionBaseIntelLine2", "The district board names the boss in each town.")
-                    : Loc.Get("attritionBaseIntelLine3", "The district board names every boss, the roaming ones too."); break;
-                case Case: what = string.Format(Loc.Get("attritionBaseCaseLine", "If you die, you keep the last {0} slots of your toolbelt."), work > 0 ? Mathf.RoundToInt(Value(Case, work)) : BasePouch); break;
+                case Intel: what = work <= 0 ? "" : work == 1 ? Loc.Get("attritionBaseIntelLine1", "The town board shows which towns a boss holds.")
+                    : work == 2 ? Loc.Get("attritionBaseIntelLine2", "The town board names the boss in each town.")
+                    : Loc.Get("attritionBaseIntelLine3", "The town board names every boss, the roaming ones too."); break;
+                case Case: what = (work > 0 ? Mathf.RoundToInt(Value(Case, work)) : BasePouch) <= 0 ? "" : string.Format(Loc.Get("attritionBaseCaseLine", "If you die, you keep the last {0} slots of your toolbelt."), work > 0 ? Mathf.RoundToInt(Value(Case, work)) : BasePouch); break;
                 default: what = ""; break;
             }
             string head = string.Format(Loc.Get("attritionBaseLevelLine", "Level {0} of {1}, working at {2}."), level, d.Max, work);

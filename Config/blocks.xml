@@ -295,7 +295,7 @@
 		</block>
 	</append>
 
-	<!-- Extraction mode (Source/RaidBoard.cs): the district board, crafted and put up at home. -->
+	<!-- The town board (Source/RaidBoard.cs), crafted and put up at home. -->
 	<append xpath="/blocks">
 		<block name="attritionRaidBoard">
 			<property name="Extends" value="signBulletinBoard01" />
@@ -391,7 +391,7 @@
 			<property name="CanPickup" value="false" />
 			<property name="StabilityIgnore" value="true" />
 		</block>
-		<!-- Extraction camp utilities (Source/CampWorkshop.cs, camp_upgrades.xml): where players repair and upgrade the camp's
+		<!-- An older world's camp utilities (Source/CampWorkshop.cs, camp_upgrades.xml): where players repair and upgrade the camp's
 		     substation (its electrical box) and water tower (the tap at its foot). -->
 		<block name="attritionCampSubstation">
 			<property name="Extends" value="electricalBox02" />
@@ -415,7 +415,7 @@
 			<property name="CanPickup" value="false" />
 			<property name="StabilityIgnore" value="true" />
 		</block>
-		<!-- Extraction base modules (Source/CampBase.cs): cores the players craft and build a room round in a land claim. -->
+		<!-- Base modules (Source/CampBase.cs): cores the players craft and build a room round in a land claim. -->
 		<block name="attritionBaseMedStation">
 			<property name="Extends" value="hospitalBed" param1="CustomIcon" />
 			<property name="CustomIcon" value="hospitalBed" />

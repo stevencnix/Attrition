@@ -206,7 +206,7 @@
 				<triggered_effect trigger="onSelfBuffRemove" action="ModifyScreenEffect" effect_name="Dark" intensity="0" fade="0"/>
 			</effect_group>
 		</buff>
-		<!-- Extraction base (Source/CampBase.cs): the med station heals everyone at the base, the rest area leaves you rested when you head out. -->
+		<!-- The base (Source/CampBase.cs): the med station heals everyone at the base, the rest area leaves you rested when you head out. -->
 		<buff name="buffAttritionBaseMed1" name_key="buffAttritionBaseMedName" description_key="buffAttritionBaseMedDesc" icon="ui_game_symbol_add" icon_color="90,220,120">
 			<stack_type value="replace"/>
 			<duration value="12"/>
