@@ -1,16 +1,12 @@
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Xml.Linq;
 using HarmonyLib;
 using UnityEngine;
-using UnityEngine.Scripting;
 
 namespace Attrition
 {
     /// <summary>
-    /// Extraction mode: what you keep when you die. Secure pouch. The last slots of your toolbelt (the 0 key, then 9, 8...) are kept when you die in extraction mode:
-    /// one slot at first, more with the base's secure case.
+    /// The secure pouch: with the base's secure case set up, the last slots of your toolbelt (the 0 key, then 9, 8...)
+    /// stay with you when you die, one more for each level of the case.
     /// </summary>
     public static class RaidLoot
     {
@@ -30,7 +26,7 @@ namespace Attrition
         /// <summary>Client, as you die: the pouch's slots are lifted out before the backpack is dropped.</summary>
         public static void Keep(EntityPlayerLocal p)
         {
-            if (!Extraction.On || p == null) return;
+            if (p == null || Settings.NewPerson) return; // a new person starts from nothing
             int bar = ToolbeltConfig.CurrentConfig?.SlotsPerBar ?? 10;
             int n = Mathf.Clamp(PouchSlots(), 0, bar);
             for (int k = 0; k < n; k++)

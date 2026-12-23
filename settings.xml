@@ -257,8 +257,9 @@
 	                but everything you carried (backpack, toolbelt and what you wore) rises as a zombie
 	                that hunts you across the map. Kill it to get it all back as a backpack. The further
 	                you'd come, the tougher it is (Revenant below). You wake with nothing: on your bedroll;
-	                with no bedroll, just outside the nearest trader you've found (been inside its
-	                compound, or sent to by a quest); with neither, somewhere in the pine forest.
+	                with no bedroll, beside the base's rest area; with neither, just outside the nearest
+	                trader you've found (been inside its compound, or sent to by a quest); failing that,
+	                somewhere in the pine forest.
 	     oneLife    (hardcore) as newPerson, and everything you carry is lost too. Only your base remains. -->
 	<DeathMode value="revenant" />
 
@@ -304,18 +305,12 @@
 	     reach it while none of them is there. At most once every "cooldown" seconds per claim. -->
 	<BaseAlarm enabled="true" horde="12" cooldown="600" />
 
-	<!-- Extraction mode (prototype, off by default). Needs a fresh world. The camp is one walled compound built
-	     when the world starts, on open forest ground near the middle of the map: the five traders' own buildings
-	     across the north, a plaza with the district board, and the players' section in the south (a build yard,
-	     the only place in camp you can build, and a strip kept for the workshop). The wall can't be broken and the
-	     rest of camp is protected like a trader's compound; no zombie or animal gets in. The biggest towns are
-	     districts, by tier, on the board and the map. You go out through the gates (west and east walls) on foot or
-	     by vehicle, and come home with what you found: the world never resets, so what you clear stays cleared.
-	     No building in the districts. Turns off PvP, revenants, base alarms and the vanilla blood moon, and makes
-	     death drop everything (the secure pouch keeps the last toolbelt slot). Admins can change the layout with
-	     the console command atraid. zones: how many towns become districts. buildYard: how deep the players'
-	     section is, in metres. campRadius: only for camps without a wall. -->
-	<Extraction enabled="false" zones="8" buildYard="50" campRadius="60" />
+	<!-- Your base and the town board. Build your base in a land claim, with base modules (med station, rest area,
+	     workshop, intel desk, secure case) in rooms round cores you craft. The town board, crafted and put up at home,
+	     lists the map's biggest towns by tier, with how far and which way they are; with an intel desk, which of them a
+	     boss holds. Admins can change the towns with the console command attowns.
+	     towns: how many towns go on the board. -->
+	<TownBoard towns="8" />
 
 	<!-- New Game+: reclaim goalPercent of the county's districts to unlock the next run. Your next
 	     character in a NEW world starts from nothing (no items, levels or recipes) but learns

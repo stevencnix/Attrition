@@ -12,16 +12,13 @@ namespace Attrition
     /// and no jar is lost (Source/Jars.cs). Clean (boiled) water before murky. Tanks pull from the claim's collectors on
     /// their own (Fill). Collectors someone has open are left alone. The server does the taking: a host draws directly;
     /// a client reads its synced copy, then asks the server (NetPackageAttritionSinkDraw).
-    /// The first plumbing (a wired Water Pump, a filter installed in the sink) is gone: a sink that still holds an
-    /// installed filter offers Remove filter, and drops it when picked up or broken.
     /// </summary>
     public static class Plumbing
     {
         public const string Prop = "AttritionPlumbing";
         public const byte None = 0, Sink = 2;
-        public const string DrinkCmd = "attritionSinkDrink", FillCmd = "attritionSinkFill", FilterOutCmd = "attritionSinkFilterOut";
-        public const string CleanWater = "drinkJarBoiledWater", DirtyWater = "drinkJarRiverWater", FilterItem = "toolDewFilter";
-        public const byte FilterBit = 1; // the first plumbing's installed filter, kept in the sink's meta
+        public const string DrinkCmd = "attritionSinkDrink", FillCmd = "attritionSinkFill";
+        public const string CleanWater = "drinkJarBoiledWater", DirtyWater = "drinkJarRiverWater";
 
         public enum Supply { NoClaim, NoCollectors, Empty, Water }
 
@@ -40,7 +37,6 @@ namespace Attrition
             return k;
         }
 
-        public static bool HasFilter(BlockValue bv) => (bv.meta & FilterBit) != 0;
 
         private static ItemValue Clean() => ItemClass.GetItem(CleanWater);
         private static ItemValue Dirty() => ItemClass.GetItem(DirtyWater);
@@ -74,10 +70,12 @@ namespace Attrition
         {
             public TileEntityCollector Collector;
             public TEFeatureAttritionWaterTank Tank;
+            public bool Tower; // the base's water tower (BaseSupply)
             public bool IsTank => Tank != null;
 
             public int Count(ItemValue water)
             {
+                if (Tower) return water.type == Clean().type ? BaseSupply.Jars(true) : water.type == Dirty().type ? BaseSupply.Jars(false) : 0;
                 if (Tank != null) return water.type == Clean().type ? Tank.Clean : water.type == Dirty().type ? Tank.Murky : 0;
                 int n = 0;
                 foreach (ItemStack s in Collector.Items)
@@ -87,6 +85,7 @@ namespace Attrition
 
             public void Modified()
             {
+                if (Tower) return; // BaseSupply.Take tells everyone
                 if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return; // a client's copy: the server sends the real one
                 if (Tank != null) Tank.SetModified(); else Collector.setModified();
             }
@@ -126,6 +125,7 @@ namespace Attrition
                 }
             }
             tankList.AddRange(list); // tanks first
+            if (tanks && BaseSupply.TowerClaim() == claim) tankList.Insert(0, new Store { Tower = true }); // the base's water tower before them
             return tankList;
         }
 
@@ -214,7 +214,12 @@ namespace Attrition
             {
                 if (taken >= count) break;
                 int n;
-                if (st.IsTank)
+                if (st.Tower)
+                {
+                    n = Mathf.Min(count - taken, BaseSupply.Jars(clean));
+                    BaseSupply.Take(clean, n);
+                }
+                else if (st.IsTank)
                 {
                     n = Mathf.Min(count - taken, clean ? st.Tank.Clean : st.Tank.Murky);
                     if (clean) st.Tank.Clean -= n; else st.Tank.Murky -= n;
@@ -268,18 +273,8 @@ namespace Attrition
         {
             BlockValue bv = w.GetBlock(pos);
             if (bv.ischild) { pos += bv.parent; bv = w.GetBlock(pos); }
-            if (Kind(bv.Block) != Sink) return;
+            if (Kind(bv.Block) != Sink && CampWorkshop.DefOfBlock(bv.Block)?.Kind != BaseSupply.Tower) return; // a sink, or the water tower's tap
             var inv = p.PlayerUI.xui.PlayerInventory;
-
-            if (cmd == FilterOutCmd)
-            {
-                if (!HasFilter(bv)) return;
-                var back = new ItemStack(ItemClass.GetItem(FilterItem), 1);
-                if (!inv.AddItem(back) && back.count > 0) GameManager.Instance.ItemDropServer(back, p.GetPosition(), Vector3.zero, p.entityId);
-                bv.meta = (byte)(bv.meta & ~FilterBit);
-                w.SetBlockRPC(new BlockValueRef(pos.x, pos.y, pos.z), bv);
-                return;
-            }
 
             Supply s = At(w, pos, out List<Store> cs, out int clean, out int dirty);
             if (s != Supply.Water) { GameManager.ShowTooltip(p, Why(s), string.Empty, "ui_denied"); return; }
@@ -330,17 +325,15 @@ namespace Attrition
         public static BlockActivationCommand[] Commands(WorldBase w, Vector3i pos, BlockValue bv)
         {
             if (Kind(bv.Block) != Sink) return null;
-            if (bv.ischild) { pos += bv.parent; bv = w.GetBlock(pos); }
             // Drink first, so a tap drinks; vanilla's pick up comes after, in the hold-E menu.
             return new[]
             {
                 new BlockActivationCommand(DrinkCmd, "water", true),
                 new BlockActivationCommand(FillCmd, "water", true),
-                new BlockActivationCommand(FilterOutCmd, "hand", HasFilter(bv)),
             };
         }
 
-        public static bool IsOurs(string cmd) => cmd == DrinkCmd || cmd == FillCmd || cmd == FilterOutCmd;
+        public static bool IsOurs(string cmd) => cmd == DrinkCmd || cmd == FillCmd;
 
         /// <summary>first, then rest, in a new array (blocks cache their own arrays, so never write into them).</summary>
         public static BlockActivationCommand[] Append(BlockActivationCommand[] first, BlockActivationCommand[] rest)
@@ -397,7 +390,8 @@ namespace Attrition
         {
             if (_world == null || !ValidEntityIdForSender(entityId)) return;
             if (clean < 0 || dirty < 0 || clean + dirty > 1000) return;
-            if (Plumbing.Kind(_world.GetBlock(sink).Block) != Plumbing.Sink) return;
+            Block at = _world.GetBlock(sink).Block;
+            if (Plumbing.Kind(at) != Plumbing.Sink && CampWorkshop.DefOfBlock(at)?.Kind != BaseSupply.Tower) return;
             Vector3i? claim = Plumbing.ClaimAt(sink);
             if (claim == null) return;
             List<Plumbing.Store> cs = Plumbing.Stores(_world, claim.Value);
@@ -448,19 +442,6 @@ namespace Attrition
             Plumbing.Use(_commandName, _world, _blockPos, _player);
             __result = true;
             return false;
-        }
-    }
-
-    /// <summary>A sink from the first plumbing that still holds a filter gives it back when picked up or broken.</summary>
-    [HarmonyPatch(typeof(Block), nameof(Block.OnBlockRemoved))]
-    public static class Patch_PlumbingFilterDrop
-    {
-        public static void Postfix(Vector3i _blockPos, BlockValue _blockValue)
-        {
-            if (_blockValue.ischild || Plumbing.Kind(_blockValue.Block) != Plumbing.Sink || !Plumbing.HasFilter(_blockValue)) return;
-            if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
-            GameManager.Instance.ItemDropServer(new ItemStack(ItemClass.GetItem(Plumbing.FilterItem), 1),
-                _blockPos.ToVector3() + new Vector3(0.5f, 0.75f, 0.5f), Vector3.zero);
         }
     }
 }

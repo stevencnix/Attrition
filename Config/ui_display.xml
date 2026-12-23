@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Attrition: learning gear shows "Practice XP" instead of "XP Gain" (skills.xml <Learning>). -->
 <configs>
+	<!-- A Base tab in the backpack's crafting list: the base modules' cores and the town board (Group AttritionBase).
+	     Config/XUi_InGame/windows.xml makes room for a tenth tab. -->
+	<append xpath="/ui_display_info/crafting_category_display/crafting_category_list[@display_type='']">
+		<crafting_category name="AttritionBase" icon="ui_game_symbol_map_fortress" display_name="attritionCategoryBase" />
+	</append>
 	<set xpath="/ui_display_info/item_display/item_display_info[@display_type='armorNerdHelmet']/display_entry[@name='dPlayerExpGain']/@title_key">attritionStatPracticeXP</set>
 	<set xpath="/ui_display_info/item_display/item_display_info[@display_type='modArmorTreasureHunter']/display_entry[@name='dPlayerExpGain']/@title_key">attritionStatPracticeXP</set>
 	<set xpath="/ui_display_info/item_display/item_display_info[@display_type='waterGrandpasLearningElixir']/display_entry[@name='dPlayerExpGain']/@title_key">attritionStatPracticeXP</set>

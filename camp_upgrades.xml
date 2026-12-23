@@ -1,67 +1,55 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Extraction mode: the camp's utilities (Source/CampWorkshop.cs), in the strip beside the build yard.
-
-  Each <site> is a vanilla building cut down to its built part (prefab), broken at first. Players repair and upgrade it
-  at its own block (block): swap names a block in the building that becomes it (the substation's electrical box);
-  without one it stands at the foot of the building (the water tower's tap).
-  Each <level> is what it takes to reach that level, handed in by anyone on the server (progress is shared and saved).
-  Level 1 repairs it.
-  * Substation: watts = power it gives to everything in the camp that uses power, no wires needed.
-  * Water tower: water = murky or clean, capacity = jars it holds, refill = jars it fills by in an in-game hour.
-    At its tap players drink, or fill their empty jars.
+  The base (Source/CampBase.cs, Source/CampWorkshop.cs): built by the players in a land claim, shared by
+  the whole server. Each <module> has a core block the players craft and put down in a room they build; the first core
+  of each kind inside a land claim is the one that counts, and the claims that hold a core are home.
 -->
 <campUpgrades>
-	<site kind="substation" prefab="utility_substation_03" block="attritionCampSubstation" swap="electricalBox02" broken="Broken substation">
-		<level name="Substation (100 W)" watts="100">
-			<cost item="resourceElectricParts" count="15" /><cost item="resourceScrapIron" count="100" /><cost item="resourceMechanicalParts" count="10" />
-		</level>
-		<level name="Substation (250 W)" watts="250">
-			<cost item="resourceElectricParts" count="30" /><cost item="resourceForgedIron" count="30" /><cost item="resourceSpring" count="5" />
-		</level>
-		<level name="Substation (500 W)" watts="500">
-			<cost item="resourceElectricParts" count="50" /><cost item="resourceForgedSteel" count="20" /><cost item="resourceSpring" count="10" />
-		</level>
-		<level name="Substation (1000 W)" watts="1000">
-			<cost item="resourceElectricParts" count="80" /><cost item="resourceForgedSteel" count="40" /><cost item="resourceMechanicalParts" count="30" />
-		</level>
-	</site>
-	<site kind="watertower" prefab="water_tower_02" block="attritionCampWaterTower" broken="Broken water tower">
-		<level name="Water tower: murky water" water="murky" capacity="15" refill="1">
-			<cost item="resourceWood" count="60" /><cost item="resourceScrapIron" count="40" /><cost item="resourceMetalPipe" count="4" /><cost item="resourceDuctTape" count="3" />
-		</level>
-		<level name="Water tower: clean water" water="clean" capacity="15" refill="1">
-			<cost item="resourceMetalPipe" count="8" /><cost item="resourceCoal" count="40" /><cost item="resourceClayLump" count="40" /><cost item="resourceDuctTape" count="5" />
-		</level>
-		<level name="Water tower: bigger tank" water="clean" capacity="30" refill="3">
-			<cost item="resourceForgedIron" count="30" /><cost item="resourceMetalPipe" count="12" /><cost item="resourceMechanicalParts" count="15" /><cost item="resourceSpring" count="5" />
-		</level>
-		<level name="Water tower: full pressure" water="clean" capacity="60" refill="6">
-			<cost item="resourceForgedSteel" count="20" /><cost item="resourceMetalPipe" count="20" /><cost item="resourceElectricParts" count="15" /><cost item="resourceMechanicalParts" count="20" />
-		</level>
-	</site>
-
 	<!--
-	  The base (Source/CampBase.cs): built by the players in the build yard, shared by the whole server.
-	  Each <module> has a core block the players craft and put in a room they build. Its level is what's been handed in
+	  A module's level is what's been handed in
 	  at the core, but only as far as the room has what that level needs:
 	    <room enclosed="true" floor="n"/>  walls, a roof and closed doors all round (whole blocks; plates and half blocks leak),
 	                                        and n blocks of floor;
-	    <has group="g" count="n"/>          n things of a <group> in the room (by words in their block names; the core doesn't count).
+	    <has group="g" count="n"/>          n things of a <group> in the room (by words in their block names; the core doesn't count,
+	                                        unless its module says is="group": the rest area is a bed, the bathroom a toilet,
+	                                        the kitchen a sink).
+	  and only as far as the base can supply it:
+	    <supply watts="n"/>                 draws n W from the substation (no wires; it powers what it can, in this file's order);
+	    <supply water="n"/>                 uses n jars of water an in-game hour from the water tower while anyone is at home
+	                                        (with the tower dry it drops to the highest level that needs none).
 	  value / value2 per level:
-	    * medstation: value = health a second to everyone in camp (the buffs buffAttritionBaseMed1-3 in Config/buffs.xml match);
-	    * restarea: value2 = seconds in camp you need before you leave rested (buffAttritionRested1-3);
+	    * medstation: value = health a second to everyone at home (the buffs buffAttritionBaseMed1-3 in Config/buffs.xml match);
+	    * restarea: value2 = seconds at home you need before you leave rested (buffAttritionRested1-3);
 	    * workshop: value = share of every tool, weapon and worn piece mended, once each time you come home;
-	    * inteldesk: no value; level 1 shows on the district board which districts a boss holds, level 2 names the boss,
+	    * inteldesk: no value; level 1 shows on the town board which towns a boss holds, level 2 names the boss,
 	      level 3 follows the bosses that roam as well;
-	    * baseplans: value = how many blocks above the camp's ground the base may go, value2 = how deep. Before any plans: <base up down>.
-	    * securecase: value = how many of the last toolbelt slots you keep when you die (before any case: <base pouch>).
+	    * securecase: value = how many of the last toolbelt slots you keep when you die (before any case: <base pouch>, 0 = none);
+	    * substation: value = watts it gives the base. What its modules don't draw powers everything else in its land
+	      claim that takes power and isn't wired to anything (lights, appliance plugs, turrets...), no wires;
+	    * watertower: value = jars it holds, value2 = jars it makes an in-game hour, clean="true" = clean water (else murky).
+	      Sinks in its land claim draw from it, and it has a tap of its own;
+	    * kitchen: value = how much faster campfires and stoves at the base cook (2 = twice as fast); spend value2 seconds
+	      at home and you head out well fed (buffAttritionWellFed1-3: food and water last longer);
+	    * climate: heating (level 1), heating and cooling (2), and the snow's and desert's hazards wear off faster (3), at home
+	      (buffAttritionBaseClimate1-3);
+	    * airpurifier: the burnt forest's smoke and the desert's dust (hazards and storms) clear at home; level 2 the
+	      wasteland's radiation too; level 3 faster (buffAttritionBaseAir1-3);
+	    * bathroom: washes off the Stench (level 1), cures dysentery (2), and slows an infection by half (3), at home
+	      (buffAttritionBaseBath1-3);
+	    * garage: value = share of a vehicle's health mended a minute while it's parked at the base (nobody in it);
+	      value2 = gas cans a minute it fills their tanks with, from the storage crates in its land claim;
+	    * greenhouse: value = how much faster crops in its room grow (2 = twice as fast);
+	    * watchtower: value = metres out from the base it watches: a boss or a crowd (BaseAlarm horde) that far out is
+	      called out to everyone on the server, with which way. Level 2 also says on a blood moon which way the horde
+	      comes from; level 3 also calls out a roaming boss twice that far out.
 	-->
-	<base up="8" down="4" pouch="1" />
+	<base pouch="0" />
 	<!-- Each thing counts once, for the first group here that it fits. -->
 	<group name="light" title="lights" match="light,lamp,lantern,candle,torch,chandelier" />
 	<group name="bed" title="beds" match="bed,cot,mattress,sleepingBag,gurney" />
 	<group name="sink" title="sink" match="sink,faucet" />
+	<group name="toilet" title="toilet" match="toilet" />
+	<group name="shower" title="shower or bathtub" match="shower,bathtub" />
 	<group name="workbench" title="workbench" match="workbench" />
 	<group name="forge" title="forge" match="forge,anvil" />
 	<group name="computer" title="computer" match="computer,monitor,laptop" />
@@ -71,21 +59,51 @@
 	<group name="chair" title="chair" match="chair,stool,couch,sofa,bench" />
 	<group name="table" title="table or desk" match="table,desk" />
 
+	<!-- The base's supplies first: the substation's power, then the tower (its clean water needs power), then the rest in order. -->
+	<module kind="substation" block="attritionBaseSubstation" broken="Substation (not set up)">
+		<level name="Substation (100 W)" value="100">
+			<cost item="resourceElectricParts" count="15" /><cost item="resourceScrapIron" count="100" /><cost item="resourceMechanicalParts" count="10" />
+		</level>
+		<level name="Substation (250 W)" value="250">
+			<cost item="resourceElectricParts" count="30" /><cost item="resourceForgedIron" count="30" /><cost item="resourceSpring" count="5" />
+		</level>
+		<level name="Substation (500 W)" value="500">
+			<cost item="resourceElectricParts" count="50" /><cost item="resourceForgedSteel" count="20" /><cost item="resourceMechanicalParts" count="20" />
+		</level>
+		<level name="Substation (1000 W)" value="1000">
+			<cost item="resourceElectricParts" count="80" /><cost item="resourceForgedSteel" count="40" /><cost item="resourceMechanicalParts" count="30" />
+		</level>
+	</module>
+	<module kind="watertower" block="attritionBaseWaterTower" broken="Water tower (not set up)">
+		<level name="Water tower: murky water" value="15" value2="1">
+			<cost item="resourceWood" count="60" /><cost item="resourceScrapIron" count="40" /><cost item="resourceMetalPipe" count="4" /><cost item="resourceDuctTape" count="3" />
+		</level>
+		<level name="Water tower: clean water" value="15" value2="1" clean="true">
+			<supply watts="20" />
+			<cost item="resourceMetalPipe" count="8" /><cost item="resourceCoal" count="40" /><cost item="resourceClayLump" count="40" /><cost item="resourceDuctTape" count="5" />
+		</level>
+		<level name="Water tower: big tank" value="40" value2="3" clean="true">
+			<supply watts="40" />
+			<cost item="resourceForgedIron" count="40" /><cost item="resourceMetalPipe" count="12" /><cost item="resourceMechanicalParts" count="10" /><cost item="resourceSpring" count="5" />
+		</level>
+	</module>
 	<module kind="medstation" block="attritionBaseMedStation" broken="Med station (not set up)">
 		<level name="Med station: first aid" value="0.1">
 			<room floor="9" /><has group="bed" /><has group="light" />
 			<cost item="resourceCloth" count="20" /><cost item="medicalBandage" count="10" /><cost item="drugPainkillers" count="3" />
 		</level>
 		<level name="Med station: clinic" value="0.2">
+			<supply water="1" />
 			<room floor="16" /><has group="bed" count="2" /><has group="light" count="2" /><has group="sink" />
 			<cost item="medicalFirstAidBandage" count="10" /><cost item="drugPainkillers" count="5" /><cost item="resourceForgedIron" count="20" />
 		</level>
 		<level name="Med station: surgery" value="0.4">
+			<supply watts="30" water="1" />
 			<room floor="25" /><has group="bed" count="3" /><has group="light" count="3" /><has group="sink" /><has group="storage" count="2" />
 			<cost item="medicalFirstAidKit" count="5" /><cost item="drugAntibiotics" count="5" /><cost item="resourceElectricParts" count="10" />
 		</level>
 	</module>
-	<module kind="restarea" block="attritionBaseRestArea" broken="Rest area (not set up)">
+	<module kind="restarea" block="attritionBaseRestArea" is="bed" broken="Rest area (not set up)">
 		<level name="Rest area: bunks" value2="300">
 			<room floor="9" /><has group="light" />
 			<cost item="resourceWood" count="50" /><cost item="resourceCloth" count="20" />
@@ -109,6 +127,7 @@
 			<cost item="resourceForgedIron" count="40" /><cost item="resourceSpring" count="10" /><cost item="resourceGlue" count="10" />
 		</level>
 		<level name="Workshop: machine shop" value="1">
+			<supply watts="40" />
 			<room floor="25" /><has group="workbench" /><has group="forge" /><has group="light" count="3" /><has group="storage" count="4" />
 			<cost item="resourceForgedSteel" count="30" /><cost item="resourceMechanicalParts" count="30" /><cost item="resourceElectricParts" count="15" />
 		</level>
@@ -119,23 +138,124 @@
 			<cost item="resourcePaper" count="30" /><cost item="resourceElectricParts" count="10" />
 		</level>
 		<level name="Intel desk: radio room">
+			<supply watts="20" />
 			<room floor="9" /><has group="table" /><has group="chair" /><has group="light" /><has group="computer" />
 			<cost item="resourceElectricParts" count="25" /><cost item="resourceScrapPolymers" count="30" /><cost item="resourceDuctTape" count="10" />
 		</level>
 		<level name="Intel desk: command post">
+			<supply watts="50" />
 			<room floor="12" /><has group="table" count="2" /><has group="chair" count="2" /><has group="light" count="2" /><has group="computer" count="2" /><has group="radio" />
 			<cost item="resourceElectricParts" count="40" /><cost item="resourceForgedSteel" count="15" /><cost item="resourceMechanicalParts" count="20" />
 		</level>
 	</module>
-	<module kind="baseplans" block="attritionBasePlans" broken="Base plans (not drawn up)">
-		<level name="Base plans: three storeys and a cellar" value="12" value2="8">
-			<cost item="resourceWood" count="100" /><cost item="resourceConcreteMix" count="20" />
+	<module kind="kitchen" block="attritionBaseKitchen" is="sink" broken="Kitchen (not set up)">
+		<level name="Kitchen: camp kitchen" value="1.25" value2="300">
+			<room floor="9" /><has group="heat" /><has group="table" />
+			<cost item="resourceWood" count="40" /><cost item="resourceForgedIron" count="10" /><cost item="toolCookingPot" count="1" />
 		</level>
-		<level name="Base plans: four storeys and a basement" value="16" value2="12">
-			<cost item="resourceConcreteMix" count="60" /><cost item="resourceForgedIron" count="40" />
+		<level name="Kitchen: kitchen" value="1.5" value2="240">
+			<supply water="1" />
+			<room floor="16" /><has group="heat" /><has group="table" /><has group="chair" count="2" /><has group="storage" count="2" />
+			<cost item="resourceForgedIron" count="25" /><cost item="toolCookingGrill" count="1" /><cost item="resourceDuctTape" count="5" />
 		</level>
-		<level name="Base plans: tower and bunker" value="24" value2="20">
-			<cost item="resourceConcreteMix" count="120" /><cost item="resourceForgedSteel" count="40" />
+		<level name="Kitchen: mess hall" value="2" value2="180">
+			<supply watts="30" water="2" />
+			<room floor="25" /><has group="heat" count="2" /><has group="table" count="2" /><has group="chair" count="4" /><has group="storage" count="3" /><has group="light" count="2" />
+			<cost item="resourceForgedSteel" count="15" /><cost item="resourceElectricParts" count="10" /><cost item="resourceMechanicalParts" count="10" />
+		</level>
+	</module>
+	<module kind="climate" block="attritionBaseClimate" broken="Climate control (not set up)">
+		<level name="Climate control: heating">
+			<supply watts="20" />
+			<room floor="9" /><has group="heat" />
+			<cost item="resourceForgedIron" count="20" /><cost item="resourceMetalPipe" count="6" /><cost item="resourceMechanicalParts" count="5" />
+		</level>
+		<level name="Climate control: heating and cooling">
+			<supply watts="60" />
+			<room floor="9" /><has group="heat" /><has group="light" />
+			<cost item="resourceElectricParts" count="20" /><cost item="resourceMechanicalParts" count="15" /><cost item="resourceScrapPolymers" count="20" />
+		</level>
+		<level name="Climate control: full climate">
+			<supply watts="100" />
+			<room floor="16" /><has group="heat" /><has group="light" count="2" />
+			<cost item="resourceElectricParts" count="35" /><cost item="resourceForgedSteel" count="15" /><cost item="resourceSpring" count="10" />
+		</level>
+	</module>
+	<module kind="airpurifier" block="attritionBaseAir" broken="Air purifier (not set up)">
+		<level name="Air purifier: filters">
+			<supply watts="30" />
+			<room floor="4" />
+			<cost item="resourceCloth" count="30" /><cost item="resourceDuctTape" count="5" /><cost item="resourceMechanicalParts" count="5" /><cost item="resourceCoal" count="20" />
+		</level>
+		<level name="Air purifier: scrubbers">
+			<supply watts="60" />
+			<room floor="4" />
+			<cost item="resourceElectricParts" count="20" /><cost item="resourceScrapPolymers" count="20" /><cost item="resourceCoal" count="40" />
+		</level>
+		<level name="Air purifier: clean room">
+			<supply watts="100" />
+			<room floor="9" /><has group="light" />
+			<cost item="resourceElectricParts" count="35" /><cost item="resourceForgedSteel" count="15" /><cost item="resourceMechanicalParts" count="15" />
+		</level>
+	</module>
+	<module kind="bathroom" block="attritionBaseBathroom" is="toilet" broken="Bathroom (not set up)">
+		<level name="Bathroom: outhouse">
+			<room floor="2" />
+			<cost item="resourceWood" count="30" /><cost item="resourceCloth" count="10" /><cost item="resourceNail" count="10" />
+		</level>
+		<level name="Bathroom: washroom">
+			<supply water="1" />
+			<room floor="4" /><has group="sink" /><has group="light" />
+			<cost item="resourceMetalPipe" count="6" /><cost item="resourceForgedIron" count="15" /><cost item="resourceDuctTape" count="5" />
+		</level>
+		<level name="Bathroom: full bathroom">
+			<supply watts="20" water="2" />
+			<room floor="6" /><has group="sink" /><has group="shower" /><has group="light" />
+			<cost item="resourceMetalPipe" count="10" /><cost item="resourceElectricParts" count="10" /><cost item="medicalBandage" count="10" />
+		</level>
+	</module>
+	<module kind="garage" block="attritionBaseGarage" broken="Garage (not set up)">
+		<level name="Garage: lean-to" value="0.01" value2="0">
+			<room enclosed="false" />
+			<cost item="resourceForgedIron" count="20" /><cost item="resourceMechanicalParts" count="10" /><cost item="resourceDuctTape" count="5" />
+		</level>
+		<level name="Garage: workshop bay" value="0.02" value2="5">
+			<room floor="25" /><has group="workbench" /><has group="light" />
+			<cost item="resourceForgedIron" count="40" /><cost item="resourceSpring" count="10" /><cost item="resourceMetalPipe" count="6" />
+		</level>
+		<level name="Garage: service station" value="0.05" value2="20">
+			<supply watts="40" />
+			<room floor="36" /><has group="workbench" /><has group="light" count="2" /><has group="storage" count="2" />
+			<cost item="resourceForgedSteel" count="20" /><cost item="resourceMechanicalParts" count="25" /><cost item="resourceElectricParts" count="10" />
+		</level>
+	</module>
+	<module kind="greenhouse" block="attritionBaseGreenhouse" broken="Greenhouse (not set up)">
+		<level name="Greenhouse: cold frame" value="1.25">
+			<room floor="9" /><has group="light" />
+			<cost item="resourceWood" count="40" /><cost item="resourceScrapPolymers" count="10" /><cost item="resourceNail" count="10" />
+		</level>
+		<level name="Greenhouse: greenhouse" value="1.5">
+			<supply water="1" />
+			<room floor="16" /><has group="light" count="2" />
+			<cost item="resourceScrapPolymers" count="30" /><cost item="resourceMetalPipe" count="6" /><cost item="resourceDuctTape" count="5" />
+		</level>
+		<level name="Greenhouse: hydroponics" value="2">
+			<supply watts="30" water="2" />
+			<room floor="25" /><has group="light" count="4" /><has group="storage" />
+			<cost item="resourceElectricParts" count="15" /><cost item="resourceScrapPolymers" count="40" /><cost item="resourceMechanicalParts" count="10" />
+		</level>
+	</module>
+	<module kind="watchtower" block="attritionBaseWatchtower" broken="Watchtower (not set up)">
+		<level name="Watchtower: lookout" value="100">
+			<cost item="resourceWood" count="60" /><cost item="resourceNail" count="20" /><cost item="resourceCloth" count="10" />
+		</level>
+		<level name="Watchtower: radio post" value="150">
+			<supply watts="20" />
+			<cost item="resourceElectricParts" count="15" /><cost item="resourceForgedIron" count="20" /><cost item="resourceDuctTape" count="5" />
+		</level>
+		<level name="Watchtower: searchlights" value="250">
+			<supply watts="50" />
+			<cost item="resourceElectricParts" count="30" /><cost item="resourceForgedSteel" count="15" /><cost item="resourceMechanicalParts" count="15" />
 		</level>
 	</module>
 	<module kind="securecase" block="attritionBaseSecure" broken="Secure case (not set up)">

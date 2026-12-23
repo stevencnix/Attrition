@@ -282,7 +282,7 @@
 			<ingredient name="resourceWood" count="6"/>
 			<ingredient name="resourceNail" count="4"/>
 		</recipe>
-		<!-- Extraction base modules: their cores. -->
+		<!-- Base modules: their cores; and the town board. -->
 		<recipe name="attritionBaseMedStation" count="1" craft_time="30">
 			<ingredient name="resourceCloth" count="20"/><ingredient name="resourceForgedIron" count="10"/><ingredient name="medicalBandage" count="5"/>
 		</recipe>
@@ -295,8 +295,36 @@
 		<recipe name="attritionBaseIntel" count="1" craft_time="30">
 			<ingredient name="resourceElectricParts" count="15"/><ingredient name="resourceScrapPolymers" count="10"/><ingredient name="resourceForgedIron" count="5"/>
 		</recipe>
-		<recipe name="attritionBasePlans" count="1" craft_time="10">
-			<ingredient name="resourcePaper" count="10"/><ingredient name="resourceWood" count="10"/>
+		<recipe name="attritionBaseSubstation" count="1" craft_time="40">
+			<ingredient name="resourceElectricParts" count="10"/><ingredient name="resourceForgedIron" count="20"/><ingredient name="resourceMechanicalParts" count="5"/>
+		</recipe>
+		<recipe name="attritionBaseWaterTower" count="1" craft_time="30">
+			<ingredient name="resourceScrapPolymers" count="20"/><ingredient name="resourceMetalPipe" count="4"/><ingredient name="resourceDuctTape" count="2"/>
+		</recipe>
+		<recipe name="attritionBaseKitchen" count="1" craft_time="30">
+			<ingredient name="resourceForgedIron" count="10"/><ingredient name="resourceMetalPipe" count="2"/><ingredient name="resourceWood" count="20"/>
+		</recipe>
+		<recipe name="attritionBaseClimate" count="1" craft_time="30">
+			<ingredient name="resourceForgedIron" count="15"/><ingredient name="resourceMechanicalParts" count="6"/><ingredient name="resourceElectricParts" count="4"/>
+		</recipe>
+		<recipe name="attritionBaseAir" count="1" craft_time="30">
+			<ingredient name="resourceForgedIron" count="10"/><ingredient name="resourceMechanicalParts" count="4"/><ingredient name="resourceCloth" count="10"/>
+		</recipe>
+		<recipe name="attritionBaseBathroom" count="1" craft_time="30">
+			<ingredient name="resourceRockSmall" count="30"/><ingredient name="resourceClayLump" count="10"/><ingredient name="resourceMetalPipe" count="2"/>
+		</recipe>
+		<recipe name="attritionBaseGarage" count="1" craft_time="30">
+			<ingredient name="resourceForgedIron" count="20"/><ingredient name="resourceMechanicalParts" count="8"/><ingredient name="resourceMetalPipe" count="2"/>
+		</recipe>
+		<recipe name="attritionBaseGreenhouse" count="1" craft_time="30">
+			<ingredient name="resourceWood" count="20"/><ingredient name="resourceScrapPolymers" count="10"/><ingredient name="resourceClayLump" count="10"/>
+		</recipe>
+		<recipe name="attritionBaseWatchtower" count="1" craft_time="30">
+			<ingredient name="resourceWood" count="30"/><ingredient name="resourceForgedIron" count="10"/><ingredient name="resourceElectricParts" count="4"/>
+		</recipe>
+		<!-- The town board: put it up at home to see the biggest towns by tier. -->
+		<recipe name="attritionRaidBoard" count="1" craft_time="10">
+			<ingredient name="resourceWood" count="10"/><ingredient name="resourcePaper" count="5"/><ingredient name="resourceNail" count="4"/>
 		</recipe>
 		<recipe name="attritionBaseSecure" count="1" craft_time="20">
 			<ingredient name="resourceForgedIron" count="15"/><ingredient name="resourceMechanicalParts" count="4"/>

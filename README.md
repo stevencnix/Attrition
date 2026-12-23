@@ -176,7 +176,7 @@ There are **no skill points**: perks and attributes can't be bought, only practi
 * **See it in the game.** In the skills window every perk, attribute and crafting skill has a practice bar and its percentage toward the next level. The info panel shows practice XP against what's needed, and the header shows how much of the county you've reclaimed.
 * **Practice feed.** While you train, a quiet line at the left edge of the screen shows the skill, what you just gained and how close you are to the next level (`Machine Gunner  +480 · 63%`). Repeated gains add up on one line, up to four lines show at once, and they fade a few seconds later. A level up turns its line gold. Set it up or turn it off with `<XPFeed>` in `skills.xml`.
 * **Learning together:** practising near party members gives +25% skill XP each, for up to three partners.
-* **Revenant death** *(on by default)*: you keep everything you've learned, but you come back with nothing. What you carried (backpack, toolbelt and what you wore) gets up as a zombie and **hunts you across the map**: kill it and it all drops as a backpack. The further you'd come, the tougher it is, up to 2x health and 1.5x damage, and Feral from 100 perk ranks and attribute levels. There's only ever one: die again and it takes that pack too, but it's a quarter weaker each time, keeps its wounds, and leaves you alone for 3 minutes after you respawn. You wake on your bedroll; without one, just outside the nearest trader you've found; without that, somewhere in the pine forest. `atrevenant` lists revenants.
+* **Revenant death** *(on by default)*: you keep everything you've learned, but you come back with nothing. What you carried (backpack, toolbelt and what you wore) gets up as a zombie and **hunts you across the map**: kill it and it all drops as a backpack. The further you'd come, the tougher it is, up to 2x health and 1.5x damage, and Feral from 100 perk ranks and attribute levels. There's only ever one: die again and it takes that pack too, but it's a quarter weaker each time, keeps its wounds, and leaves you alone for 3 minutes after you respawn. You wake on your bedroll; without one, beside the base's rest area; without that, just outside the nearest trader you've found; failing that, somewhere in the pine forest. `atrevenant` lists revenants.
 * **Starter kit:** a new character wakes in primitive armor with a stone axe, wooden club, bow and 40 arrows, a bedroll, a cooking pot, bandages, food, water and wood. Change it or turn it off with `<StarterKit>` in `settings.xml`.
 * **An easier start on food:** hunger and thirst come half as fast at first and are back to normal after 6 hours of play (`<EarlyHunger>`). Simple cooking feeds you more: charred meat, boiled eggs, baked potatoes, corn and corn bread give 15 instead of 10, grilled and boiled meat 20. Bigger meals are unchanged.
 * **Death costs practice** *(optional, off)*: dying loses 20% of the practice banked toward each next level. Levels are never lost.
@@ -292,19 +292,30 @@ Your team is your party plus your land claim allies.
 
 Blood moons already split by group: players more than 80 m apart each get their own horde, sized for how many are together. Admins can type `atstatus` in the server console to see everyone's version and state, the bosses, districts, revenants and contracts.
 
-### Extraction mode (prototype, off by default)
-
-A different way to play: a safe home base, and trips out into a world that never resets. Turn it on with `<Extraction enabled="true">` in settings.xml, on a fresh world.
+### Your base
 
 | | |
 |---|---|
-| **Camp** | One walled compound near the middle of the map, built when the world starts: the five traders' own buildings, a plaza, a substation and water tower to repair, and a build yard where the group builds its base. No zombies or animals get in. Respawns and new characters start here. |
-| **Your base** | Build it yourselves in the yard. Room modules (med station, rest area, workshop, intel desk, base plans, secure case) level up as you build the rooms and hand in parts. |
-| **District board** | In the plaza: the biggest towns on the map, each with its tier (1 to 5), distance and direction from camp. Mark one and it's on your compass. With an intel desk the board also shows which towns a boss holds, then which boss, then the roaming ones too. Every district is on your map, coloured by tier. |
-| **Going out** | Walk or drive out through the gates. No teleporting in or out, no timer: get home before dark. Nothing out there comes back, so what you clear stays cleared and the good loot is further out. No building in the districts. |
-| **Death** | You drop everything where you fall and wake in camp, so your bag is waiting for you out there. The secure pouch (the last toolbelt slot, more with a secure case) comes home with you. No revenants, no friendly fire. You can be downed once per trip; the next fatal hit kills. |
+| **Base modules** | Build your base in a land claim. Craft a module's core, put it in a room you build round it, and set it up and upgrade it with parts you hand in. The better the room (enclosed, floored, a bed, a light, a sink), the higher the module can go. The first core of each kind inside a land claim counts. Every core, and the town board, is crafted from the backpack under its own **Base** tab. |
+| **Substation** | Power with no wires. Modules that need power draw first; what's left powers everything in its land claim that takes power and isn't wired to anything. 100 to 1000 W. |
+| **Water tower** | Makes water by the hour and holds it (murky, then clean once it has power). Its tap fills jars, and the plumbed sinks in its land claim draw from it. |
+| **Med station** | Heals everyone at the base. |
+| **Rest area** | A bed for the whole team: anyone who dies with no bedroll of their own wakes beside it, as soon as it's down in a land claim. Time at the base leaves you rested when you head out. It counts as one of its room's beds. |
+| **Workshop** | Mends your gear once each time you come home. |
+| **Intel desk** | The town board shows which towns a boss holds, then which boss, then the roaming ones too. |
+| **Kitchen** | Campfires and stoves at the base cook faster, and time at home sends you out well fed (food and water last longer). The core is one of its room's sinks. |
+| **Climate control** | Keeps you warm, then cool too, at the base: the snow's cold and the desert's heat wear off there. |
+| **Air purifier** | Clears the burnt forest's smoke and the desert's dust at the base, storms included, then the wasteland's radiation. |
+| **Bathroom** | Washes off the Stench, then cures dysentery, then slows an infection by half, at the base. The core is the room's toilet. |
+| **Garage** | Vehicles parked at the base with nobody in them are mended, and from level 2 their tanks are filled from gas cans in the base's storage crates. |
+| **Greenhouse** | Crops in its room grow faster: 25%, 50%, then twice as fast. |
+| **Watchtower** | Calls out to everyone a boss or a crowd coming near the base (100, 150, then 250 m), and which way. From level 2 it says on a blood moon which way the horde comes from; at level 3 it spots roaming bosses twice as far out. |
+| **Secure case** | What's in the last toolbelt slots (the 0 key, then 9, 8...) stays with you when you die: two slots with the case set up, up to four as you upgrade it. |
+| **Town board** | Craft it and put it up at home: the map's biggest towns, each with its tier (1 to 5), distance and direction from the board. Mark one and it's on your compass. Every board town is on your map, coloured by tier (`<TownBoard towns>`). |
 
-Admins can change the layout from the console with `atraid` (see below). The vanilla blood moon is off for now.
+Some levels need **power or water**: climate control and the air purifier run on the substation, the clean water tower needs power, and the kitchen, bathroom and med station's better levels use water from the tower. A module that can't get what a level needs runs at the best level it can, and its core says what's missing. The costs, room needs and supplies are all in `camp_upgrades.xml`.
+
+Admins can change the board's towns from the console with `attowns` (see below).
 
 ## <img src="assets/icons/presets.svg" width="32" align="center"> Difficulty presets
 
@@ -356,7 +367,7 @@ Out-of-range values are flagged in the game log at startup.
 | `atgoal` | progress toward reclaiming the county, milestones, world statistics |
 | `atrevenant` / `atrevenant call` | revenants and how far away they are; `call` brings yours to the edge of spawn range (testing) |
 | `atstatus` | server: every player's Attrition version, whether their settings match, and their state; bosses, districts, revenants and contracts |
-| `atraid …` | extraction mode: `auto [districts]`, `camp [x z] [radius]`, `board [x z]`, `boardstyle <style> [turns]`, `zone <name> [x z] <radius> <tier>`, `remove <zone>`; with no arguments, the camp and the districts. Without x z it uses where you stand |
+| `attowns …` | the town board and the base: `auto [towns]`, `town <name> [x z] <radius> <tier>`, `remove <town>`, `base [level <module> <n>]`; with no arguments, the towns. Without x z it uses where you stand (`atraid` still works) |
 | `atsettings [Element] [attr] value` | list or change any setting in game (saved to settings.xml) |
 | `atdebug …` | tuning helpers: `xp <name> <amount>`, `area [n]`, `blueprint <skill>`, `reset` (see `help atdebug`) |
 

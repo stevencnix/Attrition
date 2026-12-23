@@ -19,7 +19,7 @@
 		</window_group>
 	</insertAfter>
 
-	<!-- Extraction mode: the district board window (Source/RaidBoard.cs). -->
+	<!-- The town board window (Source/RaidBoard.cs). -->
 	<append xpath="/xui">
 		<window_group name="attritionRaidBoard">
 			<window name="windowAttritionRaidBoard" />
