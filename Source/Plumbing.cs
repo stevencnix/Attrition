@@ -74,10 +74,12 @@ namespace Attrition
         {
             public TileEntityCollector Collector;
             public TEFeatureAttritionWaterTank Tank;
+            public bool Tower; // the base's water tower (BaseSupply)
             public bool IsTank => Tank != null;
 
             public int Count(ItemValue water)
             {
+                if (Tower) return water.type == Clean().type ? BaseSupply.Jars(true) : water.type == Dirty().type ? BaseSupply.Jars(false) : 0;
                 if (Tank != null) return water.type == Clean().type ? Tank.Clean : water.type == Dirty().type ? Tank.Murky : 0;
                 int n = 0;
                 foreach (ItemStack s in Collector.Items)
@@ -87,6 +89,7 @@ namespace Attrition
 
             public void Modified()
             {
+                if (Tower) return; // BaseSupply.Take tells everyone
                 if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return; // a client's copy: the server sends the real one
                 if (Tank != null) Tank.SetModified(); else Collector.setModified();
             }
@@ -126,6 +129,7 @@ namespace Attrition
                 }
             }
             tankList.AddRange(list); // tanks first
+            if (tanks && BaseSupply.TowerClaim() == claim) tankList.Insert(0, new Store { Tower = true }); // the base's water tower before them
             return tankList;
         }
 
@@ -214,7 +218,12 @@ namespace Attrition
             {
                 if (taken >= count) break;
                 int n;
-                if (st.IsTank)
+                if (st.Tower)
+                {
+                    n = Mathf.Min(count - taken, BaseSupply.Jars(clean));
+                    BaseSupply.Take(clean, n);
+                }
+                else if (st.IsTank)
                 {
                     n = Mathf.Min(count - taken, clean ? st.Tank.Clean : st.Tank.Murky);
                     if (clean) st.Tank.Clean -= n; else st.Tank.Murky -= n;
@@ -268,7 +277,7 @@ namespace Attrition
         {
             BlockValue bv = w.GetBlock(pos);
             if (bv.ischild) { pos += bv.parent; bv = w.GetBlock(pos); }
-            if (Kind(bv.Block) != Sink) return;
+            if (Kind(bv.Block) != Sink && CampWorkshop.DefOfBlock(bv.Block)?.Kind != BaseSupply.Tower) return; // a sink, or the water tower's tap
             var inv = p.PlayerUI.xui.PlayerInventory;
 
             if (cmd == FilterOutCmd)
@@ -397,7 +406,8 @@ namespace Attrition
         {
             if (_world == null || !ValidEntityIdForSender(entityId)) return;
             if (clean < 0 || dirty < 0 || clean + dirty > 1000) return;
-            if (Plumbing.Kind(_world.GetBlock(sink).Block) != Plumbing.Sink) return;
+            Block at = _world.GetBlock(sink).Block;
+            if (Plumbing.Kind(at) != Plumbing.Sink && CampWorkshop.DefOfBlock(at)?.Kind != BaseSupply.Tower) return;
             Vector3i? claim = Plumbing.ClaimAt(sink);
             if (claim == null) return;
             List<Plumbing.Store> cs = Plumbing.Stores(_world, claim.Value);

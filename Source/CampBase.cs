@@ -22,7 +22,8 @@ namespace Attrition
     /// </summary>
     public static class CampBase
     {
-        public const string Med = "medstation", Rest = "restarea", Shop = "workshop", Intel = "inteldesk", Case = "securecase";
+        public const string Med = "medstation", Rest = "restarea", Shop = "workshop", Intel = "inteldesk", Case = "securecase",
+            Kitchen = "kitchen", Climate = "climate", Air = "airpurifier", Bath = "bathroom";
         public const int Reach = 14, Up = 8, Down = 3; // how far a room is looked for from its core
 
         /// <summary>What a level asks of the room round the core.</summary>
@@ -82,16 +83,19 @@ namespace Attrition
 
         private static CampWorkshop.Def Def(string kind) => CampWorkshop.DefOf(kind);
 
-        /// <summary>The level a module works at: what's been handed in, as far as its room allows. Server and clients.</summary>
+        /// <summary>What's been handed in, as far as its room allows (server).</summary>
+        public static int Built(string kind) =>
+            Mathf.Min(CampWorkshop.Levels.TryGetValue(kind, out int l) ? l : 0, RoomLevel.TryGetValue(kind, out int r) ? r : 0);
+
+        /// <summary>The level a module works at: what's built, as far as the base's power and water allow (BaseSupply). Server and clients.</summary>
         public static int Working(string kind)
         {
-            if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
-                return Mathf.Min(CampWorkshop.Levels.TryGetValue(kind, out int l) ? l : 0, RoomLevel.TryGetValue(kind, out int r) ? r : 0);
-            if (CampWorkshop.View.Kinds.TryGetValue(kind, out var k)) return Mathf.Min(k.Level, k.Room);
+            if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return BaseSupply.Works.TryGetValue(kind, out int w) ? w : 0;
+            if (CampWorkshop.View.Kinds.TryGetValue(kind, out var k)) return k.Works;
             return 0;
         }
 
-        private static float Value(string kind, int level, bool second = false)
+        internal static float Value(string kind, int level, bool second = false)
         {
             CampWorkshop.Def d = Def(kind);
             if (d == null || level <= 0) return 0f;
@@ -194,7 +198,8 @@ namespace Attrition
         public static Room Look(World w, Vector3i core, string ownBlock)
         {
             var room = new Room { Enclosed = true };
-            if (ownBlock == CampWorkshop.DefOf(Rest)?.Block) room.Counts["bed"] = 1; // the rest area is a bed itself
+            CampWorkshop.Def own = CampWorkshop.Defs.FirstOrDefault(x => x.Block == ownBlock);
+            if (!string.IsNullOrEmpty(own?.Is)) room.Counts[own.Is] = 1; // the core is one itself: the rest area a bed, the bathroom a toilet
             var seen = new HashSet<Vector3i> { core };
             var q = new Queue<Vector3i>();
             q.Enqueue(core);
@@ -299,13 +304,15 @@ namespace Attrition
             var notes = RoomNote.ToDictionary(kv => kv.Key, kv => kv.Value);
             Rooms(w);
             List<Vector3i> homes = HomeClaims();
+            bool anyoneHome = w.Players.list.Any(p => p != null && !p.IsDead() && AtHome(p.position));
+            bool supply = BaseSupply.Tick(w, anyoneHome);
             bool levels = RoomLevel.Any(kv => !before.TryGetValue(kv.Key, out int v) || v != kv.Value);
             if (levels) HomeBase.SaveNow();
-            if (levels || RoomNote.Any(kv => !notes.TryGetValue(kv.Key, out string s) || s != kv.Value) || !homes.SequenceEqual(lastHomes))
+            if (levels || supply || RoomNote.Any(kv => !notes.TryGetValue(kv.Key, out string s) || s != kv.Value) || !homes.SequenceEqual(lastHomes))
                 CampWorkshop.Push();
             lastHomes = homes;
 
-            int med = Mathf.Min(CampWorkshop.Levels.TryGetValue(Med, out int ml) ? ml : 0, RoomLevel.TryGetValue(Med, out int mr) ? mr : 0);
+            int med = Working(Med), climate = Working(Climate), air = Working(Air), bath = Working(Bath);
             foreach (EntityPlayer p in w.Players.list)
             {
                 if (p == null || p.IsDead()) continue;
@@ -317,6 +324,9 @@ namespace Attrition
                 home.Add(p.entityId);
                 atHome[p.entityId] = (atHome.TryGetValue(p.entityId, out float t) ? t : 0f) + step;
                 if (med > 0) p.Buffs.AddBuff("buffAttritionBaseMed" + Mathf.Min(med, 3));
+                if (climate > 0) p.Buffs.AddBuff("buffAttritionBaseClimate" + Mathf.Min(climate, 3));
+                if (air > 0) p.Buffs.AddBuff("buffAttritionBaseAir" + Mathf.Min(air, 3));
+                if (bath > 0) p.Buffs.AddBuff("buffAttritionBaseBath" + Mathf.Min(bath, 3));
             }
         }
 
@@ -327,9 +337,10 @@ namespace Attrition
         public static void LeftHome(EntityPlayer p, string pid)
         {
             if (p == null) return;
-            int rest = Mathf.Min(CampWorkshop.Levels.TryGetValue(Rest, out int rl) ? rl : 0, RoomLevel.TryGetValue(Rest, out int rr) ? rr : 0);
-            float needs = Mathf.Max(0f, Value(Rest, rest, true));
-            if (rest > 0 && atHome.TryGetValue(p.entityId, out float t) && t >= needs) p.Buffs.AddBuff("buffAttritionRested" + Mathf.Min(rest, 3));
+            int rest = Working(Rest), kitchen = Working(Kitchen);
+            float t = atHome.TryGetValue(p.entityId, out float th) ? th : 0f;
+            if (rest > 0 && t >= Mathf.Max(0f, Value(Rest, rest, true))) p.Buffs.AddBuff("buffAttritionRested" + Mathf.Min(rest, 3));
+            if (kitchen > 0 && t >= Mathf.Max(0f, Value(Kitchen, kitchen, true))) p.Buffs.AddBuff("buffAttritionWellFed" + Mathf.Min(kitchen, 3));
             atHome[p.entityId] = 0f;
             if (pid != null) repaired.Remove(pid);
         }
@@ -338,7 +349,7 @@ namespace Attrition
         public static void Repair(World w, EntityPlayer p)
         {
             if (p == null || !AtHome(p.position)) return;
-            int lvl = Mathf.Min(CampWorkshop.Levels.TryGetValue(Shop, out int sl) ? sl : 0, RoomLevel.TryGetValue(Shop, out int sr) ? sr : 0);
+            int lvl = Working(Shop);
             string pid = Registry.PlayerId(p);
             float part = lvl > 0 ? Mathf.Clamp01(Value(Shop, lvl)) : 0f;
             string why = lvl <= 0 ? "none" : repaired.Contains(pid ?? "") ? "used" : "";
@@ -397,9 +408,8 @@ namespace Attrition
         // ------------------------------------------------------------ words
 
         /// <summary>The module's state in the upgrade window and on its core.</summary>
-        public static string Info(CampWorkshop.Def d, int level, int room)
+        public static string Info(CampWorkshop.Def d, int level, int work)
         {
-            int work = Mathf.Min(level, room);
             string what;
             switch (d.Kind)
             {
@@ -410,6 +420,18 @@ namespace Attrition
                     : work == 2 ? Loc.Get("attritionBaseIntelLine2", "The town board names the boss in each town.")
                     : Loc.Get("attritionBaseIntelLine3", "The town board names every boss, the roaming ones too."); break;
                 case Case: what = (work > 0 ? Mathf.RoundToInt(Value(Case, work)) : BasePouch) <= 0 ? "" : string.Format(Loc.Get("attritionBaseCaseLine", "If you die, you keep the last {0} slots of your toolbelt."), work > 0 ? Mathf.RoundToInt(Value(Case, work)) : BasePouch); break;
+                case Kitchen: what = work > 0 ? string.Format(Loc.Get("attritionBaseKitchenLine", "Campfires and stoves at the base cook {0}% faster, and {1} minutes at home and you head out well fed."), Mathf.RoundToInt((Value(Kitchen, work) - 1f) * 100f), Mathf.RoundToInt(Value(Kitchen, work, true) / 60f)) : ""; break;
+                case Climate: what = work <= 0 ? "" : work == 1 ? Loc.Get("attritionBaseClimateLine1", "Keeps you warm at the base, and the snow's cold wears off there.")
+                    : work == 2 ? Loc.Get("attritionBaseClimateLine2", "Keeps you warm or cool at the base, and the snow's cold and the desert's heat wear off there.")
+                    : Loc.Get("attritionBaseClimateLine3", "Keeps you warm or cool at the base, and the snow's cold and the desert's heat wear off fast there."); break;
+                case Air: what = work <= 0 ? "" : work == 1 ? Loc.Get("attritionBaseAirLine1", "Clears the burnt forest's smoke and the desert's dust at the base, storms too.")
+                    : work == 2 ? Loc.Get("attritionBaseAirLine2", "Clears smoke, dust and the wasteland's radiation at the base, storms too.")
+                    : Loc.Get("attritionBaseAirLine3", "Clears smoke, dust and radiation at the base fast, storms too."); break;
+                case Bath: what = work <= 0 ? "" : work == 1 ? Loc.Get("attritionBaseBathLine1", "Washes off the Stench at the base.")
+                    : work == 2 ? Loc.Get("attritionBaseBathLine2", "Washes off the Stench and cures dysentery at the base.")
+                    : Loc.Get("attritionBaseBathLine3", "Washes off the Stench, cures dysentery and slows an infection by half at the base."); break;
+                case BaseSupply.Substation: what = work > 0 ? string.Format(Loc.Get("attritionBaseSubLine", "Gives the base {0} W, no wires: its modules first, then everything that takes power in its land claim."), Mathf.RoundToInt(Value(BaseSupply.Substation, work))) : ""; break;
+                case BaseSupply.Tower: what = work > 0 ? string.Format(Loc.Get("attritionBaseTowerLine", "Makes {0} jars of {1} water an hour and holds {2}. Sinks in its land claim draw from it."), Value(BaseSupply.Tower, work, true).ToString("0.#"), BaseSupply.CleanAt(work) ? Loc.Get("attritionWaterClean", "clean") : Loc.Get("attritionWaterMurky", "murky"), Mathf.RoundToInt(Value(BaseSupply.Tower, work))) : ""; break;
                 default: what = ""; break;
             }
             string head = string.Format(Loc.Get("attritionBaseLevelLine", "Level {0} of {1}, working at {2}."), level, d.Max, work);

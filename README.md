@@ -297,12 +297,20 @@ Blood moons already split by group: players more than 80 m apart each get their 
 | | |
 |---|---|
 | **Base modules** | Build your base in a land claim. Craft a module's core, put it in a room you build round it, and set it up and upgrade it with parts you hand in. The better the room (enclosed, floored, a bed, a light, a sink), the higher the module can go. The first core of each kind inside a land claim counts. |
+| **Substation** | Power with no wires. Modules that need power draw first; what's left powers everything in its land claim that takes power and isn't wired to anything. 100 to 1000 W. |
+| **Water tower** | Makes water by the hour and holds it (murky, then clean once it has power). Its tap fills jars, and the plumbed sinks in its land claim draw from it. |
 | **Med station** | Heals everyone at the base. |
 | **Rest area** | A bed for the whole team: anyone who dies with no bedroll of their own wakes beside it, as soon as it's down in a land claim. Time at the base leaves you rested when you head out. It counts as one of its room's beds. |
 | **Workshop** | Mends your gear once each time you come home. |
 | **Intel desk** | The town board shows which towns a boss holds, then which boss, then the roaming ones too. |
+| **Kitchen** | Campfires and stoves at the base cook faster, and time at home sends you out well fed (food and water last longer). The core is one of its room's sinks. |
+| **Climate control** | Keeps you warm, then cool too, at the base: the snow's cold and the desert's heat wear off there. |
+| **Air purifier** | Clears the burnt forest's smoke and the desert's dust at the base, storms included, then the wasteland's radiation. |
+| **Bathroom** | Washes off the Stench, then cures dysentery, then slows an infection by half, at the base. The core is the room's toilet. |
 | **Secure case** | What's in the last toolbelt slots (the 0 key, then 9, 8...) stays with you when you die: two slots with the case set up, up to four as you upgrade it. |
 | **Town board** | Craft it and put it up at home: the map's biggest towns, each with its tier (1 to 5), distance and direction from the board. Mark one and it's on your compass. Every board town is on your map, coloured by tier (`<TownBoard towns>`). |
+
+Some levels need **power or water**: climate control and the air purifier run on the substation, the clean water tower needs power, and the kitchen, bathroom and med station's better levels use water from the tower. A module that can't get what a level needs runs at the best level it can, and its core says what's missing. The costs, room needs and supplies are all in `camp_upgrades.xml`.
 
 Admins can change the board's towns from the console with `attowns` (see below).
 

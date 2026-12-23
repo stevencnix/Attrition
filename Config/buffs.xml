@@ -253,5 +253,179 @@
 				<passive_effect name="WaterLossPerStaminaPointGained" operation="perc_add" value="-0.25"/>
 			</effect_group>
 		</buff>
+		<!-- More of the base, while you're at home (Source/CampBase.cs, camp_upgrades.xml): climate control, the air purifier
+		     and the bathroom. A storm's stages are lifted while you're home and start again from the first when you leave. -->
+		<buff name="buffAttritionBaseClimate1" name_key="buffAttritionBaseClimateName" description_key="buffAttritionBaseClimateDesc1" icon="ui_game_symbol_fire" icon_color="255,190,120">
+			<stack_type value="replace"/>
+			<duration value="12"/>
+			<update_rate value="1"/>
+			<effect_group>
+				<passive_effect name="HypothermalResist" operation="base_add" value="30"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$SnowHazardTimer" operation="subtract" value="2"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$SnowHazardTimer" operation="set" value="0"><requirement name="CVarCompare" cvar="$SnowHazardTimer" operation="LT" value="0"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffSnow_Storm_Stage01,buffSnow_Storm_Stage02"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".SnowTrackTime" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".SnowStage01DMG" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="AddBuff" buff="buffSnow_Storm_Stage01"><requirement name="HasBuff" buff="buffSnow_Storm"/></triggered_effect>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionBaseClimate2" name_key="buffAttritionBaseClimateName" description_key="buffAttritionBaseClimateDesc2" icon="ui_game_symbol_fire" icon_color="255,190,120">
+			<stack_type value="replace"/>
+			<duration value="12"/>
+			<update_rate value="1"/>
+			<effect_group>
+				<passive_effect name="HypothermalResist" operation="base_add" value="30"/>
+				<passive_effect name="HyperthermalResist" operation="base_add" value="30"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$SnowHazardTimer" operation="subtract" value="2"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$SnowHazardTimer" operation="set" value="0"><requirement name="CVarCompare" cvar="$SnowHazardTimer" operation="LT" value="0"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffSnow_Storm_Stage01,buffSnow_Storm_Stage02"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".SnowTrackTime" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".SnowStage01DMG" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="AddBuff" buff="buffSnow_Storm_Stage01"><requirement name="HasBuff" buff="buffSnow_Storm"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$DesertHazardTimer" operation="subtract" value="2"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$DesertHazardTimer" operation="set" value="0"><requirement name="CVarCompare" cvar="$DesertHazardTimer" operation="LT" value="0"/></triggered_effect>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionBaseClimate3" name_key="buffAttritionBaseClimateName" description_key="buffAttritionBaseClimateDesc3" icon="ui_game_symbol_fire" icon_color="255,190,120">
+			<stack_type value="replace"/>
+			<duration value="12"/>
+			<update_rate value="1"/>
+			<effect_group>
+				<passive_effect name="HypothermalResist" operation="base_add" value="60"/>
+				<passive_effect name="HyperthermalResist" operation="base_add" value="60"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$SnowHazardTimer" operation="subtract" value="5"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$SnowHazardTimer" operation="set" value="0"><requirement name="CVarCompare" cvar="$SnowHazardTimer" operation="LT" value="0"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffSnow_Storm_Stage01,buffSnow_Storm_Stage02"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".SnowTrackTime" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".SnowStage01DMG" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="AddBuff" buff="buffSnow_Storm_Stage01"><requirement name="HasBuff" buff="buffSnow_Storm"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$DesertHazardTimer" operation="subtract" value="5"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$DesertHazardTimer" operation="set" value="0"><requirement name="CVarCompare" cvar="$DesertHazardTimer" operation="LT" value="0"/></triggered_effect>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionBaseAir1" name_key="buffAttritionBaseAirName" description_key="buffAttritionBaseAirDesc1" icon="ui_game_symbol_radiation" icon_color="150,220,255">
+			<stack_type value="replace"/>
+			<duration value="12"/>
+			<update_rate value="1"/>
+			<effect_group>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$BurntHazardTimer" operation="subtract" value="2"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$BurntHazardTimer" operation="set" value="0"><requirement name="CVarCompare" cvar="$BurntHazardTimer" operation="LT" value="0"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffBurnt_Storm_Stage01,buffBurnt_Storm_Stage02"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".BurntTrackTime" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".BurntStage01DMG" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="AddBuff" buff="buffBurnt_Storm_Stage01"><requirement name="HasBuff" buff="buffBurnt_Storm"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffDesert_Storm_Stage01,buffDesert_Storm_Stage02"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".DesertTrackTime" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".DesertStage01DMG" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="AddBuff" buff="buffDesert_Storm_Stage01"><requirement name="HasBuff" buff="buffDesert_Storm"/></triggered_effect>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionBaseAir2" name_key="buffAttritionBaseAirName" description_key="buffAttritionBaseAirDesc2" icon="ui_game_symbol_radiation" icon_color="150,220,255">
+			<stack_type value="replace"/>
+			<duration value="12"/>
+			<update_rate value="1"/>
+			<effect_group>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$BurntHazardTimer" operation="subtract" value="2"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$BurntHazardTimer" operation="set" value="0"><requirement name="CVarCompare" cvar="$BurntHazardTimer" operation="LT" value="0"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffBurnt_Storm_Stage01,buffBurnt_Storm_Stage02"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".BurntTrackTime" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".BurntStage01DMG" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="AddBuff" buff="buffBurnt_Storm_Stage01"><requirement name="HasBuff" buff="buffBurnt_Storm"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffDesert_Storm_Stage01,buffDesert_Storm_Stage02"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".DesertTrackTime" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".DesertStage01DMG" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="AddBuff" buff="buffDesert_Storm_Stage01"><requirement name="HasBuff" buff="buffDesert_Storm"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$WastelandHazardTimer" operation="subtract" value="2"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$WastelandHazardTimer" operation="set" value="0"><requirement name="CVarCompare" cvar="$WastelandHazardTimer" operation="LT" value="0"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffWasteland_Storm_Stage01,buffWasteland_Storm_Stage02"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".WastelandTrackTime" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".WastelandStage01DMG" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="AddBuff" buff="buffWasteland_Storm_Stage01"><requirement name="HasBuff" buff="buffWasteland_Storm"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffRadiation01,buffRadiation03"/>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionBaseAir3" name_key="buffAttritionBaseAirName" description_key="buffAttritionBaseAirDesc3" icon="ui_game_symbol_radiation" icon_color="150,220,255">
+			<stack_type value="replace"/>
+			<duration value="12"/>
+			<update_rate value="1"/>
+			<effect_group>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$BurntHazardTimer" operation="subtract" value="5"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$BurntHazardTimer" operation="set" value="0"><requirement name="CVarCompare" cvar="$BurntHazardTimer" operation="LT" value="0"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffBurnt_Storm_Stage01,buffBurnt_Storm_Stage02"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".BurntTrackTime" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".BurntStage01DMG" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="AddBuff" buff="buffBurnt_Storm_Stage01"><requirement name="HasBuff" buff="buffBurnt_Storm"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffDesert_Storm_Stage01,buffDesert_Storm_Stage02"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".DesertTrackTime" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".DesertStage01DMG" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="AddBuff" buff="buffDesert_Storm_Stage01"><requirement name="HasBuff" buff="buffDesert_Storm"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$WastelandHazardTimer" operation="subtract" value="5"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="$WastelandHazardTimer" operation="set" value="0"><requirement name="CVarCompare" cvar="$WastelandHazardTimer" operation="LT" value="0"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffWasteland_Storm_Stage01,buffWasteland_Storm_Stage02"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".WastelandTrackTime" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".WastelandStage01DMG" operation="set" value="0"/>
+				<triggered_effect trigger="onSelfBuffRemove" action="AddBuff" buff="buffWasteland_Storm_Stage01"><requirement name="HasBuff" buff="buffWasteland_Storm"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffRadiation01,buffRadiation03"/>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionBaseBath1" name_key="buffAttritionBaseBathName" description_key="buffAttritionBaseBathDesc1" icon="ui_game_symbol_water" icon_color="120,200,255">
+			<stack_type value="replace"/>
+			<duration value="12"/>
+			<update_rate value="1"/>
+			<effect_group>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffAttritionStench"/>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionBaseBath2" name_key="buffAttritionBaseBathName" description_key="buffAttritionBaseBathDesc2" icon="ui_game_symbol_water" icon_color="120,200,255">
+			<stack_type value="replace"/>
+			<duration value="12"/>
+			<update_rate value="1"/>
+			<effect_group>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffAttritionStench"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffDysenteryMain,buffDysentery01GetBetter,buffDysentery01GetBetterDiarrhea,buffDysentery01Untreated,buffDysentery01UntreatedDiarrhea,buffDysenteryCureDisplay"/>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionBaseBath3" name_key="buffAttritionBaseBathName" description_key="buffAttritionBaseBathDesc3" icon="ui_game_symbol_water" icon_color="120,200,255">
+			<stack_type value="replace"/>
+			<duration value="12"/>
+			<update_rate value="1"/>
+			<effect_group>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffAttritionStench"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="RemoveBuff" buff="buffDysenteryMain,buffDysentery01GetBetter,buffDysentery01GetBetterDiarrhea,buffDysentery01Untreated,buffDysentery01UntreatedDiarrhea,buffDysenteryCureDisplay"/>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".attritionInfectionSlow" operation="set" value="@_InfectionRate"><requirement name="HasBuff" buff="buffInfectionMain"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar=".attritionInfectionSlow" operation="multiply" value="0.5"><requirement name="HasBuff" buff="buffInfectionMain"/></triggered_effect>
+				<triggered_effect trigger="onSelfBuffUpdate" action="ModifyCVar" cvar="infectionCounter" operation="subtract" value="@.attritionInfectionSlow"><requirement name="HasBuff" buff="buffInfectionMain"/><requirement name="CVarCompare" cvar=".attritionInfectionSlow" operation="GT" value="0"/></triggered_effect>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionWellFed1" name_key="buffAttritionWellFedName" description_key="buffAttritionWellFedDesc" icon="ui_game_symbol_hunger" icon_color="255,200,90">
+			<stack_type value="replace"/>
+			<duration value="1800"/>
+			<effect_group>
+				<passive_effect name="FoodLossPerStaminaPointGained" operation="perc_add" value="-0.15"/>
+				<passive_effect name="WaterLossPerStaminaPointGained" operation="perc_add" value="-0.15"/>
+				<passive_effect name="FoodLossPerHealthPointGained" operation="perc_add" value="-0.15"/>
+				<passive_effect name="WaterLossPerHealthPointGained" operation="perc_add" value="-0.15"/>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionWellFed2" name_key="buffAttritionWellFedName" description_key="buffAttritionWellFedDesc" icon="ui_game_symbol_hunger" icon_color="255,200,90">
+			<stack_type value="replace"/>
+			<duration value="2700"/>
+			<effect_group>
+				<passive_effect name="FoodLossPerStaminaPointGained" operation="perc_add" value="-0.25"/>
+				<passive_effect name="WaterLossPerStaminaPointGained" operation="perc_add" value="-0.25"/>
+				<passive_effect name="FoodLossPerHealthPointGained" operation="perc_add" value="-0.25"/>
+				<passive_effect name="WaterLossPerHealthPointGained" operation="perc_add" value="-0.25"/>
+			</effect_group>
+		</buff>
+		<buff name="buffAttritionWellFed3" name_key="buffAttritionWellFedName" description_key="buffAttritionWellFedDesc" icon="ui_game_symbol_hunger" icon_color="255,200,90">
+			<stack_type value="replace"/>
+			<duration value="3600"/>
+			<effect_group>
+				<passive_effect name="FoodLossPerStaminaPointGained" operation="perc_add" value="-0.35"/>
+				<passive_effect name="WaterLossPerStaminaPointGained" operation="perc_add" value="-0.35"/>
+				<passive_effect name="FoodLossPerHealthPointGained" operation="perc_add" value="-0.35"/>
+				<passive_effect name="WaterLossPerHealthPointGained" operation="perc_add" value="-0.35"/>
+			</effect_group>
+		</buff>
 	</append>
 </configs>

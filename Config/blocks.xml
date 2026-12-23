@@ -476,5 +476,95 @@
 			<property name="DescriptionKey" value="attritionBaseSecureDesc" />
 			<property name="SortOrder1" value="B900" />
 		</block>
+		<block name="attritionBaseSubstation">
+			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
+			<property name="Material" value="Mmetal_medium" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="@:Entities/Electrical/generatorBankAPrefab.prefab" />
+			<property name="CustomIcon" value="generatorBankA" />
+			<property name="Collide" value="movement,melee,bullet,arrow,rocket" />
+			<property name="Path" value="solid" />
+			<property name="Place" value="TowardsPlacerInverted" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
+			<property name="MaxDamage" value="800" />
+			<property name="DescriptionKey" value="attritionBaseSubstationDesc" />
+			<property name="SortOrder1" value="B900" />
+		</block>
+		<block name="attritionBaseWaterTower">
+			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
+			<property name="Material" value="Mplastics" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="@:Entities/Industrial/barrelPlasticPrefab.prefab" />
+			<property name="CustomIcon" value="cntBarrelPlasticSingle00" />
+			<property name="Collide" value="movement,melee,bullet,arrow,rocket" />
+			<property name="Path" value="solid" />
+			<property name="Place" value="TowardsPlacerInverted" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
+			<property name="MaxDamage" value="800" />
+			<property name="DescriptionKey" value="attritionBaseWaterTowerDesc" />
+			<property name="SortOrder1" value="B900" />
+		</block>
+		<block name="attritionBaseKitchen">
+			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
+			<property name="Material" value="Mmetal" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="@:Entities/Commercial/sinkKitchenPrefab.prefab" />
+			<property name="CustomIcon" value="sinkKitchen" />
+			<property name="Collide" value="movement,melee,bullet,arrow,rocket" />
+			<property name="Path" value="solid" />
+			<property name="Place" value="TowardsPlacerInverted" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
+			<property name="MaxDamage" value="800" />
+			<property name="DescriptionKey" value="attritionBaseKitchenDesc" />
+			<property name="SortOrder1" value="B900" />
+		</block>
+		<block name="attritionBaseClimate">
+			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
+			<property name="Material" value="Mmetal" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="@:Entities/Appliances/ACUnitPrefab.prefab" />
+			<property name="CustomIcon" value="airConditioner" />
+			<property name="Collide" value="movement,melee,bullet,arrow,rocket" />
+			<property name="Path" value="solid" />
+			<property name="Place" value="TowardsPlacerInverted" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
+			<property name="MaxDamage" value="800" />
+			<property name="DescriptionKey" value="attritionBaseClimateDesc" />
+			<property name="SortOrder1" value="B900" />
+		</block>
+		<block name="attritionBaseAir">
+			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
+			<property name="Material" value="Mmetal" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="@:Entities/Appliances/ventFanPrefab.prefab" />
+			<property name="CustomIcon" value="airConditionVentFan" />
+			<property name="Collide" value="movement,melee,bullet,arrow,rocket" />
+			<property name="Path" value="solid" />
+			<property name="Place" value="TowardsPlacerInverted" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
+			<property name="MaxDamage" value="800" />
+			<property name="DescriptionKey" value="attritionBaseAirDesc" />
+			<property name="SortOrder1" value="B900" />
+		</block>
+		<block name="attritionBaseBathroom">
+			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
+			<property name="Material" value="MstoneFurniture" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="@:Entities/LootContainers/toiletCommercial01Prefab.prefab" />
+			<property name="CustomIcon" value="cntToilet01" />
+			<property name="Collide" value="movement,melee,bullet,arrow,rocket" />
+			<property name="Path" value="solid" />
+			<property name="Place" value="TowardsPlacer" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
+			<property name="MaxDamage" value="800" />
+			<property name="DescriptionKey" value="attritionBaseBathroomDesc" />
+			<property name="SortOrder1" value="B900" />
+		</block>
 	</append>
 </configs>
