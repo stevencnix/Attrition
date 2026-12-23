@@ -8,9 +8,10 @@ using UnityEngine.Scripting;
 namespace Attrition
 {
     /// <summary>
-    /// The district board in camp (extraction mode): a notice board you use (E) to open a window with the towns worth
-    /// raiding, their tier, how far and which way from camp, and what the base's intel desk knows of their bosses. Mark
-    /// one and it's on your compass. All on the player's own game, from the districts the server sent.
+    /// The district board (extraction mode): a notice board players craft and put up in their base. Use it (E) to open a
+    /// window with the towns worth raiding, their tier, how far and which way from the board, and what the base's intel
+    /// desk knows of their bosses. Mark one and it's on your compass. All on the player's own game, from the districts
+    /// the server sent.
     /// </summary>
     public class BlockAttritionRaidBoard : Block
     {
@@ -34,6 +35,7 @@ namespace Attrition
                 GameManager.ShowTooltip(_player, Loc.Get("attritionRaidBoardOff", "Extraction mode is off on this server."), string.Empty, "ui_denied");
                 return true;
             }
+            RaidBoardView.From = _blockPos.ToVector3();
             _player.PlayerUI.windowManager.Open(XUiC_RaidBoard.Group, true);
             return true;
         }
@@ -60,9 +62,12 @@ namespace Attrition
             return Loc.Get(names[i], plain[i]);
         }
 
+        /// <summary>Where the board that's open stands: distances and ways are from there.</summary>
+        public static Vector3 From;
+
         public static string Line(RaidZone z)
         {
-            Vector3 from = Extraction.HasCamp ? Extraction.Camp : Vector3.zero;
+            Vector3 from = From;
             Vector3 d = z.Center - from; d.y = 0f;
             float km = d.magnitude / 1000f;
             string dist = km >= 1f ? km.ToString("0.0") + " km" : Mathf.RoundToInt(d.magnitude / 10f) * 10 + " m";

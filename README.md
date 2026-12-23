@@ -294,17 +294,18 @@ Blood moons already split by group: players more than 80 m apart each get their 
 
 ### Extraction mode (prototype, off by default)
 
-A different way to play: a safe home base, and trips out into a world that never resets. Turn it on with `<Extraction enabled="true">` in settings.xml, on a fresh world.
+A different way to play: your own base, and trips out into a world that never resets. Turn it on with `<Extraction enabled="true">` in settings.xml, on a fresh world.
 
 | | |
 |---|---|
-| **Camp** | One walled compound near the middle of the map, built when the world starts: the five traders' own buildings, a plaza, a substation and water tower to repair, and a build yard where the group builds its base. No zombies or animals get in. Respawns and new characters start here. |
-| **Your base** | Build it yourselves in the yard. Room modules (med station, rest area, workshop, intel desk, base plans, secure case) level up as you build the rooms and hand in parts. |
-| **District board** | In the plaza: the biggest towns on the map, each with its tier (1 to 5), distance and direction from camp. Mark one and it's on your compass. With an intel desk the board also shows which towns a boss holds, then which boss, then the roaming ones too. Every district is on your map, coloured by tier. |
-| **Going out** | Walk or drive out through the gates. No teleporting in or out, no timer: get home before dark. Nothing out there comes back, so what you clear stays cleared and the good loot is further out. No building in the districts. |
-| **Death** | You drop everything where you fall and wake in camp, so your bag is waiting for you out there. The secure pouch (the last toolbelt slot, more with a secure case) comes home with you. No revenants, no friendly fire. You can be downed once per trip; the next fatal hit kills. |
+| **Your base** | Home is a land claim you pick and build up yourselves. Room modules (med station, rest area, workshop, intel desk, secure case) level up as you build rooms round their cores and hand in parts. The first core of each kind inside a land claim counts, and every claim holding one is home. |
+| **Blood moon** | It comes for the base, as in vanilla. Base alarms warn you when it's attacked while you're away. |
+| **Traders** | Where the map put them. Their compounds are the safe stops on the road. |
+| **District board** | Craft it and put it up at home: the biggest towns on the map, each with its tier (1 to 5), distance and direction from the board. Mark one and it's on your compass. With an intel desk the board also shows which towns a boss holds, then which boss, then the roaming ones too. Every district is on your map, coloured by tier. |
+| **Going out** | Walk or drive. No teleporting, no timer: get home before dark. Nothing out there comes back, so what you clear stays cleared and the good loot is further out. No building in the districts. |
+| **Death** | You drop everything where you fall and wake at your bedroll, so your bag is waiting for you out there. The secure pouch (the last toolbelt slot, more with a secure case) comes home with you. No revenants, no friendly fire. You can be downed once per trip; the next fatal hit kills. |
 
-Admins can change the layout from the console with `atraid` (see below). The vanilla blood moon is off for now.
+Admins can change the districts from the console with `atraid` (see below).
 
 ## <img src="assets/icons/presets.svg" width="32" align="center"> Difficulty presets
 
@@ -356,7 +357,7 @@ Out-of-range values are flagged in the game log at startup.
 | `atgoal` | progress toward reclaiming the county, milestones, world statistics |
 | `atrevenant` / `atrevenant call` | revenants and how far away they are; `call` brings yours to the edge of spawn range (testing) |
 | `atstatus` | server: every player's Attrition version, whether their settings match, and their state; bosses, districts, revenants and contracts |
-| `atraid …` | extraction mode: `auto [districts]`, `camp [x z] [radius]`, `board [x z]`, `boardstyle <style> [turns]`, `zone <name> [x z] <radius> <tier>`, `remove <zone>`; with no arguments, the camp and the districts. Without x z it uses where you stand |
+| `atraid …` | extraction mode: `auto [districts]`, `zone <name> [x z] <radius> <tier>`, `remove <zone>`, `base [level <module> <n>]`; with no arguments, the districts. Without x z it uses where you stand |
 | `atsettings [Element] [attr] value` | list or change any setting in game (saved to settings.xml) |
 | `atdebug …` | tuning helpers: `xp <name> <amount>`, `area [n]`, `blueprint <skill>`, `reset` (see `help atdebug`) |
 

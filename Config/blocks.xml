@@ -295,19 +295,18 @@
 		</block>
 	</append>
 
-	<!-- Extraction mode (Source/RaidBoard.cs): the raid board in camp. Admins place it with "atraid board". Can't be
-	     broken or picked up. -->
+	<!-- Extraction mode (Source/RaidBoard.cs): the district board, crafted and put up at home. -->
 	<append xpath="/blocks">
 		<block name="attritionRaidBoard">
 			<property name="Extends" value="signBulletinBoard01" />
 			<property name="Class" value="Attrition.AttritionRaidBoard, Attrition" />
-			<property name="CreativeMode" value="Dev" />
-			<property name="MaxDamage" value="1000000" />
-			<property name="CanPickup" value="false" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CanPickup" value="true" />
 			<property name="CustomIcon" value="signBulletinBoard01" />
-			<property name="StabilityIgnore" value="true" />
+			<property name="DescriptionKey" value="attritionRaidBoardDesc" />
+			<property name="SortOrder1" value="B900" />
 		</block>
-		<!-- The raid board's stand: plain wooden posts that can't be broken. -->
+		<!-- An older world's camp (removed): its blocks stay defined so those worlds still load. The board's stand. -->
 		<block name="attritionBoardPost">
 			<property name="Extends" value="woodMaster" />
 			<property name="CreativeMode" value="Dev" />
@@ -416,7 +415,7 @@
 			<property name="CanPickup" value="false" />
 			<property name="StabilityIgnore" value="true" />
 		</block>
-		<!-- Extraction base modules (Source/CampBase.cs): cores the players craft and build a room round in the build yard. -->
+		<!-- Extraction base modules (Source/CampBase.cs): cores the players craft and build a room round in a land claim. -->
 		<block name="attritionBaseMedStation">
 			<property name="Extends" value="hospitalBed" param1="CustomIcon" />
 			<property name="CustomIcon" value="hospitalBed" />
@@ -457,7 +456,7 @@
 			<property name="Extends" value="posterBlueprintRifle" param1="CustomIcon" />
 			<property name="CustomIcon" value="posterBlueprintRifle" />
 			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
-			<property name="CreativeMode" value="Player" />
+			<property name="CreativeMode" value="Dev" />
 			<property name="CanPickup" value="true" />
 			<property name="DescriptionKey" value="attritionBasePlansDesc" />
 			<property name="SortOrder1" value="B900" />

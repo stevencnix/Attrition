@@ -34,7 +34,6 @@ namespace Attrition
             ModEvents.GameUpdate.RegisterHandler(Extraction.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(RaidLayout.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(RaidLoot.OnUpdate);
-            ModEvents.GameUpdate.RegisterHandler(CampDistant.OnUpdate);
             ModEvents.WorldShuttingDown.RegisterHandler(Extraction.OnWorldShuttingDown);
             ModEvents.PlayerSpawnedInWorld.RegisterHandler(Extraction.OnSpawned);
             ModEvents.GameUpdate.RegisterHandler((ref ModEvents.SGameUpdateData _d) => ClaimStorage.Tick());
