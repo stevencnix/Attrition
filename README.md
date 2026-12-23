@@ -296,7 +296,7 @@ Blood moons already split by group: players more than 80 m apart each get their 
 
 | | |
 |---|---|
-| **Base modules** | Build your base in a land claim. Craft a module's core, put it in a room you build round it, and set it up and upgrade it with parts you hand in. The better the room (enclosed, floored, a bed, a light, a sink), the higher the module can go. The first core of each kind inside a land claim counts. |
+| **Base modules** | Build your base in a land claim. Craft a module's core, put it in a room you build round it, and set it up and upgrade it with parts you hand in. The better the room (enclosed, floored, a bed, a light, a sink), the higher the module can go. The first core of each kind inside a land claim counts. Every core, and the town board, is crafted from the backpack under its own **Base** tab. |
 | **Substation** | Power with no wires. Modules that need power draw first; what's left powers everything in its land claim that takes power and isn't wired to anything. 100 to 1000 W. |
 | **Water tower** | Makes water by the hour and holds it (murky, then clean once it has power). Its tap fills jars, and the plumbed sinks in its land claim draw from it. |
 | **Med station** | Heals everyone at the base. |

@@ -3,6 +3,11 @@
      Normal crates still show only their own size. -->
 <configs>
 	<set xpath="//rect[@controller='LootContainer']//grid[@name='queue']/@rows">100</set>
+
+	<!-- The crafting list's tab row holds ten tabs, not nine, for the Base tab (Config/ui_display.xml). -->
+	<set xpath="/windows/window[@name='windowCraftingList']//grid[@name='categories']/@cols">10</set>
+	<set xpath="/windows/window[@name='windowCraftingList']//grid[@name='categories']/@cell_width">38</set>
+	<set xpath="/windows/window[@name='windowCraftingList']//grid[@name='categories']/@pos">20,-21</set>
 	<!-- Attrition practice feed: one quiet line per skill you train, at the left edge of the HUD.
 	     Move it with pos (anchor is the middle of the left edge); rows, timing and on/off are in skills.xml (XPFeed). -->
 	<append xpath="/windows">

@@ -258,6 +258,7 @@
 			<property name="CustomIcon" value="signBulletinBoard01" />
 			<property name="DescriptionKey" value="attritionRaidBoardDesc" />
 			<property name="SortOrder1" value="B900" />
+			<property name="Group" value="AttritionBase" />
 		</block>
 		<!-- Base modules (Source/CampBase.cs): cores the players craft and build a room round in a land claim. -->
 		<block name="attritionBaseMedStation">
@@ -268,6 +269,7 @@
 			<property name="CanPickup" value="true" />
 			<property name="DescriptionKey" value="attritionBaseMedStationDesc" />
 			<property name="SortOrder1" value="B900" />
+			<property name="Group" value="AttritionBase" />
 		</block>
 		<block name="attritionBaseRestArea">
 			<property name="Extends" value="bunkBedMade" param1="CustomIcon" />
@@ -277,6 +279,7 @@
 			<property name="CanPickup" value="true" />
 			<property name="DescriptionKey" value="attritionBaseRestAreaDesc" />
 			<property name="SortOrder1" value="B900" />
+			<property name="Group" value="AttritionBase" />
 		</block>
 		<block name="attritionBaseWorkshop">
 			<property name="Extends" value="decoToolSetClosed" param1="CustomIcon" />
@@ -286,6 +289,7 @@
 			<property name="CanPickup" value="true" />
 			<property name="DescriptionKey" value="attritionBaseWorkshopDesc" />
 			<property name="SortOrder1" value="B900" />
+			<property name="Group" value="AttritionBase" />
 		</block>
 		<block name="attritionBaseIntel">
 			<property name="Extends" value="radioHam" param1="CustomIcon" />
@@ -295,6 +299,7 @@
 			<property name="CanPickup" value="true" />
 			<property name="DescriptionKey" value="attritionBaseIntelDesc" />
 			<property name="SortOrder1" value="B900" />
+			<property name="Group" value="AttritionBase" />
 		</block>
 		<block name="attritionBaseSecure">
 			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
@@ -310,6 +315,7 @@
 			<property name="MaxDamage" value="800" />
 			<property name="DescriptionKey" value="attritionBaseSecureDesc" />
 			<property name="SortOrder1" value="B900" />
+			<property name="Group" value="AttritionBase" />
 		</block>
 		<block name="attritionBaseSubstation">
 			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
@@ -325,6 +331,7 @@
 			<property name="MaxDamage" value="800" />
 			<property name="DescriptionKey" value="attritionBaseSubstationDesc" />
 			<property name="SortOrder1" value="B900" />
+			<property name="Group" value="AttritionBase" />
 		</block>
 		<block name="attritionBaseWaterTower">
 			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
@@ -340,6 +347,7 @@
 			<property name="MaxDamage" value="800" />
 			<property name="DescriptionKey" value="attritionBaseWaterTowerDesc" />
 			<property name="SortOrder1" value="B900" />
+			<property name="Group" value="AttritionBase" />
 		</block>
 		<block name="attritionBaseKitchen">
 			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
@@ -355,6 +363,7 @@
 			<property name="MaxDamage" value="800" />
 			<property name="DescriptionKey" value="attritionBaseKitchenDesc" />
 			<property name="SortOrder1" value="B900" />
+			<property name="Group" value="AttritionBase" />
 		</block>
 		<block name="attritionBaseClimate">
 			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
@@ -370,6 +379,7 @@
 			<property name="MaxDamage" value="800" />
 			<property name="DescriptionKey" value="attritionBaseClimateDesc" />
 			<property name="SortOrder1" value="B900" />
+			<property name="Group" value="AttritionBase" />
 		</block>
 		<block name="attritionBaseAir">
 			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
@@ -385,6 +395,7 @@
 			<property name="MaxDamage" value="800" />
 			<property name="DescriptionKey" value="attritionBaseAirDesc" />
 			<property name="SortOrder1" value="B900" />
+			<property name="Group" value="AttritionBase" />
 		</block>
 		<block name="attritionBaseBathroom">
 			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
@@ -400,6 +411,7 @@
 			<property name="MaxDamage" value="800" />
 			<property name="DescriptionKey" value="attritionBaseBathroomDesc" />
 			<property name="SortOrder1" value="B900" />
+			<property name="Group" value="AttritionBase" />
 		</block>
 		<block name="attritionBaseGarage">
 			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
@@ -415,6 +427,7 @@
 			<property name="MaxDamage" value="800" />
 			<property name="DescriptionKey" value="attritionBaseGarageDesc" />
 			<property name="SortOrder1" value="B900" />
+			<property name="Group" value="AttritionBase" />
 		</block>
 		<block name="attritionBaseGreenhouse">
 			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
@@ -430,6 +443,7 @@
 			<property name="MaxDamage" value="800" />
 			<property name="DescriptionKey" value="attritionBaseGreenhouseDesc" />
 			<property name="SortOrder1" value="B900" />
+			<property name="Group" value="AttritionBase" />
 		</block>
 		<block name="attritionBaseWatchtower">
 			<property name="Class" value="Attrition.AttritionCampUtility, Attrition" />
@@ -445,6 +459,7 @@
 			<property name="MaxDamage" value="800" />
 			<property name="DescriptionKey" value="attritionBaseWatchtowerDesc" />
 			<property name="SortOrder1" value="B900" />
+			<property name="Group" value="AttritionBase" />
 		</block>
 	</append>
 </configs>
