@@ -88,6 +88,9 @@ namespace Attrition
         public static int ReinforceMax = 50;
         public static bool Bosses = true, BossesWild = true, BossesMoon = true, BossesNotes = true, BossesRanged = true, BossesTraders = true;
         public static int BossesRoaming = 3;
+        public static bool Provoked = true;
+        public static float ProvokedGraceMinutes = 3f, ProvokedCooldownDays = 4f;
+        public static int ProvokedMost = 2;
         public static float BossesHealth = 1f, BossesArmour = 1500f, BossesToughness = 1f, BossesDamage = 2f, BossesHeal = 1f;
         public static bool Piles = true;
         public static float PilesHeight = 8f;
@@ -438,6 +441,22 @@ namespace Attrition
                     BossesToughness = Mathf.Clamp(Float(bs, "toughness", BossesToughness), 0.1f, 10f);
                     BossesDamage = Mathf.Clamp(Float(bs, "damage", BossesDamage), 0.1f, 10f);
                     BossesArmour = Mathf.Max(1f, Float(bs, "armour", BossesArmour));
+                }
+                XElement pv = root.Element("Provoked");
+                if (pv != null)
+                {
+                    Provoked = AttrBool(pv, "enabled", Provoked);
+                    ProvokedGraceMinutes = Mathf.Clamp(Float(pv, "graceMinutes", ProvokedGraceMinutes), 0f, 60f);
+                    ProvokedCooldownDays = Mathf.Clamp(Float(pv, "cooldownDays", ProvokedCooldownDays), 0f, 60f);
+                    ProvokedMost = Mathf.Clamp((int)Float(pv, "most", ProvokedMost), 1, 10);
+                    foreach (var rule in Attrition.Provoked.Rules)
+                    {
+                        XElement e = pv.Element(rule.Key.ToString());
+                        if (e == null) continue;
+                        rule.Value.On = AttrBool(e, "enabled", rule.Value.On);
+                        rule.Value.Limit = Mathf.Max(1f, Float(e, "limit", rule.Value.Limit));
+                        rule.Value.Days = Mathf.Clamp(Float(e, "days", rule.Value.Days), 0.05f, 30f);
+                    }
                 }
                 XElement pl = root.Element("Piles");
                 if (pl != null)

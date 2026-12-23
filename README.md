@@ -122,6 +122,19 @@ Every sound you make carries, and the zombies that hear it come to look. Nothing
   | **Halflife** | Wasteland | Leaves pools that burn you and heal it | Draw it away from them |
   | **Red Harvest** | Blood moons, from the second on | Feeds on zombies that die near it, and is hard to hurt in a crowd | Draw it off alone. Killing it ends the night |
 
+* **Some come for you, because of what you did.** Overdo one of these and a boss sets out after you, wherever you are. Each counts over the last few game days, for each player:
+
+  | You've been… | Limit | Who comes | What it does |
+  |---|---|---|---|
+  | **Hunting**: animals killed, not zombie ones | 12 in 2 days | **Minotaur**, the great boar | Lowers its horns and charges in a straight line, and calls the wolves in. Step aside, or put a tree or a wall behind you |
+  | **Logging**: trees felled | 120 in 2 days | **Hollow** | As in the pine forest |
+  | **Mining**: blocks dug out underground | 800 in 2 days | **Buried** | Comes through the ground: get on rock or a floor |
+  | **Burning**: zombies killed by fire | 40 in 2 days | **Ashen** | Rises from the ash you made |
+  | **Leaving bodies** around your base | 30 lying there | **Matron** | Comes to raise them. Burn or bury them and the count falls |
+  | **Shooting** in one town | 150 seconds of gunfire in 6 hours | **Caller** | Answers, and brings the streets |
+
+  You get a proper warning, never a surprise. At half the limit you're told something has noticed. At 80% you're told plainly what to stop and how close you are ("Ease off the hunting: 10 animals in 2 days. At 12, something comes for you"). Even at the limit it doesn't set out until 3 minutes after that plain warning. Then it starts 400 m away and walks to you, about 4 minutes, and you're told which way it's coming from. At 250 m it's on your map, with how to beat it. Stop at the plain warning and nothing comes: the count falls as the days pass (bodies as you clear them, gunfire within hours). Afterwards that tally starts again from nothing, and nothing more comes for it for 4 game days. Each player has at most one after them, and at most two are out on the server. One that's sent isn't saved, and gives up after a game day, or if you die. The Minotaur has its own bag (a compound crossbow, and the Minotaur's Horn: you run a little faster). `atboss` shows your tallies; `atboss provoke hunting` (or any of them) puts one at its limit to try. Tune it all in `<Provoked>`.
+
 * **Bosses are a real fight.** They have 9,000 to 22,500 health (city ones 1.6x, roamers 1.3x), hit twice as hard, run by day and tear through walls. No gun melts one: a boss can only be worn down about 0.5% of its health a second, or 1.8% while its weak point is open, so knowing its weakness is the fast way. Shots from beyond 20 m do less and less. At two thirds and one third of its health it roars: hardly anything hurts it for 4 seconds, **Terror** slows you and spoils your aim, the neighbourhood comes running, and it's faster and stronger from then on. Just being near one fills you with **Dread**. Run from it and it heals: get 45 m away, or lose it, for 8 seconds and it's back to full within a minute and a half. Tune it with `<Bosses health toughness damage heal>`.
 * **Some bosses fight from a distance.** The Caller spits bile, the Furnace lobs fireballs, the Conductor calls down lightning, the Rime throws lances of ice, the Halflife spits globs that leave a burning pool, the Ashen hurls blinding embers, the Matron throws her own ribs, the Red Harvest a whole fan of them, and the Quarryman still throws boulders. You can see and hear each one winding up, and a wall stops it. The Hollow's roots reach 20 m. The Warden, Stalker, Butcher, Shade, Brood and Buried have to reach you. Standing on a roof doesn't help: they shoot twice as often at what they can't reach. `<Bosses ranged>`
 * **Traders are no refuge.** With a boss within 60 m of a trader's walls, or hunting within 120 m, the trader shuts, and a few seconds later everyone inside is put out. It opens again half a minute after the boss is dead or gone. `<Bosses shutTraders>`
@@ -366,6 +379,7 @@ Out-of-range values are flagged in the game log at startup.
 | `atbalance` | this session's pacing: kills and skill XP per hour, what you're training, the area you stand in |
 | `atgoal` | progress toward reclaiming the county, milestones, world statistics |
 | `atrevenant` / `atrevenant call` | revenants and how far away they are; `call` brings yours to the edge of spawn range (testing) |
+| `atboss` / `atboss spawn <kind>` / `atboss provoke <why>` | living bosses, nearest first, and your tallies toward a provoked boss; `spawn` puts one near you to try, `provoke` puts a tally at its limit |
 | `atstatus` | server: every player's Attrition version, whether their settings match, and their state; bosses, districts, revenants and contracts |
 | `attowns …` | the town board and the base: `auto [towns]`, `town <name> [x z] <radius> <tier>`, `remove <town>`, `base [level <module> <n>]`; with no arguments, the towns. Without x z it uses where you stand (`atraid` still works) |
 | `atsettings [Element] [attr] value` | list or change any setting in game (saved to settings.xml) |

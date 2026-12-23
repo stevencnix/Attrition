@@ -23,6 +23,7 @@ namespace Attrition
             ModEvents.EntityKilled.RegisterHandler(Bodies.OnKilled);
             ModEvents.EntityKilled.RegisterHandler(Hive.OnKilled);
             ModEvents.EntityKilled.RegisterHandler(Hunt.OnKilled);
+            ModEvents.EntityKilled.RegisterHandler(Provoked.OnKilled);
             ModEvents.GameUpdate.RegisterHandler(TimerWatchdog.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(PlaytestLog.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(RevenantRespawn.OnUpdate);
@@ -59,6 +60,7 @@ namespace Attrition
             Hive.Tick(w, dt);
             Reinforcements.Tick(w, dt);
             Bosses.Tick(w, dt);
+            Provoked.Tick(w, dt);
             BossShots.Update(w, dt);
             Tactics.Tick(w, dt);
             Piles.Tick(w, dt);

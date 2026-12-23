@@ -466,6 +466,19 @@
 			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
 			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyHarvest"/></effect_group>
 		</item>
+		<item name="attritionTrophyMinotaur">
+			<property name="Tags" value="attritionTrophy"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/><property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Morganic"/>
+			<property name="CustomIcon" value="resourceLeather"/><property name="CustomIconTint" value="230,140,60"/>
+			<property name="DescriptionKey" value="attritionTrophyMinotaurDesc"/>
+			<property name="Stacknumber" value="5"/><property name="EconomicValue" value="8000"/>
+			<property name="Group" value="Special Items"/>
+			<property name="SoundPickup" value="trophy_grab"/><property name="SoundPlace" value="trophy_place"/>
+			<property class="Action0"><property name="Class" value="Eat"/><property name="Delay" value="1.0"/><property name="Sound_start" value="ui_skill_purchase"/></property>
+			<effect_group tiered="false"><triggered_effect trigger="onSelfPrimaryActionEnd" action="AddBuff" buff="buffAttritionTrophyMinotaur"/></effect_group>
+		</item>
 	</append>
 	<!-- The simple foods a new character can make are worth cooking (vanilla: 10 each). The big meals stay as they are. -->
 	<set xpath="/items/item[@name='foodCharredMeat']//triggered_effect[@cvar='$foodAmountAdd' and @operation='add']/@value">15</set>

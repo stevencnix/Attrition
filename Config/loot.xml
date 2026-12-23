@@ -380,6 +380,17 @@
 		<lootcontainer name="attritionBossBagHarvest" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
 			<item group="attritionBossLootHarvest"/>
 		</lootcontainer>
+		<lootgroup name="attritionBossPrizeMinotaur" loot_quality_template="qualTwitchT5Template"><item name="gunBowT3CompoundCrossbow" count="1"/></lootgroup>
+		<lootgroup name="attritionBossLootMinotaur" count="all">
+			<item group="attritionBossPrizeMinotaur" count="1"/>
+			<item name="attritionTrophyMinotaur" count="1"/>
+			<item name="resourceLegendaryParts" count="4"/>
+			<item name="ammoCrossbowBoltSteelAP" count="40"/>
+			<item name="resourceLeather" count="30"/>
+		</lootgroup>
+		<lootcontainer name="attritionBossBagMinotaur" count="1" size="8,4" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="attritionBossLootMinotaur"/>
+		</lootcontainer>
 		<lootgroup name="attritionBossLootSpoils" count="all">
 			<item name="resourceLegendaryParts" count="3"/>
 			<item group="groupWeaponsAllScaledNoStone" count="2"/>
