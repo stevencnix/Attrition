@@ -289,6 +289,24 @@ A sink in your base, plumbed to your dew collectors and water tanks. Both are al
 * **New Game+.** Reclaim half the county to unlock the next run. Your next character in a **new world** starts with nothing (no items, levels or recipes) but learns 25% faster per run, up to 3x. You can keep playing the old world. The run count is kept for each player outside the save, in `Attrition/legacy.xml` in the game's user data folder (`<NewGamePlus>` in settings.xml).
 * **One map for everyone:** districts anyone has scouted and buildings anyone has cleared show up on every player's map, and they're still there when you come back (`<Census shareMap>`).
 
+## <img src="assets/icons/costume.svg" width="32" align="center"> Costumes and the katana
+
+<p align="center"><img src="assets/png/costumes.jpg" alt="Attrition's 28 costumes" width="100%"></p>
+
+There are 28 costumes to earn. Each arrives as a costume box: hold it and use it, and the costume is in your wardrobe for good. Put it on from the **Cosmetics** screen in your character window. Costumes show over your armor or over empty slots, and don't change your stats.
+
+| Costumes | How you earn them |
+|---|---|
+| **Twelve from the bosses** | fight the boss and be there when it dies |
+| **Five for the biomes** | help reclaim 3 districts in that biome |
+| **Last Retainer** (a dead samurai) | kill 50 zombies in one blood moon without dying |
+| **Threadbare** (an open-back sweater) | help reclaim 15 districts |
+| **Nine more** | districts, trader contracts, blood moons and the county coming back |
+
+You help reclaim a district by being within 200 m of its centre when it's reclaimed. Counting starts when you first play with this version. What each costume takes is in `Costumes/rewards.xml`.
+
+**The katana** swings like the machete, with the same perks and mods. It reaches further and cuts deeper, but it's slower, more tiring, wears out sooner and is poor at chopping wood. Craft it at a workbench from Blades level 45, find it with the other steel melee weapons, or buy it from traders.
+
 ## Playing together
 
 Your team is your party plus your land claim allies.
@@ -360,6 +378,7 @@ Set it in `settings.xml` with `<Preset value="LastStand"/>`. Every individual nu
 |---|---|
 | `settings.xml` | preset, endgame and goodwill, evolution, arrivals, playtest log, finite hordes and migration, packed streets and roaming, hearing, living world (spill, siege), day/night and weather, regrowth, trader quests, census, population map and reclaiming, sleeper multipliers, military POI list, loot rules, kill XP, alive cap, debug log |
 | `skills.xml` | learn-by-doing costs, attribute map, blueprint and crafting XP, rules, activities, masteries, book series, practice feed |
+| `Costumes/rewards.xml` | what each costume takes to earn |
 | `Config/spawning.xml` | outdoor zombie counts per district (`maxcount`) |
 | `Config/entitygroups.xml` | military, rural and straggler mixes (raise `none` to make a place emptier) |
 | `Config/progression.xml` | attribute bonuses, perk gates removed |
@@ -417,7 +436,7 @@ build.cmd "D:\Games\7 Days To Die"
 
 The first build needs internet once, to download a small .NET package. The new `Attrition.dll` is written next to `ModInfo.xml`; restart the game to load it.
 
-For developers: `dotnet build Source -c Release` does the same thing (`-p:GamePath=...` or the `ATTRITION_GAME` environment variable sets the game folder). `scripts/package.sh` builds the release zip into `dist/`.
+For developers: `dotnet build Source -c Release` does the same thing (`-p:GamePath=...` or the `ATTRITION_GAME` environment variable sets the game folder). `scripts/package.sh` builds the release zip into `dist/`. Costumes are described in `scripts/costumes/costumes.json`; `scripts/costumes/gen_costumes.py` turns that into the game's files.
 
 ## Status
 

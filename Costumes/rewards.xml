@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Attrition: how each costume is earned. Read by the server (or host). Each reward is given once per player,
+     as a costume box dropped into their inventory (or at their feet). Progress is saved per world in
+     the save folder as Attrition_costumes.xml.
+
+     radius  how close (metres) to a district's centre a player must be when it's reclaimed to count as having helped.
+
+     when="reclaim"   count districts this player helped reclaim. zone="Downtown|Commercial|Residential|Rural|Military"
+                      counts only that kind (leave it out to count any).
+                      biome="pine_forest|burnt_forest|desert|snow|wasteland" counts only districts in that biome.
+     when="contract"  count trader contracts this player was paid for.
+     when="bloodmoon" kills="N": kill N zombies in one blood moon without dying.
+     when="boss"      boss="Rime": a boss of that kind dies and this player fought it (count="N" for more than one).
+                      Kinds: Warden Caller Stalker Butcher Matron Furnace Shade Brood Conductor Quarryman Hollow Ashen
+                      Buried Rime Halflife Harvest Minotaur. Ones made with "atboss spawn" don't count.
+     when="county"    percent="P": the whole county reaches P% reclaimed. Everyone gets it, including
+                      players who join later. -->
+<rewards radius="200">
+	<reward id="firstDistrict" costume="costumeAttrScavenger"     when="reclaim" count="1"/>
+	<reward id="downtown"      costume="costumeAttrCityBreaker"   when="reclaim" zone="Downtown" count="1"/>
+	<reward id="military"      costume="costumeAttrQuartermaster" when="reclaim" zone="Military" count="1"/>
+	<reward id="rural5"        costume="costumeAttrHomesteader"   when="reclaim" zone="Rural" count="5"/>
+	<reward id="districts10"   costume="costumeAttrWarden"        when="reclaim" count="10"/>
+	<reward id="districts15"   costume="costumeAttrThreadbare"    when="reclaim" count="15"/>
+	<reward id="districts25"   costume="costumeAttrMarshal"       when="reclaim" count="25"/>
+	<reward id="contracts5"    costume="costumeAttrContractor"    when="contract" count="5"/>
+	<reward id="lastStand"     costume="costumeAttrLastStand"     when="bloodmoon" kills="25"/>
+	<reward id="samurai"       costume="costumeAttrSamurai"       when="bloodmoon" kills="50"/>
+	<reward id="county50"      costume="costumeAttrLongHaul"      when="county" percent="50"/>
+
+	<!-- One for each of these bosses: its own pieces, worn. -->
+	<reward id="bossWarden"     costume="costumeAttrBossWarden"     when="boss" boss="Warden"/>
+	<reward id="bossButcher"    costume="costumeAttrBossButcher"    when="boss" boss="Butcher"/>
+	<reward id="bossMatron"     costume="costumeAttrBossMatron"     when="boss" boss="Matron"/>
+	<reward id="bossFurnace"    costume="costumeAttrBossFurnace"    when="boss" boss="Furnace"/>
+	<reward id="bossShade"      costume="costumeAttrBossShade"      when="boss" boss="Shade"/>
+	<reward id="bossConductor"  costume="costumeAttrBossConductor"  when="boss" boss="Conductor"/>
+	<reward id="bossQuarryman"  costume="costumeAttrBossQuarryman"  when="boss" boss="Quarryman"/>
+	<reward id="bossHollow"     costume="costumeAttrBossHollow"     when="boss" boss="Hollow"/>
+	<reward id="bossAshen"      costume="costumeAttrBossAshen"      when="boss" boss="Ashen"/>
+	<reward id="bossBuried"     costume="costumeAttrBossBuried"     when="boss" boss="Buried"/>
+	<reward id="bossRime"       costume="costumeAttrBossRime"       when="boss" boss="Rime"/>
+	<reward id="bossHarvest"    costume="costumeAttrBossHarvest"    when="boss" boss="Harvest"/>
+
+	<!-- One for each biome: help reclaim this many districts there. -->
+	<reward id="biomeForest"    costume="costumeAttrBiomeForest"    when="reclaim" biome="pine_forest" count="3"/>
+	<reward id="biomeBurnt"     costume="costumeAttrBiomeBurnt"     when="reclaim" biome="burnt_forest" count="3"/>
+	<reward id="biomeDesert"    costume="costumeAttrBiomeDesert"    when="reclaim" biome="desert" count="3"/>
+	<reward id="biomeSnow"      costume="costumeAttrBiomeSnow"      when="reclaim" biome="snow" count="3"/>
+	<reward id="biomeWasteland" costume="costumeAttrBiomeWasteland" when="reclaim" biome="wasteland" count="3"/>
+</rewards>

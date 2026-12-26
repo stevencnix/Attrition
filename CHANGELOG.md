@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **28 costumes to earn.** Twelve from the bosses you help kill, five for the biomes, a dead samurai, an open-back sweater outfit, and nine more for districts, contracts, blood moons and the county coming back. Each comes as a costume box; open it, then wear it from the Cosmetics screen, over armor or over empty slots. `Costumes/rewards.xml` says what each takes.
+- **A katana.** Longer and sharper than the machete, but slower, more tiring and no good for wood. Craft it from Blades level 45, find it or buy it.
 - **Extraction mode (prototype, off by default).** A shared camp with no zombies; parties pick a zone with `/raid`, ready up with `/ready`, drop in together and get home through an exfil gate. Zones reset for every raid and regenerate once nobody is near; no building in them; death drops everything; no friendly fire, revenants or vanilla blood moon; one downed save per raid; a disconnected raider's body stays for zombies to find for 5 minutes. Admins set the camp and zones with `atraid`. `<Extraction>` in settings.xml.
 
 ## 0.12.4

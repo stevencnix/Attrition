@@ -446,6 +446,7 @@ namespace Attrition
             r.Dead = true;
             BossMoves.Died(w, r, e);
             if (r.Test) return;
+            CostumeRewards.OnBossKilled(w, r);
             bool spoils = r.Roams || r.City || r.Wild || r.Moon || r.Sent;
             if (spoils) Spoils(w, e.position);
             ShareSpoils(w, r, e.position, spoils);

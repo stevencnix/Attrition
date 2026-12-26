@@ -3,4 +3,11 @@
      since player level gives nothing here. Its loot stage and treasure radius are unchanged. -->
 <configs>
 	<remove xpath="/item_modifiers/item_modifier[@name='modArmorTreasureHunter']/effect_group/passive_effect[@name='PlayerExpGain']"/>
+
+	<!-- The katana burns like the machete does. -->
+	<insertAfter xpath="//item_property_overrides[@name='meleeWpnBladeT3Machete' and property[@name='FlameEffect']]">
+		<item_property_overrides name="meleeWpnBladeT3AttrKatana">
+			<property name="FlameEffect" value="@:ItemModEffects/mod_machete_flamePrefab.prefab"/>
+		</item_property_overrides>
+	</insertAfter>
 </configs>

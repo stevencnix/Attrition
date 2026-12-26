@@ -135,6 +135,7 @@ namespace Attrition
             }
             Census.GiveXP(p, dukes * 2);
             GameManager.ShowTooltipMP(p, Loc.Format("attritionContractPaid", "Contract paid: {0} dukes for the {1} district.", dukes, Loc.ZoneName(c.Zone)), "quest_master_complete");
+            CostumeRewards.OnPaid(p);
         }
 
         private static float Dist(EntityPlayer p, Vector3 at) => new Vector2(at.x - p.position.x, at.z - p.position.z).magnitude;
