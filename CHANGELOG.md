@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.13.0
 - **28 costumes to earn.** Twelve from the bosses you help kill, five for the biomes, a dead samurai, an open-back sweater outfit, and nine more for districts, contracts, blood moons and the county coming back. Each comes as a costume box; open it, then wear it from the Cosmetics screen, over armor or over empty slots. `Costumes/rewards.xml` says what each takes.
 - **A katana.** Longer and sharper than the machete, but slower, more tiring and no good for wood. Craft it from Blades level 45, find it or buy it.
-- **Extraction mode (prototype, off by default).** A shared camp with no zombies; parties pick a zone with `/raid`, ready up with `/ready`, drop in together and get home through an exfil gate. Zones reset for every raid and regenerate once nobody is near; no building in them; death drops everything; no friendly fire, revenants or vanilla blood moon; one downed save per raid; a disconnected raider's body stays for zombies to find for 5 minutes. Admins set the camp and zones with `atraid`. `<Extraction>` in settings.xml.
+- **Provoked bosses.** Overdo it and one comes for you: hunting brings the Minotaur (new), logging the Hollow, digging the Buried, killing with fire the Ashen, bodies left around your base the Matron, and shooting too much in one town the Caller. You're told at half the limit and again at 80%, and it gives you at least 3 minutes after that. It sets out 400 m away and walks to you. `<Provoked>` in settings.xml.
+- **Base modules.** Craft a module's core, put it in a room you build inside your land claim, and upgrade it with parts: substation (power with no wires), water tower, med station, rest area (a bed for the whole team), workshop, intel desk, kitchen, climate control, air purifier, bathroom, garage, greenhouse, watchtower and secure case. They're under a new **Base** tab in the backpack crafting list. Costs and room needs are in `camp_upgrades.xml`.
+- **Town board.** Craft it for your base: it lists the map's biggest towns with their tier, distance and direction. Mark one to put it on your compass. With an intel desk it shows the bosses too. `<TownBoard>` in settings.xml, `attowns` in the console.
 
 ## 0.12.4
 - **Downed, not dead.** With a teammate within 60 m, a killing blow puts you down instead of killing you. You crawl, can't use weapons, and have 30 seconds; each hit you take while down costs 3 of them. A teammate who crouches beside you for 5 seconds gets you up with 30% health. Go down again within 2 minutes, or with nobody near, and you die as before. `<Downed>` in settings.xml.
