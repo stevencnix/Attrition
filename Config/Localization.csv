@@ -416,3 +416,234 @@ attritionBossMinotaur,entityclasses,Text,,,"The Minotaur"
 attritionBossBagMinotaur,entityclasses,Text,,,"Boss Loot"
 attritionTrophyMinotaur,items,Item,,,"The Minotaur's Horn"
 attritionTrophyMinotaurDesc,items,Item,,,"You run 4% faster and have 5 more stamina. Use it and that's yours for good, through death too. A second one adds nothing, but traders pay well for it."
+costumesAttrReward,UI,Tooltip,,,"Attrition costume earned: {0}. Open the costume box to add it to your wardrobe."
+meleeWpnBladeT3AttrKatana,items,Melee,,,Katana
+meleeWpnBladeT3AttrKatanaDesc,items,Melee,,,"Longer in the reach than a machete and it cuts deeper, but it's slower, more tiring and no good for chopping wood.\nRegular attacks cause 1 Bleeding Wound and power attacks at least 2.\n\nRepair with a Repair Kit."
+costumesAttrUnlocked,UI,Tooltip,,,"Costume unlocked: {0}. Open the Cosmetics screen from your character window to wear it."
+costumesAttrAlready,UI,Tooltip,,,"You already have the {0} costume."
+costumeAttrMaster,items,Item,,,Costume
+costumeAttrBoxMaster,items,Item,,,Costume Box
+costumeAttrScavengerHead,items,Item,,,Scavenger's Due Headwear
+costumeAttrScavengerChest,items,Item,,,Scavenger's Due Outfit
+costumeAttrScavengerHands,items,Item,,,Scavenger's Due Gloves
+costumeAttrScavengerFeet,items,Item,,,Scavenger's Due Boots
+costumeAttrScavenger,items,Item,,,Scavenger's Due
+costumeAttrScavengerDesc,items,Item,,,"Patched together from the first district you took back. Not much, but it's yours.\n\nHow to get it: Help reclaim your first district."
+costumeAttrScavengerBox,items,Item,,,Costume Box: Scavenger's Due
+costumeAttrScavengerBoxDesc,items,Item,,,"Patched together from the first district you took back. Not much, but it's yours.\n\nHow to get it: Help reclaim your first district.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good."
+costumeAttrCityBreakerHead,items,Item,,,City Breaker Headwear
+costumeAttrCityBreakerChest,items,Item,,,City Breaker Outfit
+costumeAttrCityBreakerHands,items,Item,,,City Breaker Gloves
+costumeAttrCityBreakerFeet,items,Item,,,City Breaker Boots
+costumeAttrCityBreaker,items,Item,,,City Breaker
+costumeAttrCityBreakerDesc,items,Item,,,For the ones who walked downtown on purpose and walked back out.\n\nHow to get it: Help reclaim a downtown district.
+costumeAttrCityBreakerBox,items,Item,,,Costume Box: City Breaker
+costumeAttrCityBreakerBoxDesc,items,Item,,,For the ones who walked downtown on purpose and walked back out.\n\nHow to get it: Help reclaim a downtown district.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+costumeAttrQuartermasterHead,items,Item,,,Quartermaster Headwear
+costumeAttrQuartermasterChest,items,Item,,,Quartermaster Outfit
+costumeAttrQuartermasterHands,items,Item,,,Quartermaster Gloves
+costumeAttrQuartermasterFeet,items,Item,,,Quartermaster Boots
+costumeAttrQuartermaster,items,Item,,,Quartermaster
+costumeAttrQuartermasterDesc,items,Item,,,Issued from a base nobody was left to guard.\n\nHow to get it: Help reclaim a military district.
+costumeAttrQuartermasterBox,items,Item,,,Costume Box: Quartermaster
+costumeAttrQuartermasterBoxDesc,items,Item,,,Issued from a base nobody was left to guard.\n\nHow to get it: Help reclaim a military district.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+costumeAttrHomesteaderHead,items,Item,,,Homesteader Headwear
+costumeAttrHomesteaderChest,items,Item,,,Homesteader Outfit
+costumeAttrHomesteaderHands,items,Item,,,Homesteader Gloves
+costumeAttrHomesteaderFeet,items,Item,,,Homesteader Boots
+costumeAttrHomesteader,items,Item,,,Homesteader
+costumeAttrHomesteaderDesc,items,Item,,,"Quiet country, quiet work. The farms are coming back.\n\nHow to get it: Help reclaim 5 rural districts."
+costumeAttrHomesteaderBox,items,Item,,,Costume Box: Homesteader
+costumeAttrHomesteaderBoxDesc,items,Item,,,"Quiet country, quiet work. The farms are coming back.\n\nHow to get it: Help reclaim 5 rural districts.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good."
+costumeAttrWardenHead,items,Item,,,Warden Headwear
+costumeAttrWardenChest,items,Item,,,Warden Outfit
+costumeAttrWardenHands,items,Item,,,Warden Gloves
+costumeAttrWardenFeet,items,Item,,,Warden Boots
+costumeAttrWarden,items,Item,,,Warden
+costumeAttrWardenDesc,items,Item,,,Ten districts held. People are starting to say your name like it means something.\n\nHow to get it: Help reclaim 10 districts.
+costumeAttrWardenBox,items,Item,,,Costume Box: Warden
+costumeAttrWardenBoxDesc,items,Item,,,Ten districts held. People are starting to say your name like it means something.\n\nHow to get it: Help reclaim 10 districts.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+costumeAttrMarshalHead,items,Item,,,Marshal Headwear
+costumeAttrMarshalChest,items,Item,,,Marshal Outfit
+costumeAttrMarshalHands,items,Item,,,Marshal Gloves
+costumeAttrMarshalFeet,items,Item,,,Marshal Boots
+costumeAttrMarshal,items,Item,,,Marshal
+costumeAttrMarshalDesc,items,Item,,,Twenty-five districts. The law out here is whatever you say it is.\n\nHow to get it: Help reclaim 25 districts.
+costumeAttrMarshalBox,items,Item,,,Costume Box: Marshal
+costumeAttrMarshalBoxDesc,items,Item,,,Twenty-five districts. The law out here is whatever you say it is.\n\nHow to get it: Help reclaim 25 districts.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+costumeAttrContractorHead,items,Item,,,Contractor Headwear
+costumeAttrContractorChest,items,Item,,,Contractor Outfit
+costumeAttrContractorHands,items,Item,,,Contractor Gloves
+costumeAttrContractorFeet,items,Item,,,Contractor Boots
+costumeAttrContractor,items,Item,,,Contractor
+costumeAttrContractorDesc,items,Item,,,"The traders' favourite. Paid in dukes, dressed in whatever came with them.\n\nHow to get it: Complete 5 trader contracts."
+costumeAttrContractorBox,items,Item,,,Costume Box: Contractor
+costumeAttrContractorBoxDesc,items,Item,,,"The traders' favourite. Paid in dukes, dressed in whatever came with them.\n\nHow to get it: Complete 5 trader contracts.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good."
+costumeAttrLastStandHead,items,Item,,,Last Stand Headwear
+costumeAttrLastStandChest,items,Item,,,Last Stand Outfit
+costumeAttrLastStandHands,items,Item,,,Last Stand Gloves
+costumeAttrLastStandFeet,items,Item,,,Last Stand Boots
+costumeAttrLastStand,items,Item,,,Last Stand
+costumeAttrLastStandDesc,items,Item,,,Worn by someone who stood through a blood moon and kept count.\n\nHow to get it: Kill 25 zombies in one blood moon without dying.
+costumeAttrLastStandBox,items,Item,,,Costume Box: Last Stand
+costumeAttrLastStandBoxDesc,items,Item,,,Worn by someone who stood through a blood moon and kept count.\n\nHow to get it: Kill 25 zombies in one blood moon without dying.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+costumeAttrLongHaulHead,items,Item,,,The Long Haul Headwear
+costumeAttrLongHaulChest,items,Item,,,The Long Haul Outfit
+costumeAttrLongHaulHands,items,Item,,,The Long Haul Gloves
+costumeAttrLongHaulFeet,items,Item,,,The Long Haul Boots
+costumeAttrLongHaul,items,Item,,,The Long Haul
+costumeAttrLongHaulDesc,items,Item,,,Half the county is quiet again. Everyone who saw it through gets one.\n\nHow to get it: Be part of a game where half the county is reclaimed.
+costumeAttrLongHaulBox,items,Item,,,Costume Box: The Long Haul
+costumeAttrLongHaulBoxDesc,items,Item,,,Half the county is quiet again. Everyone who saw it through gets one.\n\nHow to get it: Be part of a game where half the county is reclaimed.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+costumeAttrBossWardenHead,items,Item,,,Lockdown Headwear
+costumeAttrBossWardenChest,items,Item,,,Lockdown Outfit
+costumeAttrBossWardenHands,items,Item,,,Lockdown Gloves
+costumeAttrBossWardenFeet,items,Item,,,Lockdown Boots
+costumeAttrBossWarden,items,Item,,,Lockdown
+costumeAttrBossWardenDesc,items,Item,,,The Warden held this block. You're wearing the lock.\n\nHow to get it: Fight the Warden and see it dead.
+costumeAttrBossWardenBox,items,Item,,,Costume Box: Lockdown
+costumeAttrBossWardenBoxDesc,items,Item,,,The Warden held this block. You're wearing the lock.\n\nHow to get it: Fight the Warden and see it dead.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+costumeAttrBossButcherHead,items,Item,,,Prime Cut Headwear
+costumeAttrBossButcherChest,items,Item,,,Prime Cut Outfit
+costumeAttrBossButcherHands,items,Item,,,Prime Cut Gloves
+costumeAttrBossButcherFeet,items,Item,,,Prime Cut Boots
+costumeAttrBossButcher,items,Item,,,Prime Cut
+costumeAttrBossButcherDesc,items,Item,,,"Horns, hooks and an apron nobody will ever get clean.\n\nHow to get it: Fight the Butcher and see it dead."
+costumeAttrBossButcherBox,items,Item,,,Costume Box: Prime Cut
+costumeAttrBossButcherBoxDesc,items,Item,,,"Horns, hooks and an apron nobody will ever get clean.\n\nHow to get it: Fight the Butcher and see it dead.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good."
+costumeAttrBossMatronHead,items,Item,,,Saint of Ribs Headwear
+costumeAttrBossMatronChest,items,Item,,,Saint of Ribs Outfit
+costumeAttrBossMatronHands,items,Item,,,Saint of Ribs Gloves
+costumeAttrBossMatronFeet,items,Item,,,Saint of Ribs Boots
+costumeAttrBossMatron,items,Item,,,Saint of Ribs
+costumeAttrBossMatronDesc,items,Item,,,She raised the dead under that halo. Now it's only yours to polish.\n\nHow to get it: Fight the Matron and see it dead.
+costumeAttrBossMatronBox,items,Item,,,Costume Box: Saint of Ribs
+costumeAttrBossMatronBoxDesc,items,Item,,,She raised the dead under that halo. Now it's only yours to polish.\n\nHow to get it: Fight the Matron and see it dead.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+costumeAttrBossFurnaceHead,items,Item,,,Slag King Headwear
+costumeAttrBossFurnaceChest,items,Item,,,Slag King Outfit
+costumeAttrBossFurnaceHands,items,Item,,,Slag King Gloves
+costumeAttrBossFurnaceFeet,items,Item,,,Slag King Boots
+costumeAttrBossFurnace,items,Item,,,Slag King
+costumeAttrBossFurnaceDesc,items,Item,,,Still warm. The flues draw better than your stove.\n\nHow to get it: Fight the Furnace and see it dead.
+costumeAttrBossFurnaceBox,items,Item,,,Costume Box: Slag King
+costumeAttrBossFurnaceBoxDesc,items,Item,,,Still warm. The flues draw better than your stove.\n\nHow to get it: Fight the Furnace and see it dead.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+costumeAttrBossShadeHead,items,Item,,,Nightfall Headwear
+costumeAttrBossShadeChest,items,Item,,,Nightfall Outfit
+costumeAttrBossShadeHands,items,Item,,,Nightfall Gloves
+costumeAttrBossShadeFeet,items,Item,,,Nightfall Boots
+costumeAttrBossShade,items,Item,,,Nightfall
+costumeAttrBossShadeDesc,items,Item,,,It hated the light. You can finally see what it was wearing.\n\nHow to get it: Fight the Shade and see it dead.
+costumeAttrBossShadeBox,items,Item,,,Costume Box: Nightfall
+costumeAttrBossShadeBoxDesc,items,Item,,,It hated the light. You can finally see what it was wearing.\n\nHow to get it: Fight the Shade and see it dead.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+costumeAttrBossConductorHead,items,Item,,,High Voltage Headwear
+costumeAttrBossConductorChest,items,Item,,,High Voltage Outfit
+costumeAttrBossConductorHands,items,Item,,,High Voltage Gloves
+costumeAttrBossConductorFeet,items,Item,,,High Voltage Boots
+costumeAttrBossConductor,items,Item,,,High Voltage
+costumeAttrBossConductorDesc,items,Item,,,"A good suit, badly earthed.\n\nHow to get it: Fight the Conductor and see it dead."
+costumeAttrBossConductorBox,items,Item,,,Costume Box: High Voltage
+costumeAttrBossConductorBoxDesc,items,Item,,,"A good suit, badly earthed.\n\nHow to get it: Fight the Conductor and see it dead.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good."
+costumeAttrBossQuarrymanHead,items,Item,,,Motherlode Headwear
+costumeAttrBossQuarrymanChest,items,Item,,,Motherlode Outfit
+costumeAttrBossQuarrymanHands,items,Item,,,Motherlode Gloves
+costumeAttrBossQuarrymanFeet,items,Item,,,Motherlode Boots
+costumeAttrBossQuarryman,items,Item,,,Motherlode
+costumeAttrBossQuarrymanDesc,items,Item,,,"Half a hillside, and the good half at that.\n\nHow to get it: Fight the Quarryman and see it dead."
+costumeAttrBossQuarrymanBox,items,Item,,,Costume Box: Motherlode
+costumeAttrBossQuarrymanBoxDesc,items,Item,,,"Half a hillside, and the good half at that.\n\nHow to get it: Fight the Quarryman and see it dead.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good."
+costumeAttrBossHollowHead,items,Item,,,Old Growth Headwear
+costumeAttrBossHollowChest,items,Item,,,Old Growth Outfit
+costumeAttrBossHollowHands,items,Item,,,Old Growth Gloves
+costumeAttrBossHollowFeet,items,Item,,,Old Growth Boots
+costumeAttrBossHollow,items,Item,,,Old Growth
+costumeAttrBossHollowDesc,items,Item,,,The pines have started nodding back when you walk past.\n\nHow to get it: Fight the Hollow and see it dead.
+costumeAttrBossHollowBox,items,Item,,,Costume Box: Old Growth
+costumeAttrBossHollowBoxDesc,items,Item,,,The pines have started nodding back when you walk past.\n\nHow to get it: Fight the Hollow and see it dead.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+costumeAttrBossAshenHead,items,Item,,,Cinder Shroud Headwear
+costumeAttrBossAshenChest,items,Item,,,Cinder Shroud Outfit
+costumeAttrBossAshenHands,items,Item,,,Cinder Shroud Gloves
+costumeAttrBossAshenFeet,items,Item,,,Cinder Shroud Boots
+costumeAttrBossAshen,items,Item,,,Cinder Shroud
+costumeAttrBossAshenDesc,items,Item,,,It fell apart twice. You kept the pieces that were still glowing.\n\nHow to get it: Fight the Ashen and see it dead.
+costumeAttrBossAshenBox,items,Item,,,Costume Box: Cinder Shroud
+costumeAttrBossAshenBoxDesc,items,Item,,,It fell apart twice. You kept the pieces that were still glowing.\n\nHow to get it: Fight the Ashen and see it dead.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+costumeAttrBossBuriedHead,items,Item,,,Sandrisen Headwear
+costumeAttrBossBuriedChest,items,Item,,,Sandrisen Outfit
+costumeAttrBossBuriedHands,items,Item,,,Sandrisen Gloves
+costumeAttrBossBuriedFeet,items,Item,,,Sandrisen Boots
+costumeAttrBossBuried,items,Item,,,Sandrisen
+costumeAttrBossBuriedDesc,items,Item,,,"Forty years under the desert, and it kept its shape. Shake it out before you go indoors.\n\nHow to get it: Fight the Buried and see it dead."
+costumeAttrBossBuriedBox,items,Item,,,Costume Box: Sandrisen
+costumeAttrBossBuriedBoxDesc,items,Item,,,"Forty years under the desert, and it kept its shape. Shake it out before you go indoors.\n\nHow to get it: Fight the Buried and see it dead.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good."
+costumeAttrBossRimeHead,items,Item,,,Winter's Teeth Headwear
+costumeAttrBossRimeChest,items,Item,,,Winter's Teeth Outfit
+costumeAttrBossRimeHands,items,Item,,,Winter's Teeth Gloves
+costumeAttrBossRimeFeet,items,Item,,,Winter's Teeth Boots
+costumeAttrBossRime,items,Item,,,Winter's Teeth
+costumeAttrBossRimeDesc,items,Item,,,Cut from the ice while it was still angry. It never quite melts.\n\nHow to get it: Fight the Rime and see it dead.
+costumeAttrBossRimeBox,items,Item,,,Costume Box: Winter's Teeth
+costumeAttrBossRimeBoxDesc,items,Item,,,Cut from the ice while it was still angry. It never quite melts.\n\nHow to get it: Fight the Rime and see it dead.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+costumeAttrBossHarvestHead,items,Item,,,The Red Crown Headwear
+costumeAttrBossHarvestChest,items,Item,,,The Red Crown Outfit
+costumeAttrBossHarvestHands,items,Item,,,The Red Crown Gloves
+costumeAttrBossHarvestFeet,items,Item,,,The Red Crown Boots
+costumeAttrBossHarvest,items,Item,,,The Red Crown
+costumeAttrBossHarvestDesc,items,Item,,,One blood moon ended early. This is why.\n\nHow to get it: Fight the Red Harvest and see it dead.
+costumeAttrBossHarvestBox,items,Item,,,Costume Box: The Red Crown
+costumeAttrBossHarvestBoxDesc,items,Item,,,One blood moon ended early. This is why.\n\nHow to get it: Fight the Red Harvest and see it dead.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+costumeAttrBiomeForestHead,items,Item,,,Undergrowth Headwear
+costumeAttrBiomeForestChest,items,Item,,,Undergrowth Outfit
+costumeAttrBiomeForestHands,items,Item,,,Undergrowth Gloves
+costumeAttrBiomeForestFeet,items,Item,,,Undergrowth Boots
+costumeAttrBiomeForest,items,Item,,,Undergrowth
+costumeAttrBiomeForestDesc,items,Item,,,"Sacking, moss and a week of lying very still. The deer stopped noticing. So did the dead.\n\nHow to get it: Help reclaim 3 districts in the pine forest."
+costumeAttrBiomeForestBox,items,Item,,,Costume Box: Undergrowth
+costumeAttrBiomeForestBoxDesc,items,Item,,,"Sacking, moss and a week of lying very still. The deer stopped noticing. So did the dead.\n\nHow to get it: Help reclaim 3 districts in the pine forest.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good."
+costumeAttrBiomeBurntHead,items,Item,,,Last Engine Out Headwear
+costumeAttrBiomeBurntChest,items,Item,,,Last Engine Out Outfit
+costumeAttrBiomeBurntHands,items,Item,,,Last Engine Out Gloves
+costumeAttrBiomeBurntFeet,items,Item,,,Last Engine Out Boots
+costumeAttrBiomeBurnt,items,Item,,,Last Engine Out
+costumeAttrBiomeBurntDesc,items,Item,,,The call came in and nobody came back from it. The coat still smells of the job.\n\nHow to get it: Help reclaim 3 districts in the burnt forest.
+costumeAttrBiomeBurntBox,items,Item,,,Costume Box: Last Engine Out
+costumeAttrBiomeBurntBoxDesc,items,Item,,,The call came in and nobody came back from it. The coat still smells of the job.\n\nHow to get it: Help reclaim 3 districts in the burnt forest.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+costumeAttrBiomeDesertHead,items,Item,,,Dust Devil Headwear
+costumeAttrBiomeDesertChest,items,Item,,,Dust Devil Outfit
+costumeAttrBiomeDesertHands,items,Item,,,Dust Devil Gloves
+costumeAttrBiomeDesertFeet,items,Item,,,Dust Devil Boots
+costumeAttrBiomeDesert,items,Item,,,Dust Devil
+costumeAttrBiomeDesertDesc,items,Item,,,"A wide hat, a borrowed blanket and a friend who rattles before you do.\n\nHow to get it: Help reclaim 3 districts in the desert."
+costumeAttrBiomeDesertBox,items,Item,,,Costume Box: Dust Devil
+costumeAttrBiomeDesertBoxDesc,items,Item,,,"A wide hat, a borrowed blanket and a friend who rattles before you do.\n\nHow to get it: Help reclaim 3 districts in the desert.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good."
+costumeAttrBiomeSnowHead,items,Item,,,Long Winter Headwear
+costumeAttrBiomeSnowChest,items,Item,,,Long Winter Outfit
+costumeAttrBiomeSnowHands,items,Item,,,Long Winter Gloves
+costumeAttrBiomeSnowFeet,items,Item,,,Long Winter Boots
+costumeAttrBiomeSnow,items,Item,,,Long Winter
+costumeAttrBiomeSnowDesc,items,Item,,,"It was the wolf's winter, until it wasn't. The lantern is for finding the way home.\n\nHow to get it: Help reclaim 3 districts in the snow."
+costumeAttrBiomeSnowBox,items,Item,,,Costume Box: Long Winter
+costumeAttrBiomeSnowBoxDesc,items,Item,,,"It was the wolf's winter, until it wasn't. The lantern is for finding the way home.\n\nHow to get it: Help reclaim 3 districts in the snow.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good."
+costumeAttrBiomeWastelandHead,items,Item,,,Dead Zone Headwear
+costumeAttrBiomeWastelandChest,items,Item,,,Dead Zone Outfit
+costumeAttrBiomeWastelandHands,items,Item,,,Dead Zone Gloves
+costumeAttrBiomeWastelandFeet,items,Item,,,Dead Zone Boots
+costumeAttrBiomeWasteland,items,Item,,,Dead Zone
+costumeAttrBiomeWastelandDesc,items,Item,,,"Every warning sign you ignored, bolted on. What's in the tank is still warm.\n\nHow to get it: Help reclaim 3 districts in the wasteland."
+costumeAttrBiomeWastelandBox,items,Item,,,Costume Box: Dead Zone
+costumeAttrBiomeWastelandBoxDesc,items,Item,,,"Every warning sign you ignored, bolted on. What's in the tank is still warm.\n\nHow to get it: Help reclaim 3 districts in the wasteland.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good."
+costumeAttrThreadbareHead,items,Item,,,Threadbare Headwear
+costumeAttrThreadbareChest,items,Item,,,Threadbare Outfit
+costumeAttrThreadbareHands,items,Item,,,Threadbare Gloves
+costumeAttrThreadbareFeet,items,Item,,,Threadbare Boots
+costumeAttrThreadbare,items,Item,,,Threadbare
+costumeAttrThreadbareDesc,items,Item,,,"Somebody's best sweater, before. No back to it, no sides, and still the warmest thing left in the county.\n\nHow to get it: Help reclaim 15 districts."
+costumeAttrThreadbareBox,items,Item,,,Costume Box: Threadbare
+costumeAttrThreadbareBoxDesc,items,Item,,,"Somebody's best sweater, before. No back to it, no sides, and still the warmest thing left in the county.\n\nHow to get it: Help reclaim 15 districts.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good."
+costumeAttrSamuraiHead,items,Item,,,Last Retainer Headwear
+costumeAttrSamuraiChest,items,Item,,,Last Retainer Outfit
+costumeAttrSamuraiHands,items,Item,,,Last Retainer Gloves
+costumeAttrSamuraiFeet,items,Item,,,Last Retainer Boots
+costumeAttrSamurai,items,Item,,,Last Retainer
+costumeAttrSamuraiDesc,items,Item,,,He was told to hold the gate. Nobody ever came back to tell him it was over.\n\nHow to get it: Kill 50 zombies in one blood moon without dying.
+costumeAttrSamuraiBox,items,Item,,,Costume Box: Last Retainer
+costumeAttrSamuraiBoxDesc,items,Item,,,He was told to hold the gate. Nobody ever came back to tell him it was over.\n\nHow to get it: Kill 50 zombies in one blood moon without dying.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.

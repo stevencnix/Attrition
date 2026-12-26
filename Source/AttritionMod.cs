@@ -13,7 +13,10 @@ namespace Attrition
             Team.Version = _modInstance.VersionString ?? "?";
             Settings.Load(_modInstance.Path);
             SkillConfig.Load(_modInstance.Path);
-            new Harmony("com.stevencnix.attrition").PatchAll(Assembly.GetExecutingAssembly());
+            CostumeRewards.Load(_modInstance.Path);
+            var harmony = new Harmony("com.stevencnix.attrition");
+            harmony.PatchAll(Assembly.GetExecutingAssembly());
+            Katana.Install(harmony, _modInstance.Path);
             ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);
             ModEvents.GameUpdate.RegisterHandler(OnJoinUpdate); // first: the rest count on what it sets up
             ModEvents.GameUpdate.RegisterHandler(MovementTracker.OnUpdate);
@@ -24,6 +27,7 @@ namespace Attrition
             ModEvents.EntityKilled.RegisterHandler(Hive.OnKilled);
             ModEvents.EntityKilled.RegisterHandler(Hunt.OnKilled);
             ModEvents.EntityKilled.RegisterHandler(Provoked.OnKilled);
+            ModEvents.EntityKilled.RegisterHandler(CostumeMoon.OnKilled);
             ModEvents.GameUpdate.RegisterHandler(TimerWatchdog.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(PlaytestLog.OnUpdate);
             ModEvents.GameUpdate.RegisterHandler(RevenantRespawn.OnUpdate);
@@ -36,6 +40,7 @@ namespace Attrition
             ModEvents.GameUpdate.RegisterHandler(RaidLoot.OnUpdate);
             ModEvents.WorldShuttingDown.RegisterHandler(HomeBase.OnWorldShuttingDown);
             ModEvents.PlayerSpawnedInWorld.RegisterHandler(HomeBase.OnSpawned);
+            ModEvents.PlayerSpawnedInWorld.RegisterHandler(CostumeRewards.OnSpawned);
             ModEvents.GameUpdate.RegisterHandler((ref ModEvents.SGameUpdateData _d) => ClaimStorage.Tick());
             Compatibility.Check();
             Log.Out("[Attrition] Loaded");
@@ -72,6 +77,7 @@ namespace Attrition
             Team.Tick(w, dt);
             AreaSync.Tick(w, dt);
             HomeBase.Tick(w, dt);
+            CostumeMoon.Tick();
         }
 
         private static bool joining;
@@ -129,6 +135,8 @@ namespace Attrition
             HomeBase.Clear();
             Registry.Init(GameManager.Instance.World);
             HomeBase.Begin(GameManager.Instance.World);
+            CostumeProgress.Load();
+            Katana.Preload();
 
             if (Settings.MaxAliveZombies > 0 && SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
             {

@@ -4,4 +4,9 @@
 	<append xpath="/traders/trader_item_groups/trader_item_group[@name='traderAlways']">
 		<item name="drugAntibiotics" count="2,4"/>
 	</append>
+
+	<!-- The katana. -->
+	<append xpath="/traders/trader_item_groups/trader_item_group[@name='groupMeleeAll']">
+		<item name="meleeWpnBladeT3AttrKatana" quality="1,6"/>
+	</append>
 </configs>

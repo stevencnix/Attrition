@@ -403,4 +403,9 @@
 			<item group="attritionBossLootSpoils"/>
 		</lootcontainer>
 	</append>
+
+	<!-- The katana: about a third as common as each of the other steel melee weapons. -->
+	<append xpath="/lootcontainers/lootgroup[@name='groupWeaponsT2_Melee']">
+		<item name="meleeWpnBladeT3AttrKatana" prob="0.35"/>
+	</append>
 </configs>

@@ -1,0 +1,231 @@
+{
+  "prefix": "costumeAttr",
+  "idBase": 61000,
+  "costumes": [
+    {
+      "index": 0, "key": "Scavenger", "name": "Scavenger's Due", "tint": "205,185,140",
+      "desc": "Patched together from the first district you took back. Not much, but it's yours.",
+      "earn": "Help reclaim your first district.",
+      "head": "armorScavengerHelmet", "chest": "armorNomadOutfit", "hands": "armorPrimitiveGloves", "feet": "armorScavengerBoots"
+    },
+    {
+      "index": 1, "key": "CityBreaker", "name": "City Breaker", "tint": "170,60,50",
+      "desc": "For the ones who walked downtown on purpose and walked back out.",
+      "earn": "Help reclaim a downtown district.",
+      "head": "armorRaiderHelmet", "chest": "armorCommandoOutfit", "hands": "armorEnforcerGloves", "feet": "armorBikerBoots"
+    },
+    {
+      "index": 2, "key": "Quartermaster", "name": "Quartermaster", "tint": "110,130,80",
+      "desc": "Issued from a base nobody was left to guard.",
+      "earn": "Help reclaim a military district.",
+      "head": "armorCommandoHelmet", "chest": "armorRangerOutfit", "hands": "armorCommandoGloves", "feet": "armorEnforcerBoots"
+    },
+    {
+      "index": 3, "key": "Homesteader", "name": "Homesteader", "tint": "150,115,70",
+      "desc": "Quiet country, quiet work. The farms are coming back.",
+      "earn": "Help reclaim 5 rural districts.",
+      "head": "armorFarmerHelmet", "chest": "armorLumberjackOutfit", "hands": "armorFarmerGloves", "feet": "armorLumberjackBoots"
+    },
+    {
+      "index": 4, "key": "Warden", "name": "Warden", "tint": "90,110,140",
+      "desc": "Ten districts held. People are starting to say your name like it means something.",
+      "earn": "Help reclaim 10 districts.",
+      "head": "armorRangerHelmet", "chest": "armorPreacherOutfit", "hands": "armorRangerGloves", "feet": "armorRangerBoots"
+    },
+    {
+      "index": 5, "key": "Marshal", "name": "Marshal", "tint": "200,170,70",
+      "desc": "Twenty-five districts. The law out here is whatever you say it is.",
+      "earn": "Help reclaim 25 districts.",
+      "head": "armorPreacherHelmet", "chest": "armorEnforcerOutfit", "hands": "armorPreacherGloves", "feet": "armorPreacherBoots"
+    },
+    {
+      "index": 6, "key": "Contractor", "name": "Contractor", "tint": "220,140,50",
+      "desc": "The traders' favourite. Paid in dukes, dressed in whatever came with them.",
+      "earn": "Complete 5 trader contracts.",
+      "head": "armorMinerHelmet", "chest": "armorBikerOutfit", "hands": "armorMinerGloves", "feet": "armorMinerBoots"
+    },
+    {
+      "index": 7, "key": "LastStand", "name": "Last Stand", "tint": "140,30,30",
+      "desc": "Worn by someone who stood through a blood moon and kept count.",
+      "earn": "Kill 25 zombies in one blood moon without dying.",
+      "head": "armorAssassinHelmet", "chest": "armorRaiderOutfit", "hands": "armorNomadGloves", "feet": "armorCommandoBoots"
+    },
+    {
+      "index": 8, "key": "LongHaul", "name": "The Long Haul", "tint": "120,120,120",
+      "desc": "Half the county is quiet again. Everyone who saw it through gets one.",
+      "earn": "Be part of a game where half the county is reclaimed.",
+      "head": "armorNomadHelmet", "chest": "armorRogueOutfit", "hands": "armorRogueGloves", "feet": "armorNomadBoots"
+    },
+    {
+      "index": 9, "key": "BossWarden", "name": "Lockdown", "tint": "90,92,95", "recolor": "90,92,95", "glow": "3.2,0.35,0.03",
+      "desc": "The Warden held this block. You're wearing the lock.",
+      "earn": "Fight the Warden and see it dead.",
+      "head": {"item": "armorRaiderHelmet", "kit": {"from": "warden", "pieces": ["crown", "growthHead"]}},
+      "chest": {"item": "armorCommandoOutfit", "kit": {"from": "warden", "pieces": ["chest", "belly", "groin", "shoulder", "gorget", "spines", "elbow", "rags@Hips"]}},
+      "hands": {"item": "armorCommandoGloves", "kit": {"from": "warden", "pieces": ["forearm"]}},
+      "feet": {"item": "armorCommandoBoots", "kit": {"from": "warden", "pieces": ["shinLeft", "shinRight", "thighLeft", "thighRight"]}}
+    },
+    {
+      "index": 10, "key": "BossButcher", "name": "Prime Cut", "tint": "150,125,112", "recolor": "150,125,112", "glow": "3.2,1.34,0.19",
+      "desc": "Horns, hooks and an apron nobody will ever get clean.",
+      "earn": "Fight the Butcher and see it dead.",
+      "head": {"item": "armorPrimitiveHelmet", "kit": {"from": "butcher", "pieces": ["skull", "jawbone", "horns", "eyes", "fangs", "throat"]}},
+      "chest": {"item": "armorLumberjackOutfit", "kit": {"from": "butcher", "pieces": ["apron", "hooks", "chain", "growthArm"]}},
+      "hands": {"item": "armorLumberjackGloves", "kit": {"from": "butcher", "pieces": ["growthForearm"]}},
+      "feet": {"item": "armorLumberjackBoots"}
+    },
+    {
+      "index": 11, "key": "BossMatron", "name": "Saint of Ribs", "tint": "190,182,170", "recolor": "190,182,170", "glow": "3,1.86,0.9",
+      "desc": "She raised the dead under that halo. Now it's only yours to polish.",
+      "earn": "Fight the Matron and see it dead.",
+      "head": {"item": "armorNomadHelmet", "kit": {"from": "matron", "pieces": ["veil@Head"]}},
+      "chest": {"item": "armorPreacherOutfit", "kit": {"from": "matron", "pieces": ["halo", "veil@Spine3", {"piece": "ribs", "scale": 1.1, "move": [0, 0, 0.03]}, {"piece": "heart", "scale": 1.1, "move": [0, 0, 0.05]}, {"piece": "skirt", "scale": 1.1, "move": [0, 0, 0]}, {"piece": "girdle", "scale": 1.12, "move": [0, 0, 0]}]}},
+      "hands": {"item": "armorPreacherGloves"},
+      "feet": {"item": "armorPreacherBoots"}
+    },
+    {
+      "index": 12, "key": "BossFurnace", "name": "Slag King", "tint": "72,56,50", "recolor": "72,56,50", "glow": "3.5,0.77,0.1",
+      "desc": "Still warm. The flues draw better than your stove.",
+      "earn": "Fight the Furnace and see it dead.",
+      "head": {"item": "armorRaiderHelmet", "kit": {"from": "furnace", "pieces": ["crown"]}},
+      "chest": {"item": "armorRaiderOutfit", "kit": {"from": "furnace", "pieces": ["growth", "flues", "fire", "shoulder", {"piece": "coals", "scale": 1.15, "move": [0, 0, 0.1]}, {"piece": "ribs", "scale": 1.15, "move": [0, 0, 0.06]}]}},
+      "hands": {"item": "armorRaiderGloves", "kit": {"from": "furnace", "pieces": ["growthForearm", "fists"]}},
+      "feet": {"item": "armorRaiderBoots", "kit": {"from": "furnace", "pieces": ["growthLeg"]}}
+    },
+    {
+      "index": 13, "key": "BossShade", "name": "Nightfall", "tint": "40,40,46", "recolor": "40,40,46", "glow": "2.5,2.8,3.2",
+      "desc": "It hated the light. You can finally see what it was wearing.",
+      "earn": "Fight the Shade and see it dead.",
+      "head": {"item": "armorAssassinHelmet", "kit": {"from": "shade", "pieces": [{"piece": "eyes", "scale": 1.0, "move": [0, 0, 0.02]}, "wisps@Head"]}},
+      "chest": {"item": "armorAssassinOutfit", "kit": {"from": "shade", "pieces": ["shoulders", "wisps@Spine3", "cloak", "ribs"]}},
+      "hands": {"item": "armorAssassinGloves", "kit": {"from": "shade", "pieces": ["sleeves"]}},
+      "feet": {"item": "armorAssassinBoots"}
+    },
+    {
+      "index": 14, "key": "BossConductor", "name": "High Voltage", "tint": "85,90,102", "recolor": "85,90,102", "glow": "0.98,1.92,3.5",
+      "desc": "A good suit, badly earthed.",
+      "earn": "Fight the Conductor and see it dead.",
+      "head": {"item": "armorNomadHelmet", "kit": {"from": "conductor", "pieces": ["hat"]}},
+      "chest": {"item": "armorEnforcerOutfit", "kit": {"from": "conductor", "pieces": ["insulators", "cables@Spine3", "heart", "arcs0@Spine3", "arcs1@Spine3", "arcs2@Spine3"]}},
+      "hands": {"item": "armorEnforcerGloves", "kit": {"from": "conductor", "pieces": ["coil", "cables@LeftForeArm", "cables@RightForeArm"]}},
+      "feet": {"item": "armorEnforcerBoots"}
+    },
+    {
+      "index": 15, "key": "BossQuarryman", "name": "Motherlode", "tint": "130,122,110", "recolor": "130,122,110", "glow": "1.34,3.2,2.37",
+      "desc": "Half a hillside, and the good half at that.",
+      "earn": "Fight the Quarryman and see it dead.",
+      "head": {"item": "armorPrimitiveHelmet", "kit": {"from": "quarryman", "pieces": ["face", "jawbone", "teeth", "eyes"]}},
+      "chest": {"item": "armorMinerOutfit", "kit": {"from": "quarryman", "pieces": ["rockBack", "rockChest", "rockArm", "oreSpine3", "oreLeftArm"]}},
+      "hands": {"item": "armorMinerGloves", "kit": {"from": "quarryman", "pieces": ["rockFore", "oreRightForeArm", "oreLeftForeArm"]}},
+      "feet": {"item": "armorMinerBoots", "kit": {"from": "quarryman", "pieces": ["rockLeg", "oreLeftLeg"]}}
+    },
+    {
+      "index": 16, "key": "BossHollow", "name": "Old Growth", "tint": "110,115,85", "recolor": "110,115,85", "glow": "3.2,2.11,0.45",
+      "desc": "The pines have started nodding back when you walk past.",
+      "earn": "Fight the Hollow and see it dead.",
+      "head": {"item": "armorPrimitiveHelmet", "kit": {"from": "hollow", "pieces": ["antlers", "skull", "jawbone", "fangs", "eyes", "throat", "beard"]}},
+      "chest": {"item": "armorPrimitiveOutfit", "kit": {"from": "hollow", "pieces": ["growth", "boughs", "rim", "shelf", "moss", "growthArm", "roots@LeftArm", "roots@RightArm", "boughsArm", "mossArm@LeftArm", "mossArm@RightArm"]}},
+      "hands": {"item": "armorLumberjackGloves", "kit": {"from": "hollow", "pieces": ["roots@LeftForeArm", "roots@RightForeArm", "thorns"]}},
+      "feet": {"item": "armorLumberjackBoots", "kit": {"from": "hollow", "pieces": ["roots@LeftLeg", "roots@RightLeg"]}}
+    },
+    {
+      "index": 17, "key": "BossAshen", "name": "Cinder Shroud", "tint": "62,58,57", "recolor": "62,58,57", "glow": "3.4,1.02,0.24",
+      "desc": "It fell apart twice. You kept the pieces that were still glowing.",
+      "earn": "Fight the Ashen and see it dead.",
+      "head": {"item": "armorRaiderHelmet", "kit": {"from": "ashen", "pieces": ["crust", "leavesHead"]}},
+      "chest": {"item": "armorRaiderOutfit", "kit": {"from": "ashen", "pieces": ["growth", "leaves", "adrift", "growthArm", "leavesArm", "coat", {"piece": "ribs", "scale": 1.15, "move": [0, 0, 0.075]}, {"piece": "pit", "scale": 1.2, "move": [0, 0, 0.085]}]}},
+      "hands": {"item": "armorRaiderGloves", "kit": {"from": "ashen", "pieces": ["growthForearm", "leavesFore"]}},
+      "feet": {"item": "armorRaiderBoots", "kit": {"from": "ashen", "pieces": ["growthLeg"]}}
+    },
+    {
+      "index": 18, "key": "BossBuried", "name": "Sandrisen", "tint": "200,170,125", "recolor": "200,170,125", "glow": "3.2,2.37,0.96",
+      "desc": "Forty years under the desert, and it kept its shape. Shake it out before you go indoors.",
+      "earn": "Fight the Buried and see it dead.",
+      "head": {"item": "armorNomadHelmet", "kit": {"from": "buried", "pieces": ["crest", "crust"]}},
+      "chest": {"item": "armorNomadOutfit", "kit": {"from": "buried", "pieces": [{"piece": "mantle", "scale": 1.1, "move": [0, 0, 0.03]}, "shell", "fins", "shellArm", {"piece": "skirt", "scale": 1.12, "move": [0, 0, 0]}]}},
+      "hands": {"item": "armorNomadGloves", "kit": {"from": "buried", "pieces": ["growthForearm", "spade", "wrapArm"]}},
+      "feet": {"item": "armorNomadBoots", "kit": {"from": "buried", "pieces": ["shellLeg", "shellShin", "wrapLeg"]}}
+    },
+    {
+      "index": 19, "key": "BossRime", "name": "Winter's Teeth", "tint": "150,180,205", "recolor": "150,180,205", "glow": "1.34,2.56,3.2",
+      "desc": "Cut from the ice while it was still angry. It never quite melts.",
+      "earn": "Fight the Rime and see it dead.",
+      "head": {"item": "armorNomadHelmet", "kit": {"from": "rime", "pieces": ["cap", "crown", {"piece": "beard", "scale": 1.1, "move": [0, -0.02, 0.055]}]}},
+      "chest": {"item": "armorNomadOutfit", "kit": {"from": "rime", "pieces": ["glacier", "shards", {"piece": "breastplate", "scale": 1.12, "move": [0, 0, 0.075]}, "iceArm", "shardsArm", "dripArm", {"piece": "hem", "scale": 1.12, "move": [0, 0, 0]}]}},
+      "hands": {"item": "armorNomadGloves", "kit": {"from": "rime", "pieces": ["iceFore", "shardsFore", "dripFore"]}},
+      "feet": {"item": "armorNomadBoots", "kit": {"from": "rime", "pieces": ["iceLeg", "shardsLeg"]}}
+    },
+    {
+      "index": 20, "key": "BossHarvest", "name": "The Red Crown", "tint": "110,55,48", "recolor": "110,55,48", "glow": "3.4,0.15,0.07",
+      "desc": "One blood moon ended early. This is why.",
+      "earn": "Fight the Red Harvest and see it dead.",
+      "head": {"item": "armorRaiderHelmet", "kit": {"from": "harvest", "pieces": ["crown", "scalp", "skull", "jawbone", "fangs", "eyes", "throat"]}},
+      "chest": {"item": "armorRaiderOutfit", "kit": {"from": "harvest", "pieces": ["shoulder", "cloak", {"piece": "belt", "scale": 1.12, "move": [0, 0, 0]}, {"piece": "girdle", "scale": 1.15, "move": [0, 0, 0]}, {"piece": "ribs", "scale": 1.1, "move": [0, 0, 0.03]}, {"piece": "heart", "scale": 1.1, "move": [0, 0, 0.08]}]}},
+      "hands": {"item": "armorRaiderGloves", "kit": {"from": "harvest", "pieces": ["bracers"]}},
+      "feet": {"item": "armorRaiderBoots"}
+    },
+    {
+      "index": 21, "key": "BiomeForest", "name": "Undergrowth", "tint": "105,112,72", "recolor": "105,112,72", "glow": "0,0,0",
+      "desc": "Sacking, moss and a week of lying very still. The deer stopped noticing. So did the dead.",
+      "earn": "Help reclaim 3 districts in the pine forest.",
+      "head": {"item": "armorRogueHelmet", "kit": {"from": "forest", "pieces": ["hood", "hoodMoss", "ferns", "twigs"]}},
+      "chest": {"item": "armorRogueOutfit", "kit": {"from": "forest", "pieces": ["ghillie", "ghillieMoss", "ghillieSkirt", "cape", "fernsBack", "stalks", "caps", "quiver", "arrows", "fletching", "quiverStrap", "ghillieArm", "fernsArm"]}},
+      "hands": {"item": "armorRogueGloves", "kit": {"from": "forest", "pieces": ["ghillieFore@LeftForeArm", "ghillieFore@RightForeArm", "vines@LeftForeArm", "vines@RightForeArm"]}},
+      "feet": {"item": "armorRogueBoots", "kit": {"from": "forest", "pieces": ["ghillieLeg", "fernsLeg", "vines@LeftLeg", "vines@RightLeg"]}}
+    },
+    {
+      "index": 22, "key": "BiomeBurnt", "name": "Last Engine Out", "tint": "88,80,74", "recolor": "88,80,74", "glow": "3.4,1.02,0.24",
+      "desc": "The call came in and nobody came back from it. The coat still smells of the job.",
+      "earn": "Help reclaim 3 districts in the burnt forest.",
+      "head": {"item": "armorAssassinHelmet", "kit": {"from": "burnt", "pieces": ["helmet", "shield", "respirator", "filters", "maskStraps"]}},
+      "chest": {"item": "armorMinerOutfit", "kit": {"from": "burnt", "pieces": ["tanks", "tankFittings", "hose", "harness", "collar", "coat", "belt", "sleeve", "timbers", "nails", "axe", "axeHead"]}},
+      "hands": {"item": "armorAssassinGloves", "kit": {"from": "burnt", "pieces": ["bracers", "bracerStraps"]}},
+      "feet": {"item": "armorMinerBoots", "kit": {"from": "burnt", "pieces": ["shins", "shinStraps"]}}
+    },
+    {
+      "index": 23, "key": "BiomeDesert", "name": "Dust Devil", "tint": "205,175,135", "recolor": "205,175,135", "glow": "2.4,1.5,0.4",
+      "desc": "A wide hat, a borrowed blanket and a friend who rattles before you do.",
+      "earn": "Help reclaim 3 districts in the desert.",
+      "head": {"item": "armorAssassinHelmet", "kit": {"from": "desert", "pieces": ["hat", "hatFeathers", "hatBand", "scarf"]}},
+      "chest": {"item": "armorRangerOutfit", "kit": {"from": "desert", "pieces": ["shawl", "scarfTail", "poncho", "snake", "rattle", "snakeHead", "snakeEyes", "tongue", "feathers", "bedroll", "bedrollStraps", "harness", "canteens", "canteenStraps"]}},
+      "hands": {"item": "armorRangerGloves", "kit": {"from": "desert", "pieces": ["wraps", "wrapTails"]}},
+      "feet": {"item": "armorRangerBoots", "kit": {"from": "desert", "pieces": ["legWraps", "kneePads", "legFeathers"]}}
+    },
+    {
+      "index": 24, "key": "BiomeSnow", "name": "Long Winter", "tint": "150,138,125", "recolor": "150,138,125", "glow": "3.2,1.7,0.55",
+      "desc": "It was the wolf's winter, until it wasn't. The lantern is for finding the way home.",
+      "earn": "Help reclaim 3 districts in the snow.",
+      "head": {"item": "armorNomadHelmet", "kit": {"from": "snow", "pieces": ["wolf", "wolfEyes", "wolfTeeth", "wolfNose", "wolfFur"]}},
+      "chest": {"item": "armorLumberjackOutfit", "kit": {"from": "snow", "pieces": ["mantle", "cloak", "snowshoes", "lacing", "harness", "lantern", "lanternGlass", "belt", "skirt", "skirtFur", "furArm"]}},
+      "hands": {"item": "armorNomadGloves", "kit": {"from": "snow", "pieces": ["mitts", "furFore", "thongs@LeftForeArm", "thongs@RightForeArm"]}},
+      "feet": {"item": "armorLumberjackBoots", "kit": {"from": "snow", "pieces": ["mukluks", "furLeg", "thongs@LeftLeg", "thongs@RightLeg"]}}
+    },
+    {
+      "index": 25, "key": "BiomeWasteland", "name": "Dead Zone", "tint": "110,112,96", "recolor": "110,112,96", "glow": "1.3,3.2,0.35",
+      "desc": "Every warning sign you ignored, bolted on. What's in the tank is still warm.",
+      "earn": "Help reclaim 3 districts in the wasteland.",
+      "head": {"item": "armorAssassinHelmet", "kit": {"from": "wasteland", "pieces": ["mask", "lenses", "maskMetal", "canisters", "hardhat", "crest", "lamp", "lampGlass"]}},
+      "chest": {"item": "armorCommandoOutfit", "kit": {"from": "wasteland", "pieces": ["sign", "signBack", "bolts", "harness", "reactor", "ooze", "hoses", "aerial", "geiger", "geigerDial", "apron", "belt", "tyres", "rebar"]}},
+      "hands": {"item": "armorNomadGloves", "kit": {"from": "wasteland", "pieces": ["bracers", "bracerStraps"]}},
+      "feet": {"item": "armorCommandoBoots", "kit": {"from": "wasteland", "pieces": ["greaves", "knees", "greaveStraps"]}}
+    },
+    {
+      "index": 26, "key": "Threadbare", "name": "Threadbare", "tint": "140,44,36", "recolor": "150,112,92", "glow": "3.4,1.3,0.25",
+      "desc": "Somebody's best sweater, before. No back to it, no sides, and still the warmest thing left in the county.",
+      "earn": "Help reclaim 15 districts.",
+      "head": "armorPreacherHelmet",
+      "chest": {"base": "body", "textures": {"_Albedo": "textures/threadbare_{sex}_body.png", "_NormalMap": "textures/threadbare_{sex}_body_n.png", "_Masks": "textures/threadbare_{sex}_body_masks.png"}, "kit": {"from": "knit", "pieces": ["jumper", "trousers", "belt", "buckle", "pouches", "studs", "napeCord", "casings", "thighRig", "holster", "sidearm"]}},
+      "hands": {"base": "hands", "icon": "clothingGlovesT1", "kit": {"from": "knit", "pieces": ["wraps", "bangles"]}},
+      "feet": {"item": "armorNomadBoots", "kit": {"from": "knit", "pieces": ["legWarmers", "kneePlate", "kneeStraps"]}}
+    },
+    {
+      "index": 27, "key": "Samurai", "name": "Last Retainer", "tint": "70,52,48", "recolor": "70,52,48", "glow": "3.2,0.9,0.25",
+      "desc": "He was told to hold the gate. Nobody ever came back to tell him it was over.",
+      "earn": "Kill 50 zombies in one blood moon without dying.",
+      "head": {"item": "armorRogueHelmet", "kit": {"from": "samurai", "pieces": ["kabuto", "kabutoGold", "shikoro", "crescent", "face", "eyes", "menpo", "teeth", "whiskers"]}},
+      "chest": {"item": "armorRogueOutfit", "kit": {"from": "samurai", "pieces": ["throat", "dou", "douStraps", "rivets", "wound", "ribs", "arrows", "fletching", "sash", "sashEnds", "kusazuri", "pole", "poleBracket", "banner", "saya", "sayaFittings", "sayaCord", "wakizashi", "wakizashiFittings", "wakizashiCord", "sode", "sodeCap", "sodeCord", "haidate"]}},
+      "hands": {"item": "armorRogueGloves", "kit": {"from": "samurai", "pieces": ["kote", "koteSplints", "koteStraps"]}},
+      "feet": {"item": "armorRogueBoots", "kit": {"from": "samurai", "pieces": ["suneate", "suneateRibs", "kneePlates", "suneateStraps"]}}
+    }
+  ]
+}

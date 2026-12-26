@@ -453,6 +453,13 @@ namespace Attrition
             Log.Out("[Attrition] Boss models read");
         }
 
+        /// <summary>A boss's colour, normal and RMOE textures, for the costumes made of its pieces. Null if they can't be read.</summary>
+        internal static Texture2D[] SkinOf(string name)
+        {
+            Kit k = Kit.Get(name);
+            return k == null ? null : new[] { k.Colour, k.Normal, k.Rmoe };
+        }
+
         private class Kit
         {
             public class Piece

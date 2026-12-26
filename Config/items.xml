@@ -488,4 +488,7 @@
 	<set xpath="/items/item[@name='foodCornBread']//triggered_effect[@cvar='$foodAmountAdd' and @operation='add']/@value">15</set>
 	<set xpath="/items/item[@name='foodGrilledMeat']//triggered_effect[@cvar='$foodAmountAdd' and @operation='add']/@value">20</set>
 	<set xpath="/items/item[@name='foodBoiledMeat']//triggered_effect[@cvar='$foodAmountAdd' and @operation='add']/@value">20</set>
+
+	<!-- Costumes and the katana. -->
+	<include filename="costumes.xml"/>
 </configs>

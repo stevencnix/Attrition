@@ -95,6 +95,7 @@ namespace Attrition
                 Announce(w, "won", Loc.Format("attritionMilestoneWon", "The county is reclaimed. Day {0}, {1} zombies put down. Type atgoal for the full record.",
                     GameUtils.WorldTimeToDays(w.worldTime), ZombiesKilled));
             Save();
+            CostumeRewards.OnReclaimed(w, key, zone);
         }
 
         private static void Announce(World w, string id, string text)

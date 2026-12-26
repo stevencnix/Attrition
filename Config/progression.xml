@@ -111,4 +111,13 @@
 	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingElectrician']/effect_group">
 		<passive_effect name="RecipeTagUnlocked" operation="base_set" level="95,100" value="1" tags="attritionApplianceOutlet,attritionElectricStove,attritionElectricForge,attritionElectricChemistryStation"/>
 	</append>
+
+	<!-- The katana: learned from the same magazines as the machete, a little later. -->
+	<insertAfter xpath="/progression/crafting_skills/crafting_skill[@name='craftingBlades']/display_entry[@item='meleeWpnBladeT3Machete']">
+		<display_entry item="meleeWpnBladeT3AttrKatana" unlock_level="45,51,57,63,69,75"/>
+	</insertAfter>
+	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingBlades']/effect_group">
+		<passive_effect name="RecipeTagUnlocked" operation="base_set" level="45,75" value="1" tags="meleeWpnBladeT3AttrKatana"/>
+		<passive_effect name="CraftingTier" operation="base_add" level="51,57,63,69,75" value="1,2,3,4,5" tags="meleeWpnBladeT3AttrKatana"/>
+	</append>
 </configs>
