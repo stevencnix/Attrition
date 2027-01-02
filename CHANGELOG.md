@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.3
+- **Lines stuck in the chat, again.** 0.13.2 hid them only if the game agreed that nobody had the chat open, and for some players it doesn't. A line is now switched off 8 seconds after it came, whatever the game says, unless the cursor really is in the chat box. Opening the chat still shows the last lines. If the game would have left one up, `[Attrition] Chat stuck` in that player's log says why.
+
 ## 0.13.2
 **The server and every player need this version.** It can't be mixed with older ones.
 
