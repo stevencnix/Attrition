@@ -1,65 +1,72 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 
 namespace Attrition
 {
     /// <summary>
-    /// Chat lines on the left of the screen (who joined, who died) should fade after 7 s, but players have had one stay
-    /// for good. The game keeps them up for as long as it thinks the chat window is open, and can't fade them if that part
-    /// of its interface stops updating. This is a backstop for both: once a line's time is up and nobody is
-    /// typing, it's hidden, and the log says what state the game was in ([Attrition] Chat stuck: ...).
+    /// Chat lines on the left of the screen (who joined, who died) should fade after 7 s, but some players have had one
+    /// stay for good. The game keeps them up for as long as it thinks the chat window is open, whether or not it is. So
+    /// this asks the game nothing: 8 s after the last line the text is switched off, unless the cursor really is in the
+    /// chat box. The log says what state the game was in if it would have left the line up ([Attrition] Chat stuck: ...).
     /// </summary>
     public static class ChatFade
     {
-        private static XUiC_ChatOutput output;
+        private static readonly List<XUiC_ChatOutput> outputs = new List<XUiC_ChatOutput>(); // more than one after leaving and joining again
         private static float since;
-        private static bool stuck;
+        private static bool off;
         private static int logged;
 
         public static void Heard(XUiC_ChatOutput o)
         {
-            output = o;
-            since = Time.time;
-            stuck = false;
-            if (o.txtOutput?.label != null) SetAlpha(o.txtOutput.label, 1f); // in case it was hidden here
+            if (!outputs.Contains(o)) outputs.Add(o);
+            since = Time.unscaledTime;
+            if (off) Show(true);
         }
 
-        private static void SetAlpha(UILabel l, float a) { Color c = l.color; c.a = a; l.color = c; }
+        /// <summary>Somebody is really typing: the cursor is in a text box that is part of the chat window, and it can be seen.</summary>
+        public static bool Typing()
+        {
+            UIInput box = UIInput.selection;
+            if (box == null || !box.gameObject.activeInHierarchy) return false;
+            foreach (XUiC_ChatOutput o in outputs)
+            {
+                Transform chat = o.xui?.FindWindowGroupByName(XUiC_Chat.ID)?.GetChildByType<XUiC_Chat>()?.ViewComponent?.UiTransform;
+                if (chat != null && box.transform.IsChildOf(chat)) return true;
+            }
+            return false;
+        }
 
-        /// <summary>Somebody is really typing: the chat is the window that has the mouse and keyboard.</summary>
-        private static bool Typing(GUIWindowManager wm) => wm.modalWindow != null && wm.modalWindow.Id == XUiC_Chat.ID && wm.IsWindowOpen(XUiC_Chat.ID);
+        private static void Show(bool on)
+        {
+            off = !on;
+            foreach (XUiC_ChatOutput o in outputs)
+                if (o.txtOutput?.label != null) o.txtOutput.label.enabled = on;
+        }
 
         public static void OnUpdate(ref ModEvents.SGameUpdateData _data)
         {
-            UILabel label = output?.txtOutput?.label;
-            GUIWindowManager wm = output?.xui?.playerUI?.windowManager;
-            if (label == null || wm == null) { output = null; stuck = false; return; }
-            if (Typing(wm)) { since = Time.time; stuck = false; return; }
-            if (Time.time - since < output.fadeoutWaitTime + output.fadeoutDuration + 1f) return;
-            if (!stuck)
+            outputs.RemoveAll(o => o?.txtOutput?.label == null); // its world is closed
+            if (outputs.Count == 0) { off = false; return; }
+            if (Typing()) { since = Time.unscaledTime; if (off) Show(true); return; } // the last lines come back while you type, as in the game
+            if (!outputs.Exists(o => o.txtOutput.label.gameObject.activeInHierarchy)) { since += Time.unscaledDeltaTime; return; } // the whole screen layout is hidden (just spawned, F7): the game's own timer waits too
+            XUiC_ChatOutput last = outputs[outputs.Count - 1];
+            if (off || Time.unscaledTime - since < last.fadeoutWaitTime + last.fadeoutDuration + 1f) return;
+            foreach (XUiC_ChatOutput o in outputs)
             {
-                if (label.color.a < 0.05f) return;
-                stuck = true;
-                if (logged++ < 5)
-                    Log.Warning($"[Attrition] Chat stuck: {Time.time - since:0.0} s old, alpha {label.color.a:0.##} (set to {output.txtOutput.Alpha:0.##}), time left {output.currentWaitTime:0.0}, " +
-                                $"chat window open {wm.IsWindowOpen(XUiC_Chat.ID)}, modal '{wm.modalWindow?.Id}', output showing {output.windowGroup?.isShowing}. Hiding it.");
+                if (o.txtOutput.label.color.a < 0.05f || logged >= 5) continue;
+                logged++;
+                GUIWindowManager wm = o.xui?.playerUI?.windowManager;
+                Log.Warning($"[Attrition] Chat stuck: alpha {o.txtOutput.label.color.a:0.##} (set to {o.txtOutput.Alpha:0.##}), time left {o.currentWaitTime:0.0}, chat window open {wm?.IsWindowOpen(XUiC_Chat.ID)}, " +
+                            $"modal '{wm?.modalWindow?.Id}', output showing {o.windowGroup?.isShowing}, text box '{UIInput.selection?.name}', {outputs.Count} chat outputs. Switched it off.");
             }
-            SetAlpha(label, 0f);
+            Show(false);
         }
-
-        /// <summary>After the game has set it for this frame.</summary>
-        public static void Hold(XUiC_ChatOutput o) { if (stuck && o == output) o.txtOutput.Alpha = 0f; }
     }
 
     [HarmonyPatch(typeof(XUiC_ChatOutput), nameof(XUiC_ChatOutput.addMessage))]
     public static class Patch_ChatHeard
     {
         public static void Postfix(XUiC_ChatOutput __instance) { if (ThreadManager.IsMainThread()) ChatFade.Heard(__instance); }
-    }
-
-    [HarmonyPatch(typeof(XUiC_ChatOutput), nameof(XUiC_ChatOutput.Update))]
-    public static class Patch_ChatHold
-    {
-        public static void Postfix(XUiC_ChatOutput __instance) => ChatFade.Hold(__instance);
     }
 }
