@@ -83,7 +83,7 @@ namespace Attrition
             if (p == null) return;
             if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) { StorageLog.Line("merged view skipped: remote client"); return; }
 
-            List<TEFeatureStorage> boxes = CraftFromStorage.Boxes(p);
+            List<TEFeatureStorage> boxes = CraftFromStorage.OwnBoxes(p);
             if (!boxes.Contains(te)) { StorageLog.Line($"merged view skipped: crate at {te.ToWorldPos()} is not in your land claim (or not player-placed)"); return; }
 
             parts.Clear();

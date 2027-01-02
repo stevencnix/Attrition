@@ -19,7 +19,8 @@ namespace Attrition
     /// You're told at half the limit, told plainly with the numbers at 80%, and at the limit the boss sets out
     /// from a few hundred metres off: you hear from where and how far. It doesn't set out sooner than graceMinutes
     /// after the plain warning, and walks to you, so there are minutes between each warning and the fight.
-    /// Afterwards that tally starts again from nothing, and nothing more comes for it for cooldownDays.
+    /// Afterwards that tally starts again from nothing, and nothing more comes for it until the next
+    /// blood moon (untilMoon), or for cooldownDays if that's off or there are no blood moons.
     /// A sent boss is a Bosses.Record with Sent set; it isn't saved, and gives up after a day or if you die.
     /// Server side.
     /// </summary>
@@ -32,12 +33,12 @@ namespace Attrition
         /// <summary>Settings fills these from settings.xml.</summary>
         public static readonly Dictionary<Why, Rule> Rules = new Dictionary<Why, Rule>
         {
-            [Why.Hunting] = new Rule { Kind = BossKind.Minotaur, Limit = 12, Days = 2 },
-            [Why.Logging] = new Rule { Kind = BossKind.Hollow, Limit = 120, Days = 2 },
-            [Why.Mining] = new Rule { Kind = BossKind.Buried, Limit = 800, Days = 2 },
-            [Why.Burning] = new Rule { Kind = BossKind.Ashen, Limit = 40, Days = 2 },
-            [Why.Rotting] = new Rule { Kind = BossKind.Matron, Limit = 30, Days = 0 },
-            [Why.Gunfire] = new Rule { Kind = BossKind.Caller, Limit = 150, Days = 0.25f },
+            [Why.Hunting] = new Rule { Kind = BossKind.Minotaur, Limit = 6, Days = 2 },
+            [Why.Logging] = new Rule { Kind = BossKind.Hollow, Limit = 60, Days = 2 },
+            [Why.Mining] = new Rule { Kind = BossKind.Buried, Limit = 400, Days = 2 },
+            [Why.Burning] = new Rule { Kind = BossKind.Ashen, Limit = 20, Days = 2 },
+            [Why.Rotting] = new Rule { Kind = BossKind.Matron, Limit = 15, Days = 0 },
+            [Why.Gunfire] = new Rule { Kind = BossKind.Caller, Limit = 75, Days = 0.25f },
         };
 
         private const float StartFrom = 400f, StopAt = 30f, Pace = 1.5f, BaseReach = 40f;
@@ -65,6 +66,17 @@ namespace Attrition
 
         private static bool Active => Settings.Bosses && Settings.Provoked && Registry.Loaded;
 
+        private const ulong NextMoon = ulong.MaxValue; // CoolUntil: until Rested
+        private static bool ToMoon => Settings.ProvokedUntilMoon && AIDirectorBloodMoonComponent.BloodMoonFrequency > 0;
+        private static bool Resting(World w, Tally t) => t.CoolUntil == NextMoon ? ToMoon : w.worldTime < t.CoolUntil;
+
+        /// <summary>A blood moon has begun: every one of them can be provoked again.</summary>
+        public static void Rested()
+        {
+            if (!Settings.ProvokedUntilMoon) return;
+            foreach (var all in tallies.Values) foreach (Tally t in all.Values) t.CoolUntil = 0;
+        }
+
         // ---- What players do ----
 
         /// <summary>Server: one more of this for that player.</summary>
@@ -73,7 +85,7 @@ namespace Attrition
             if (!Active || p == null || !Rules[why].On) return;
             World w = p.world;
             Tally t = Of(Registry.PlayerId(p), why);
-            if (w.worldTime < t.CoolUntil || t.Stage == 3) return; // resting, or it's already on its way
+            if (Resting(w, t) || t.Stage == 3) return; // resting, or it's already on its way
             ulong hour = w.worldTime / Hour;
             Bucket b = t.Seen.LastOrDefault();
             if (b == null || b.Hour != hour || b.Town != town) t.Seen.Add(b = new Bucket { Hour = hour, Town = town });
@@ -191,7 +203,7 @@ namespace Attrition
                 {
                     if (!rule.Value.On) continue;
                     Tally t = Of(id, rule.Key);
-                    if (t.Stage == 3 || w.worldTime < t.CoolUntil) continue;
+                    if (t.Stage == 3 || Resting(w, t)) continue;
                     float n = Count(w, p, rule.Key, t), of = rule.Value.Limit;
                     // Falling back below it re-arms a warning, with room so it isn't said again for every one.
                     if (t.Stage >= 2 && n < of * 0.7f) t.Stage = 1;
@@ -290,7 +302,7 @@ namespace Attrition
             if (w.GetEntity(r.For) is EntityPlayer p)
             {
                 id = Registry.PlayerId(p);
-                if (killed) Tell(p, Loc.Format("attritionProvokedDead", "{0} is dead. Nothing more will come for that for {1} days.", Bosses.Name(r), Settings.ProvokedCooldownDays));
+                if (killed) Tell(p, ToMoon ? Loc.Format("attritionProvokedDeadMoon", "{0} is dead. Nothing more will come for that until the next blood moon.", Bosses.Name(r)) : Loc.Format("attritionProvokedDead", "{0} is dead. Nothing more will come for that for {1} days.", Bosses.Name(r), Settings.ProvokedCooldownDays));
             }
             Bosses.All.Remove(r);
             if (r.Marked) BossMap.TellDead(r.Kind, r.MarkPos); // off everyone's map
@@ -299,7 +311,7 @@ namespace Attrition
             Tally t = Of(id, r.Cause);
             t.Seen.Clear();
             t.Stage = 0;
-            t.CoolUntil = w.worldTime + (ulong)(Settings.ProvokedCooldownDays * Day);
+            t.CoolUntil = ToMoon ? NextMoon : w.worldTime + (ulong)(Settings.ProvokedCooldownDays * Day);
         }
 
         // ---- What each says ----
@@ -362,7 +374,7 @@ namespace Attrition
             foreach (var rule in Rules)
             {
                 Tally t = Of(id, rule.Key);
-                string state = !rule.Value.On ? "off" : t.Stage == 3 ? "sent" : w.worldTime < t.CoolUntil ? $"resting {(t.CoolUntil - w.worldTime) / (float)Day:0.0} days" : $"{Count(w, p, rule.Key, t):0} of {rule.Value.Limit:0}";
+                string state = !rule.Value.On ? "off" : t.Stage == 3 ? "sent" : Resting(w, t) ? t.CoolUntil == NextMoon ? "resting until the next blood moon" : $"resting {(t.CoolUntil - w.worldTime) / (float)Day:0.0} days" : $"{Count(w, p, rule.Key, t):0} of {rule.Value.Limit:0}";
                 yield return $"  {rule.Key} ({rule.Value.Kind}): {state}";
             }
         }

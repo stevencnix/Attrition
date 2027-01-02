@@ -6,8 +6,8 @@ using UnityEngine.Scripting;
 namespace Attrition
 {
     /// <summary>
-    /// The six that belong to no town. One lives deep in each biome, away from every district, and is gone for
-    /// good when it's dead. The Red Harvest is out there only on a blood moon, from the second on: it doesn't come
+    /// The six that belong to no town. One lives deep in each biome, away from every district, and once dead
+    /// is gone until the next blood moon. The Red Harvest is out there only on a blood moon, from the second on: it doesn't come
     /// to you, it's on everyone's map, and killing it ends the night. Bosses calls this.
     ///   Hollow (pine forest): roots take hold where you stood. Keep moving. Axes and fire hurt it most.
     ///   Ashen (burnt forest): blinds with ash, and twice falls to heaps. Break the one that glows before it rises.
@@ -50,9 +50,9 @@ namespace Attrition
             bool added = false;
             foreach (var home in homes)
             {
-                if (all.Any(r => r.Kind == home.Key && !r.Test)) continue;
+                if (all.Any(r => r.Kind == home.Key && !r.Test && !r.Sent && !r.Old)) continue;
                 if (!Place(w, biomes, home.Value, out Vector3 at)) continue;
-                all.Add(new Bosses.Record { Id = all.Count == 0 ? 1 : all.Max(r => r.Id) + 1, Kind = home.Key, Pos = at });
+                all.Add(new Bosses.Record { Id = Bosses.NextId(), Kind = home.Key, Pos = at });
                 added = true;
                 Log.Out($"[Attrition] Boss: the {home.Key} lives at {at.x:0},{at.z:0}");
             }
@@ -157,6 +157,17 @@ namespace Attrition
         {
             AIDirectorBloodMoonComponent bm = w.aiDirector?.BloodMoonComponent;
             Bosses.Record r = all.Find(x => x.Moon && !x.Dead);
+            if (bm != null && bm.BloodMoonActive && bm.bmDay != moonDay)
+            {
+                moonDay = bm.bmDay;
+                moons++;
+                moonDue = 0f;
+                Provoked.Rested();
+                if (Bosses.Return() > 0)
+                    foreach (EntityPlayer q in w.GetPlayers())
+                        if (Alive(q)) GameManager.ShowTooltipMP(q, Loc.Get("attritionBossReturn", "The blood moon has raised the bosses you put down. They'll be out there when it's over."));
+                Registry.Save();
+            }
             bool night = bm != null && bm.BloodMoonActive && Settings.BossesMoon;
             if (!night && !forced)
             {
@@ -168,13 +179,6 @@ namespace Attrition
                     if (Alive(q)) GameManager.ShowTooltipMP(q, Loc.Get("attritionBossMoonGone", "The Red Harvest is gone with the night. It'll be back with the next blood moon."));
                 Log.Out("[Attrition] The Red Harvest left with the blood moon");
                 return;
-            }
-            if (night && bm.bmDay != moonDay)
-            {
-                moonDay = bm.bmDay;
-                moons++;
-                moonDue = 0f;
-                Registry.Save();
             }
             if (!forced && (moons < 2 || moonDone == moonDay)) return;
             if (r != null)

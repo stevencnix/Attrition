@@ -14,7 +14,8 @@ namespace Attrition
     /// Bosses. Every real town and city has one that holds a district there, which can't be reclaimed while
     /// it lives; a few more roam from district to district with an escort. Like a revenant, a boss nobody is
     /// near is only a record (Attrition_world.xml); it's put in the world as you come close, with the health
-    /// it had. Killed is dead for good, and the town it died in forgets two stages of what it learned.
+    /// it had. Killed is dead until the next blood moon, when Return puts a new one somewhere else (Bosses, comeBack),
+    /// and the town it died in forgets two stages of what it learned.
     ///   Warden: armoured in front (85% off) until explosives break it. Get behind it.
     ///   Caller: keeps away from you and screams for the district every 20 s while it sees you.
     ///   Stalker: follows your trail, and twice in a fight it runs to heal. If it has nowhere to run, it stays.
@@ -31,6 +32,7 @@ namespace Attrition
             public int Id;
             public BossKind Kind;
             public bool Roams, City, Dead, Test; // Test: put there from the console, never saved
+            public bool Old;         // dead, and another has taken its place: kept to take its marker off the map of whoever was away
             public bool Moon;        // tonight's: not saved either
             public bool Sent;        // Provoked: after one player, For, for what they did, Cause. Not saved
             public int For = -1;
@@ -117,20 +119,23 @@ namespace Attrition
             Log.Out($"[Attrition] Bosses: {All.Count(r => !r.Roams)} hold towns, {All.Count(r => r.Roams)} roam");
         }
 
-        /// <summary>Who is who and where, for those nobody has hurt yet. BossPlaces decides; a town's boss may move within it.</summary>
-        private static void Deal()
+        /// <summary>Who is who and where, for those nobody has hurt yet. BossPlaces decides; a town's boss may move within it.
+        /// only: just these, and everyone else stays who they are.</summary>
+        private static void Deal(List<Record> only = null)
         {
+            bool Dealt(Record r) => !r.Wild && !r.Sent && !r.Test && !r.Moon && !r.Old;
+            bool Stays(Record r) => only != null ? !only.Contains(r) && !r.Dead : r.Dead || r.Health < 1f || r.Noted;
             var open = new Dictionary<BossPlaces.Spot, KeyValuePair<Record, long[]>>();
             foreach (Record r in All)
             {
-                if (r.Dead || r.Health < 1f || r.Wild || r.Noted || r.Sent) continue;
+                if (!Dealt(r) || (only != null ? !only.Contains(r) : Stays(r))) continue;
                 Hive.Town town = r.Roams ? null : Hive.Towns.FirstOrDefault(t => t.Districts.Contains(r.Home));
                 long[] free = town == null ? new[] { r.Home } : town.Districts.Where(k => Registry.Districts.ContainsKey(k) && !Registry.Reclaimed.Contains(k)).ToArray();
                 var spot = new BossPlaces.Spot { Roams = r.Roams, Now = Registry.Districts.TryGetValue(r.Home, out Zone z) ? z : Zone.Default };
                 foreach (long k in free) if (Registry.Districts.TryGetValue(k, out Zone has)) spot.Can.Add(has);
                 open[spot] = new KeyValuePair<Record, long[]>(r, free);
             }
-            BossPlaces.Deal(open.Keys.ToList(), All.Where(r => !r.Wild && !r.Sent && (r.Dead || r.Health < 1f || r.Noted)).Select(r => r.Kind), new System.Random());
+            BossPlaces.Deal(open.Keys.ToList(), All.Where(r => Dealt(r) && Stays(r)).Select(r => r.Kind), new System.Random());
             foreach (var o in open)
             {
                 Record r = o.Value.Key;
@@ -141,6 +146,52 @@ namespace Attrition
                 r.Home = better[Random.Range(0, better.Length)];
                 r.Pos = Contracts.CenterOf(r.Home);
             }
+        }
+
+        /// <summary>They come back with the blood moon, if there are any.</summary>
+        public static bool ComeBack => Settings.BossesComeBack && AIDirectorBloodMoonComponent.BloodMoonFrequency > 0;
+
+        /// <summary>One no other has. 900 is the Red Harvest's, and from 1000 on they're from the console.</summary>
+        public static int NextId()
+        {
+            int id = 1;
+            while (id == 900 || All.Any(r => r.Id == id)) id++;
+            return id;
+        }
+
+        /// <summary>A blood moon has begun: for every dead boss there's a new one. A town's holds another district there, unless
+        /// the whole town is reclaimed; a biome's lives somewhere else in it. Returns how many.</summary>
+        public static int Return()
+        {
+            if (!Settings.BossesComeBack) return 0;
+            var back = new List<Record>();
+            int before = All.Count(r => !r.Dead);
+            foreach (Record r in All.Where(r => r.Dead && !r.Old && !r.Test && !r.Moon && !r.Sent).ToList())
+            {
+                if (r.Wild) { if (Settings.BossesWild) r.Old = true; continue; } // Populate sees to these
+                long home;
+                if (r.Roams) { if (!Pick(Vector3.zero, float.MaxValue, out home)) continue; }
+                else
+                {
+                    long[] free = Hive.Towns.FirstOrDefault(t => t.Districts.Contains(r.Home))?.Districts.Where(k => Registry.Districts.ContainsKey(k) && !Registry.Reclaimed.Contains(k)).ToArray();
+                    if (free == null || free.Length == 0) continue;
+                    home = free[Random.Range(0, free.Length)];
+                }
+                r.Old = true;
+                var fresh = new Record { Id = NextId(), Roams = r.Roams, City = r.City, Home = home, Pos = Contracts.CenterOf(home) };
+                All.Add(fresh);
+                back.Add(fresh);
+            }
+            if (back.Count > 0) Deal(back);
+            BossWilds.Populate(All);
+            // Only those somebody may still have on their map, and not for ever.
+            All.RemoveAll(r => r.Old && !r.Noted && !r.Marked);
+            List<Record> old = All.Where(r => r.Old).ToList();
+            for (int i = 0; i < old.Count - 100; i++) All.Remove(old[i]);
+            warned.Clear();
+            int n = All.Count(r => !r.Dead) - before;
+            Log.Out($"[Attrition] Bosses: the blood moon brought {n} back");
+            return n;
         }
 
         private static bool Pick(Vector3 near, float within, out long key)
@@ -309,6 +360,7 @@ namespace Attrition
             if (!(EntityFactory.CreateEntity(classId, pos, new Vector3(0f, Random.Range(0f, 360f), 0f)) is EntityAlive e)) return false;
             e.SetSpawnerSource(EnumSpawnerSource.Dynamic); // the record is the boss, not the chunk
             w.SpawnEntityInWorld(e);
+            e.ResetDespawnTime();
             float more = Settings.BossesHealth * (r.City ? 1.6f : r.Roams || r.Moon || r.Sent ? 1.3f : 1f);
             r.Full = e.GetMaxHealth() * more;
             e.Buffs.SetCustomVar("attritionBossHP", more - 1f);
@@ -342,6 +394,7 @@ namespace Attrition
                 return;
             }
             if (e.IsDead()) { Killed(w, r, e); return; }
+            e.ResetDespawnTime(); // the game lets go of what's 48 m off and hasn't seen anybody; this puts it away itself, below
             float now = Time.time;
             EntityPlayer prey = Keep(w, r, e, now);
             if (!r.Ready)
@@ -472,7 +525,11 @@ namespace Attrition
             if (r.Marked) BossMap.TellDead(r.Kind, r.MarkPos);
             Hive.Town t = Hive.At(e.position);
             Hive.Drop(t, 2);
-            string text = t != null
+            string text = ComeBack
+                ? t != null
+                    ? Loc.Format("attritionBossDeadTownMoon", "{0} is dead, until the next blood moon. The zombies here have lost their edge.", Name(r))
+                    : Loc.Format("attritionBossDeadUntilMoon", "{0} is dead, until the next blood moon.", Name(r))
+                : t != null
                 ? Loc.Format("attritionBossDeadTown", "{0} is dead, and it isn't coming back. The zombies here have lost their edge.", Name(r))
                 : Loc.Format("attritionBossDead", "{0} is dead, and it isn't coming back.", Name(r));
             foreach (EntityPlayer p in w.GetPlayers())
@@ -579,7 +636,7 @@ namespace Attrition
         private static XElement List() => new XElement("Bosses", new XAttribute("kinds", BossPlaces.Kinds), new XAttribute("places", 1), All.Where(r => !r.Test && !r.Moon && !r.Sent).Select(r => new XElement("B",
             new XAttribute("id", r.Id), new XAttribute("kind", (int)r.Kind), new XAttribute("home", r.Home),
             new XAttribute("x", r.Pos.x.ToString("0", CultureInfo.InvariantCulture)), new XAttribute("z", r.Pos.z.ToString("0", CultureInfo.InvariantCulture)),
-            new XAttribute("health", r.Health), r.Roams ? new XAttribute("roams", 1) : null, r.City ? new XAttribute("city", 1) : null, r.Dead ? new XAttribute("dead", 1) : null,
+            new XAttribute("health", r.Health), r.Roams ? new XAttribute("roams", 1) : null, r.City ? new XAttribute("city", 1) : null, r.Dead ? new XAttribute("dead", 1) : null, r.Old ? new XAttribute("old", 1) : null,
             r.Noted ? new XAttribute("nx", r.NotePos.x.ToString("0", CultureInfo.InvariantCulture)) : null, r.Noted ? new XAttribute("nz", r.NotePos.z.ToString("0", CultureInfo.InvariantCulture)) : null,
             r.Marked ? new XAttribute("mx", r.MarkPos.x.ToString("0", CultureInfo.InvariantCulture)) : null, r.Marked ? new XAttribute("mz", r.MarkPos.z.ToString("0", CultureInfo.InvariantCulture)) : null)));
 
@@ -603,7 +660,7 @@ namespace Attrition
                 {
                     Id = (int)b.Attribute("id"), Kind = (BossKind)(int)b.Attribute("kind"), Home = (long)b.Attribute("home"),
                     Pos = new Vector3((float)b.Attribute("x"), 0f, (float)b.Attribute("z")), Health = (float?)b.Attribute("health") ?? 1f,
-                    Roams = b.Attribute("roams") != null, City = b.Attribute("city") != null, Dead = b.Attribute("dead") != null,
+                    Roams = b.Attribute("roams") != null, City = b.Attribute("city") != null, Dead = b.Attribute("dead") != null, Old = b.Attribute("old") != null,
                     Noted = b.Attribute("nx") != null, NotePos = new Vector3((float?)b.Attribute("nx") ?? 0f, 0f, (float?)b.Attribute("nz") ?? 0f),
                     Marked = b.Attribute("mx") != null, MarkPos = new Vector3((float?)b.Attribute("mx") ?? 0f, 0f, (float?)b.Attribute("mz") ?? 0f),
                 });
@@ -630,7 +687,7 @@ namespace Attrition
 
         public static IEnumerable<string> Report(EntityPlayer p)
         {
-            yield return $"Bosses: {All.Count(r => !r.Dead)} alive, {All.Count(r => r.Dead && !r.Test)} dead";
+            yield return $"Bosses: {All.Count(r => !r.Dead)} alive, {All.Count(r => r.Dead && !r.Test && !r.Old)} dead";
             foreach (Record r in All.Where(r => !r.Dead).OrderBy(r => p != null ? (r.Pos - p.position).sqrMagnitude : r.Id))
                 yield return $"  #{r.Id} {r.Kind}{(r.Test ? ", test" : r.Moon ? ", blood moon" : r.Sent ? $", sent for {r.Cause}" : r.Wild ? ", wild" : r.Roams ? ", roaming" : r.City ? ", city" : ", town")} at {r.Pos.x:0},{r.Pos.z:0}" +
                     (p != null ? $", {new Vector2(r.Pos.x - p.position.x, r.Pos.z - p.position.z).magnitude:0} m {MovingHerds.Direction(r.Pos - p.position)}" : "") +

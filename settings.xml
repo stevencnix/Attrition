@@ -107,8 +107,9 @@
 
 	<!-- Bosses (needs Hive, which knows the towns). Every town and city has one holding a district, which can't
 	     be reclaimed until it's dead; roaming more wander between districts with an escort from the area they
-	     are in. They're placed once, when a world first has them. Killed is dead for good, and the town it
-	     dies in forgets two stages. Ten kinds, each in districts that suit it, every one before any comes twice.
+	     are in. They're placed once, when a world first has them. Killed is dead until the next blood moon, and the
+	     town it dies in forgets two stages. comeBack: each blood moon puts a new boss somewhere else for every dead one
+	     (not in a town that is all reclaimed); they show up once the night is over. false = dead for good. Ten kinds, each in districts that suit it, every one before any comes twice.
 	     biomes: one more lives deep in each biome, far from any town. bloodMoon: the Red Harvest comes with every
 	     blood moon from the second on, somewhere out in the world and on everyone's map; killing it ends the
 	     night. notes: notes in the loot tell where a boss is and how to kill it. health multiplies theirs (9000 to 22500 by
@@ -118,7 +119,7 @@
 	     fast, 0 = never. ranged: some have an attack from a distance. shutTraders: a trader with a boss within
 	     60 m, or a hunting one within 120 m, closes and puts you out. armour: explosive damage that breaks a Warden's front. Console: atboss;
 	     atboss spawn butcher (or any other kind) puts one near you to try, not saved; atboss note drops a note; atboss moon sends out the Red Harvest. -->
-	<Bosses enabled="true" roaming="3" biomes="true" bloodMoon="true" notes="true" health="1" toughness="1" damage="2" heal="1" ranged="true" shutTraders="true" armour="1500" />
+	<Bosses enabled="true" roaming="3" biomes="true" bloodMoon="true" notes="true" health="1" toughness="1" damage="2" heal="1" ranged="true" shutTraders="true" armour="1500" comeBack="true" />
 
 	<!-- Provoked bosses (needs Bosses). Each player has a tally for each of these, over the last `days` game days:
 	     Hunting: animals killed (not zombie ones): the Minotaur, the game's great boar, which charges and calls wolves.
@@ -128,16 +129,17 @@
 	     At half the limit you're told something has noticed; at 80% you're told plainly, with the numbers. At the limit,
 	     and no sooner than graceMinutes (real) after that plain warning, the boss sets out 400 m away and walks to you
 	     (about 4 minutes): you're told from where. It isn't saved, and gives up after a game day or if you die.
-	     Afterwards that tally starts from nothing and nothing comes for it for cooldownDays. most: how many can be out at
+	     Afterwards that tally starts from nothing and nothing comes for it until the next blood moon.
+	     untilMoon="false", or a world with no blood moons: for cooldownDays instead. most: how many can be out at
 	     once on the server, one per player. Console: atboss shows your tallies; atboss provoke hunting (or any) puts one
 	     at its limit to try. -->
-	<Provoked enabled="true" graceMinutes="3" cooldownDays="4" most="2">
-		<Hunting enabled="true" limit="12" days="2" />
-		<Logging enabled="true" limit="120" days="2" />
-		<Mining enabled="true" limit="800" days="2" />
-		<Burning enabled="true" limit="40" days="2" />
-		<Rotting enabled="true" limit="30" />
-		<Gunfire enabled="true" limit="150" days="0.25" />
+	<Provoked enabled="true" graceMinutes="3" untilMoon="true" cooldownDays="4" most="2">
+		<Hunting enabled="true" limit="6" days="2" />
+		<Logging enabled="true" limit="60" days="2" />
+		<Mining enabled="true" limit="400" days="2" />
+		<Burning enabled="true" limit="20" days="2" />
+		<Rotting enabled="true" limit="15" />
+		<Gunfire enabled="true" limit="75" days="0.25" />
 	</Provoked>
 
 	<!-- How a learned town fights (needs Hive). Guns learned: zombies you aim at zigzag, then run for cover on
@@ -167,9 +169,11 @@
 	     is left where it lay (not in land claims or trader areas), saved with the world: butcher it for
 	     rotting flesh, nitrate and bone, or break it with a blade, fire or explosives. Corpses rot to bones
 	     after about corpseDays game days, and the bones are gone after about bonesDays more (each give or
-	     take a quarter; 20 days at most). With corpses off, each area only keeps a count, which rots away by half
+	     take a quarter; 20 days at most). maxPerArea: the most that lie in one 80 m area at once, 0 for no limit;
+	     past it the oldest go first, bones before bodies. Many of them slow the game down for everyone near.
+	     Keep it above stenchAt and the Rotting limit in Provoked, or those are hard to reach. With corpses off, each area only keeps a count, which rots away by half
 	     every halfLifeDays. -->
-	<Bodies enabled="true" corpses="true" corpseDays="2" bonesDays="1" rotHours="6" halfLifeDays="2" smell="0.15" stenchAt="15" sickPerBody="0.0004" burnPerFire="30" />
+	<Bodies enabled="true" corpses="true" corpseDays="1" bonesDays="0.5" maxPerArea="20" rotHours="6" halfLifeDays="2" smell="0.15" stenchAt="15" sickPerBody="0.0004" burnPerFire="30" />
 
 	<!-- ===== PACKED STREETS =====
 	     Towns are full when you get there, not filled in around you. Every downtown, commercial,
@@ -235,7 +239,7 @@
 	<ReverseEngineering enabled="true" base="0.15" perQuality="0.05" perIntellect="0.02" max="0.6"
 	                    useTeaches="drugPainkillers,drugVitamins" useChance="0.15" />
 
-	<!-- Craft from storage: while you stand in one of your own land claims, the player-placed storage
+	<!-- Craft from storage: while you stand in your own land claim or an ally's, the player-placed storage
 	     boxes in that claim count toward crafting (ingredients are taken from your inventory first,
 	     then the boxes). Locked boxes you can't open are skipped. clients: multiplayer clients can use it too (the server
 	     takes the items from the crates). The merged storage view below stays single player and host only. -->
@@ -308,7 +312,7 @@
 	<!-- Playing together on a server.
 	     versionCheck: tell a player who joins with a different Attrition version or settings.xml than the
 	     server's what's different. markers: when a teammate (party member or land claim ally) is downed
-	     or dies, the rest of the team gets a map marker and a message saying what got them.
+	     or dies, the rest of the team gets a message saying what got them, and a map marker while they're down.
 	     bossLootEach: every player who fought a boss gets their own bag of its loot. partyRevenants: a
 	     revenant goes for whoever of its owner's team is nearest, not only its owner. sharedContracts:
 	     a trader contract taken by one party member is the whole party's, and each of them is paid. -->

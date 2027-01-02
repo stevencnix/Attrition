@@ -104,6 +104,7 @@ namespace Attrition
             var list = new List<Store>();
             var tankList = new List<Store>();
             if (!(w is World world)) return list;
+            InUse.Look();
             int half = GameStats.GetInt(EnumGameStats.LandClaimSize) / 2;
             var seen = new HashSet<long>();
             for (int x = claim.x - half; x <= claim.x + half + 15; x += 16)
@@ -118,7 +119,7 @@ namespace Attrition
                         if (Mathf.Abs(p.x - claim.x) > half || Mathf.Abs(p.z - claim.z) > half) continue;
                         if (te is TileEntityCollector c)
                         {
-                            if (collectors && IsDewCollector(c) && !c.IsUserAccessing()) list.Add(new Store { Collector = c });
+                            if (collectors && IsDewCollector(c) && !InUse.ByAnyone(c)) list.Add(new Store { Collector = c });
                         }
                         else if (tanks && TankOf(te) is TEFeatureAttritionWaterTank t) tankList.Add(new Store { Tank = t });
                     }

@@ -194,8 +194,8 @@ namespace Attrition
             file = Path.Combine(GameIO.GetSaveGameDir(), "Attrition_costumes.xml");
             try
             {
-                if (File.Exists(file))
-                    foreach (XElement e in XDocument.Load(file).Root.Elements("player"))
+                if (SafeFile.Exists(file))
+                    foreach (XElement e in SafeFile.Load(file).Elements("player"))
                     {
                         var s = new Player();
                         int.TryParse(e.Attribute("reclaims")?.Value, out s.Reclaims);
@@ -219,13 +219,13 @@ namespace Attrition
             if (!Loaded || file == null) return;
             try
             {
-                new XDocument(new XElement("costumes",
+                SafeFile.Save(new XElement("costumes",
                     players.Select(kv => new XElement("player",
                         new XAttribute("id", kv.Key), new XAttribute("reclaims", kv.Value.Reclaims), new XAttribute("contracts", kv.Value.Contracts),
                         kv.Value.ZoneReclaims.Select(z => new XElement("zone", new XAttribute("name", z.Key), new XAttribute("count", z.Value))),
                         kv.Value.BiomeReclaims.Select(l => new XElement("biome", new XAttribute("name", l.Key), new XAttribute("count", l.Value))),
                         kv.Value.Bosses.Select(b => new XElement("boss", new XAttribute("kind", b.Key), new XAttribute("count", b.Value))),
-                        kv.Value.Got.Select(g => new XElement("got", new XAttribute("id", g))))))).Save(file);
+                        kv.Value.Got.Select(g => new XElement("got", new XAttribute("id", g)))))), file);
             }
             catch (Exception ex) { Log.Error("[Attrition] Can't save " + file + ": " + ex.Message); }
         }

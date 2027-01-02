@@ -63,7 +63,8 @@ namespace Attrition
             if (now.type != bv.type) { GameManager.ShowTooltip(p, Localization.Get("ttBlockMissingPickup"), string.Empty, "ui_denied"); return; }
             if (now.damage > 0) { GameManager.ShowTooltip(p, Localization.Get("ttRepairBeforePickup"), string.Empty, "ui_denied"); return; }
             if (!(w.GetTileEntity(pos) is TileEntityComposite tec) || !Offered(w, pos, p, tec, out TEFeatureStorage st)) return;
-            if (tec.IsUserAccessing()) { GameManager.ShowTooltip(p, Localization.Get("ttCantPickupInUse"), string.Empty, "ui_denied"); return; }
+            InUse.Look();
+            if (InUse.ByAnyone(tec)) { GameManager.ShowTooltip(p, Localization.Get("ttCantPickupInUse"), string.Empty, "ui_denied"); return; }
 
             int stacks = Stacks(st);
             if (stacks > 0)
@@ -118,9 +119,9 @@ namespace Attrition
         {
             left = 0;
             var plan = new List<Target>();
-            foreach (TEFeatureStorage t in CraftFromStorage.Boxes(p))
+            foreach (TEFeatureStorage t in CraftFromStorage.OwnBoxes(p))
             {
-                if (t == src || t.Parent.IsUserAccessing()) continue; // someone has it open: leave it alone
+                if (t == src || InUse.ByAnyone(t.Parent)) continue; // someone has it open: leave it alone
                 ItemStack[] own = ClaimStorage.OriginalOf(t).items;
                 var copy = new ItemStack[own.Length];
                 for (int i = 0; i < own.Length; i++) copy[i] = own[i] == null ? ItemStack.Empty.Clone() : own[i].Clone();

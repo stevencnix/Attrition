@@ -16,7 +16,7 @@ namespace Attrition
     /// is older than 0.12.4.
     ///
     /// Team news: when someone is downed, gets up or dies, their own game tells the server what got them,
-    /// and the server tells their team, who get a map marker where it happened.
+    /// and the server tells their team. Someone down is marked on the map until they're up or dead; a death is only told.
     ///
     /// Base alarm: the server watches every land claim for a boss or a crowd at it while none of its owner
     /// and allies is there, and tells them.
@@ -187,7 +187,6 @@ namespace Attrition
 
         private class Marker { public Waypoint Wp; public float Until; public Vector3 At; }
         private static readonly Dictionary<int, Marker> markers = new Dictionary<int, Marker>(); // whose -> their marker
-        private const float MarkerTime = 20f * 60f;
 
         /// <summary>Client: news about a teammate.</summary>
         public static void Hear(EntityPlayerLocal p, int whose, string name, News what, string text, Vector3 at)
@@ -195,24 +194,25 @@ namespace Attrition
             if (p == null) return;
             GameManager.ShowTooltip(p, text, string.Empty, what == News.Up ? "quest_master_complete" : "ui_denied");
             Unmark(p, whose);
-            if (what == News.Up) return;
-            string label = what == News.Down ? Loc.Format("attritionMarkerDown", "{0} is down", name) : Loc.Format("attritionMarkerDied", "{0} died here", name);
+            if (what != News.Down) return;
+            string label = Loc.Format("attritionMarkerDown", "{0} is down", name);
             var wp = new Waypoint
             {
                 pos = World.worldToBlockPos(at),
-                icon = what == News.Down ? "ui_game_symbol_medical" : "ui_game_symbol_skull",
+                icon = DownIcon,
                 ownerId = null,
                 lastKnownPositionEntityId = -1,
                 bIsAutoWaypoint = true,
+                IsSaved = false,
             };
             wp.name.Update(label, PlatformManager.MultiPlatform.User.PlatformUserId);
             NavObject nav = NavObjectManager.Instance.RegisterNavObject("waypoint", wp.pos.ToVector3(), wp.icon, hiddenOnCompass: false);
             nav.UseOverrideColor = true;
-            nav.OverrideColor = what == News.Down ? new Color(1f, 0.25f, 0.2f) : new Color(0.8f, 0.8f, 0.8f);
+            nav.OverrideColor = new Color(1f, 0.25f, 0.2f);
             nav.name = label;
             wp.navObject = nav;
             p.Waypoints.Collection.Add(wp);
-            markers[whose] = new Marker { Wp = wp, At = at, Until = Time.time + (what == News.Down ? Settings.DownedSeconds + 5f : MarkerTime) };
+            markers[whose] = new Marker { Wp = wp, At = at, Until = Time.time + Settings.DownedSeconds + 5f };
         }
 
         private static void Unmark(EntityPlayerLocal p, int whose)
@@ -223,14 +223,41 @@ namespace Attrition
             p?.Waypoints.Collection.Remove(m.Wp);
         }
 
+        private const string DownIcon = "ui_game_symbol_medical", DiedIcon = "ui_game_symbol_skull";
         private static float markerCheck;
+        private static EntityPlayerLocal swept;
+
+        /// <summary>Client, once on joining: up to 0.13.0 these markers were saved with the player, and one saved never went.</summary>
+        private static void Sweep(EntityPlayerLocal p)
+        {
+            foreach (Waypoint wp in p.Waypoints.Collection.list.ToList())
+            {
+                if (!wp.bIsAutoWaypoint || markers.Values.Any(m => m.Wp == wp)) continue;
+                string name = wp.name?.Text ?? "";
+                if (!(wp.icon == DiedIcon && Fits(name, Loc.Get("attritionMarkerDied", "{0} died here"))
+                    || wp.icon == DownIcon && Fits(name, Loc.Get("attritionMarkerDown", "{0} is down")))) continue;
+                NavObjectManager.Instance.UnRegisterNavObject(wp.navObject);
+                p.Waypoints.Collection.Remove(wp);
+            }
+        }
+
+        /// <summary>Is this text that label with somebody's name in it?</summary>
+        private static bool Fits(string text, string label)
+        {
+            int at = label.IndexOf("{0}", System.StringComparison.Ordinal);
+            if (at < 0) return text == label;
+            string before = label.Substring(0, at), after = label.Substring(at + 3);
+            return text.Length > before.Length + after.Length
+                && text.StartsWith(before, System.StringComparison.Ordinal) && text.EndsWith(after, System.StringComparison.Ordinal);
+        }
 
         /// <summary>Client: markers go when they're old or you've been there.</summary>
         public static void OnMarkerUpdate(ref ModEvents.SGameUpdateData _data)
         {
-            if (markers.Count == 0 || (markerCheck += Time.deltaTime) < 1f) return;
+            if ((markerCheck += Time.deltaTime) < 1f) return;
             markerCheck = 0f;
             EntityPlayerLocal p = GameManager.Instance?.World?.GetPrimaryPlayer();
+            if (p != null && p.Spawned && p != swept) { swept = p; Sweep(p); }
             foreach (var kv in markers.ToList())
                 if (p == null || Time.time > kv.Value.Until || (p.position - kv.Value.At).sqrMagnitude < 6f * 6f) Unmark(p, kv.Key);
         }
@@ -349,7 +376,7 @@ namespace Attrition
                 string party = p.Party != null ? $", party of {p.Party.MemberList.Count}" : "";
                 yield return $"  {p.EntityName}: {game}; {state}{party}";
             }
-            int alive = Bosses.All.Count(r => !r.Dead && !r.Test), dead = Bosses.All.Count(r => r.Dead && !r.Test), up = Bosses.All.Count(r => r.EntityId != -1);
+            int alive = Bosses.All.Count(r => !r.Dead && !r.Test), dead = Bosses.All.Count(r => r.Dead && !r.Test && !r.Old), up = Bosses.All.Count(r => r.EntityId != -1);
             yield return $"Bosses: {alive} alive ({up} in the world now), {dead} killed";
             yield return $"Districts: {Registry.Reclaimed.Count} of {Registry.Districts.Count} reclaimed; shared map {SharedMap.Districts} districts, {SharedMap.Buildings} cleared buildings";
             yield return $"Revenants: {Revenants.All.Count}" + (Revenants.All.Count > 0 ? " (" + string.Join(", ", Revenants.All.Select(r => $"{r.Name}'s, {r.Items.Count} stacks")) + ")" : "");
