@@ -18,30 +18,31 @@ namespace Attrition
             harmony.PatchAll(Assembly.GetExecutingAssembly());
             Katana.Install(harmony, _modInstance.Path);
             ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);
-            ModEvents.GameUpdate.RegisterHandler(OnJoinUpdate); // first: the rest count on what it sets up
-            ModEvents.GameUpdate.RegisterHandler(MovementTracker.OnUpdate);
-            ModEvents.GameUpdate.RegisterHandler(OnServerUpdate);
-            ModEvents.GameUpdate.RegisterHandler(PopulationMap.OnUpdate);
-            ModEvents.GameUpdate.RegisterHandler(BossMap.OnUpdate);
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("OnJoinUpdate", OnJoinUpdate)); // first: the rest count on what it sets up
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("MovementTracker.OnUpdate", MovementTracker.OnUpdate));
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("OnServerUpdate", OnServerUpdate));
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("PopulationMap.OnUpdate", PopulationMap.OnUpdate));
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("BossMap.OnUpdate", BossMap.OnUpdate));
             ModEvents.EntityKilled.RegisterHandler(Bodies.OnKilled);
             ModEvents.EntityKilled.RegisterHandler(Hive.OnKilled);
             ModEvents.EntityKilled.RegisterHandler(Hunt.OnKilled);
             ModEvents.EntityKilled.RegisterHandler(Provoked.OnKilled);
             ModEvents.EntityKilled.RegisterHandler(CostumeMoon.OnKilled);
-            ModEvents.GameUpdate.RegisterHandler(TimerWatchdog.OnUpdate);
-            ModEvents.GameUpdate.RegisterHandler(PlaytestLog.OnUpdate);
-            ModEvents.GameUpdate.RegisterHandler(RevenantRespawn.OnUpdate);
-            ModEvents.GameUpdate.RegisterHandler(Ambience.OnUpdate);
-            ModEvents.GameUpdate.RegisterHandler(EarlyHunger.OnUpdate);
-            ModEvents.GameUpdate.RegisterHandler(Team.OnUpdate);
-            ModEvents.GameUpdate.RegisterHandler(Team.OnMarkerUpdate);
-            ModEvents.GameUpdate.RegisterHandler(Downed.OnUpdate);
-            ModEvents.GameUpdate.RegisterHandler(RaidLayout.OnUpdate);
-            ModEvents.GameUpdate.RegisterHandler(RaidLoot.OnUpdate);
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("TimerWatchdog.OnUpdate", TimerWatchdog.OnUpdate));
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("PlaytestLog.OnUpdate", PlaytestLog.OnUpdate));
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("RevenantRespawn.OnUpdate", RevenantRespawn.OnUpdate));
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("Ambience.OnUpdate", Ambience.OnUpdate));
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("EarlyHunger.OnUpdate", EarlyHunger.OnUpdate));
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("Team.OnUpdate", Team.OnUpdate));
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("Team.OnMarkerUpdate", Team.OnMarkerUpdate));
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("Downed.OnUpdate", Downed.OnUpdate));
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("RaidLayout.OnUpdate", RaidLayout.OnUpdate));
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("RaidLoot.OnUpdate", RaidLoot.OnUpdate));
+            ModEvents.WorldShuttingDown.RegisterHandler(Registry.OnWorldShuttingDown);
             ModEvents.WorldShuttingDown.RegisterHandler(HomeBase.OnWorldShuttingDown);
             ModEvents.PlayerSpawnedInWorld.RegisterHandler(HomeBase.OnSpawned);
             ModEvents.PlayerSpawnedInWorld.RegisterHandler(CostumeRewards.OnSpawned);
-            ModEvents.GameUpdate.RegisterHandler((ref ModEvents.SGameUpdateData _d) => ClaimStorage.Tick());
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("ClaimStorage.Tick", (ref ModEvents.SGameUpdateData _d) => ClaimStorage.Tick()));
             Compatibility.Check();
             Log.Out("[Attrition] Loaded");
         }
@@ -53,6 +54,7 @@ namespace Attrition
             World w = GameManager.Instance?.World;
             if (w == null || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
             float dt = UnityEngine.Time.deltaTime;
+            InUse.Tick();
             Patch_NoiseMigration.Tick(w, dt);
             Bodies.Tick(w, dt);
             Appliances.Tick(w);
@@ -115,6 +117,7 @@ namespace Attrition
             Appliances.Clear();
             Plumbing.Clear();
             Jars.Clear();
+            InUse.Clear();
             Siege.Reset();
             Streets.Reset();
             MovingHerds.Reset();

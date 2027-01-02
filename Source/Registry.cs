@@ -142,17 +142,26 @@ namespace Attrition
                     new XElement("Districts", Districts.Select(d =>
                         new XElement("D", new XAttribute("k", d.Key), new XAttribute("z", (int)d.Value),
                             Reclaimed.Contains(d.Key) ? new XAttribute("r", 1) : null))));
-                new XDocument(root).Save(file);
+                SafeFile.Save(root, file);
             }
             catch (Exception e) { Log.Warning("[Attrition] Could not save " + file + ": " + e.Message); }
         }
 
+        /// <summary>The server is closing, or its host is leaving: what has happened since the last save.</summary>
+        public static void OnWorldShuttingDown(ref ModEvents.SWorldShuttingDownData _d)
+        {
+            if (!Loaded || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return;
+            Save();
+            CostumeProgress.Save();
+            Log.Out("[Attrition] World saved");
+        }
+
         private static void Load()
         {
-            if (!File.Exists(file)) return;
+            if (!SafeFile.Exists(file)) return;
             try
             {
-                XElement root = XDocument.Load(file).Root;
+                XElement root = SafeFile.Load(file);
                 XElement st = root.Element("Stats");
                 if (st != null)
                 {

@@ -21,11 +21,12 @@ namespace Attrition
         }
 
         private static readonly List<(int slot, ItemStack stack)> kept = new List<(int, ItemStack)>();
-        private static float giveBackAt = -1f;
+        private static bool tell;
 
-        /// <summary>Client, as you die: the pouch's slots are lifted out before the backpack is dropped.</summary>
+        /// <summary>Client, as you die: the pouch's slots are lifted out while the backpack is dropped.</summary>
         public static void Keep(EntityPlayerLocal p)
         {
+            kept.Clear();
             if (p == null || Settings.NewPerson) return; // a new person starts from nothing
             int bar = ToolbeltConfig.CurrentConfig?.SlotsPerBar ?? 10;
             int n = Mathf.Clamp(PouchSlots(), 0, bar);
@@ -38,35 +39,44 @@ namespace Attrition
                 kept.Add((i, s.Clone()));
                 p.inventory.SetItem(i, ItemStack.Empty.Clone());
             }
-            if (kept.Count > 0) giveBackAt = 0f;
         }
 
-        /// <summary>Client, every frame: once you're alive again, the pouch goes back where it was.</summary>
-        public static void OnUpdate(ref ModEvents.SGameUpdateData _d)
+        /// <summary>It's dropped: the pouch goes straight back, so the game saves it with you even if you quit before you're up.</summary>
+        public static void GiveBack(EntityPlayerLocal p)
         {
             if (kept.Count == 0) return;
-            EntityPlayerLocal p = GameManager.Instance?.World?.GetPrimaryPlayer();
-            if (p == null || p.IsDead() || !p.Spawned) { giveBackAt = 0f; return; }
-            if (giveBackAt <= 0f) { giveBackAt = Time.time + 2f; return; }
-            if (Time.time < giveBackAt) return;
             foreach (var (slot, stack) in kept)
             {
-                ItemStack here = p.inventory.GetItemStack(slot);
-                if (here == null || here.IsEmpty()) { p.inventory.SetItem(slot, stack); continue; }
-                ItemStack rest = stack.Clone();
-                if (!p.bag.AddItem(rest) && rest.count > 0) GameManager.Instance.ItemDropServer(rest, p.GetPosition(), Vector3.zero, p.entityId);
+                ItemStack here = p.inventory.GetItemStack(slot); // what you were crafting may have been handed back into it
+                if (here != null && !here.IsEmpty())
+                {
+                    ItemStack move = here.Clone();
+                    if (!p.bag.AddItem(move)) GameManager.Instance.ItemDropServer(move, p.GetPosition(), Vector3.zero, p.entityId);
+                }
+                p.inventory.SetItem(slot, stack);
             }
-            GameManager.ShowTooltip(p, Loc.Get("attritionPouchKept", "Your secure pouch came through: what was in it is back on your toolbelt."), string.Empty, "");
             kept.Clear();
-            giveBackAt = -1f;
+            tell = true;
+        }
+
+        /// <summary>Client, every frame: once you're alive again, say so.</summary>
+        public static void OnUpdate(ref ModEvents.SGameUpdateData _d)
+        {
+            if (!tell) return;
+            EntityPlayerLocal p = GameManager.Instance?.World?.GetPrimaryPlayer();
+            if (p == null) { tell = false; return; }
+            if (p.IsDead() || !p.Spawned) return;
+            tell = false;
+            GameManager.ShowTooltip(p, Loc.Get("attritionPouchKept", "Your secure pouch came through: what was in it is back on your toolbelt."), string.Empty, "");
         }
     }
 
-    /// <summary>The secure pouch is emptied out of the toolbelt before the death drop, and given back on respawn.</summary>
+    /// <summary>The secure pouch is out of the toolbelt during the death drop, and back right after it.</summary>
     [HarmonyPatch(typeof(EntityPlayerLocal), nameof(EntityPlayerLocal.dropBackpack))]
     [HarmonyPriority(Priority.First)]
     public static class Patch_SecurePouch
     {
         public static void Prefix(EntityPlayerLocal __instance, bool _isDying) { if (_isDying) RaidLoot.Keep(__instance); }
+        public static void Finalizer(EntityPlayerLocal __instance) => RaidLoot.GiveBack(__instance);
     }
 }

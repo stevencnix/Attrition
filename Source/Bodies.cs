@@ -100,7 +100,7 @@ namespace Attrition
                 if (Settings.BodiesCorpses)
                 {
                     if (sd.entitesSpawned.Remove(Key)) sd.chunk.isModified = true; // the old count outlived the bodies
-                    rotting = Corpses.InArea(w, sd).Count(b => b.Rotting);
+                    rotting = Corpses.Trim(w, sd).Count(b => b.Rotting);
                 }
                 else Get(w, sd, out _, out rotting);
                 if (rotting > 0 && Settings.BodiesSmell > 0f)
@@ -184,6 +184,8 @@ namespace Attrition
                     bv.rotation = (byte)Random.Range(0, 4);
                     bv = BlockAttritionCorpse.Stamp(bv, w.worldTime);
                     w.SetBlockRPC(new BlockValueRef(pos.x, pos.y, pos.z), bv);
+                    ChunkAreaBiomeSpawnData sd = Population.AreaAt(w, pos.ToVector3Center());
+                    if (sd != null) Corpses.Trim(w, sd);
                     return;
                 }
         }

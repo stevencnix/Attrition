@@ -86,8 +86,53 @@ namespace Attrition
     [HarmonyPatch(typeof(EntityPlayer), nameof(EntityPlayer.AddKillXP))]
     public static class Hook_KillVictim
     {
-        public static void Prefix(EntityAlive killedEntity) => SkillContext.Victim = killedEntity;
-        public static void Finalizer() => SkillContext.Victim = null;
+        public static void Prefix(EntityPlayer __instance, EntityAlive killedEntity)
+        {
+            SkillContext.Victim = killedEntity;
+            // The game sends another player only the XP. What they killed goes just ahead of it.
+            if (killedEntity != null && __instance.isEntityRemote && SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
+                SingletonMonoBehaviour<ConnectionManager>.Instance.SendPackage(
+                    NetPackageManager.GetPackage<NetPackageAttritionVictim>().Setup(killedEntity.entityClass), _onlyClientsAttachedToAnEntity: false, __instance.entityId);
+        }
+
+        public static void Finalizer() => SkillContext.Clear();
+    }
+
+    /// <summary>Client: the kill XP the server sent is for what it said just before.</summary>
+    [HarmonyPatch(typeof(NetPackageEntityAddExpClient), nameof(NetPackageEntityAddExpClient.ProcessPackage))]
+    public static class Hook_KillXPFromServer
+    {
+        public static int Told;
+
+        public static void Prefix(NetPackageEntityAddExpClient __instance)
+        {
+            if (__instance.xpType != (int)Progression.XPTypes.Kill) return;
+            SkillContext.VictimClass = Told;
+            Told = 0;
+        }
+
+        public static void Finalizer() => SkillContext.Clear();
+    }
+
+    /// <summary>Server to the player who made a kill: what it was.</summary>
+    [UnityEngine.Scripting.Preserve]
+    public class NetPackageAttritionVictim : NetPackage
+    {
+        private int entityClass;
+
+        public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
+
+        public NetPackageAttritionVictim Setup(int cls) { entityClass = cls; return this; }
+
+        public override void read(PooledBinaryReader br) { entityClass = br.ReadInt32(); }
+
+        public override void write(PooledBinaryWriter bw)
+        {
+            base.write(bw);
+            ((System.IO.BinaryWriter)bw).Write(entityClass);
+        }
+
+        public override void ProcessPackage(World _world, GameManager _callbacks) => Hook_KillXPFromServer.Told = entityClass;
     }
 
     [HarmonyPatch(typeof(GameManager), nameof(GameManager.SharedKillClient))]
@@ -95,7 +140,7 @@ namespace Attrition
     {
         public static void Prefix(GameManager __instance, int _entityID) =>
             SkillContext.Victim = _entityID >= 0 ? __instance.World?.GetEntity(_entityID) as EntityAlive : null;
-        public static void Finalizer() => SkillContext.Victim = null;
+        public static void Finalizer() => SkillContext.Clear();
     }
 
     // ---- activities with no vanilla XP -------------------------------------------------

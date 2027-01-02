@@ -88,7 +88,7 @@ namespace Attrition
         public static int ReinforceMax = 50;
         public static bool Bosses = true, BossesWild = true, BossesMoon = true, BossesNotes = true, BossesRanged = true, BossesTraders = true;
         public static int BossesRoaming = 3;
-        public static bool Provoked = true;
+        public static bool Provoked = true, ProvokedUntilMoon = true, BossesComeBack = true;
         public static float ProvokedGraceMinutes = 3f, ProvokedCooldownDays = 4f;
         public static int ProvokedMost = 2;
         public static float BossesHealth = 1f, BossesArmour = 1500f, BossesToughness = 1f, BossesDamage = 2f, BossesHeal = 1f;
@@ -99,9 +99,9 @@ namespace Attrition
         public static int TacticsMax = 30;
         public static bool Noisemakers = true;
         public static bool Bodies = true, BodiesCorpses = true;
-        public static float BodiesCorpseDays = 2f, BodiesBonesDays = 1f;
+        public static float BodiesCorpseDays = 1f, BodiesBonesDays = 0.5f;
         public static float BodiesRotHours = 6f, BodiesHalfLifeDays = 2f, BodiesSmell = 0.15f, BodiesSickPerBody = 0.0004f;
-        public static int BodiesStenchAt = 15, BodiesBurnPerFire = 30;
+        public static int BodiesStenchAt = 15, BodiesBurnPerFire = 30, BodiesMaxPerArea = 20;
         public static bool MovingHerds = true;
         public static float MovingHerdsEveryMinutes = 25f;
         public static int MovingHerdsMax = 2, MovingHerdsMinSize = 20, MovingHerdsMaxSize = 30;
@@ -442,10 +442,12 @@ namespace Attrition
                     BossesDamage = Mathf.Clamp(Float(bs, "damage", BossesDamage), 0.1f, 10f);
                     BossesArmour = Mathf.Max(1f, Float(bs, "armour", BossesArmour));
                 }
+                if (root.Element("Bosses") is XElement cb) BossesComeBack = AttrBool(cb, "comeBack", BossesComeBack);
                 XElement pv = root.Element("Provoked");
                 if (pv != null)
                 {
                     Provoked = AttrBool(pv, "enabled", Provoked);
+                    ProvokedUntilMoon = AttrBool(pv, "untilMoon", ProvokedUntilMoon);
                     ProvokedGraceMinutes = Mathf.Clamp(Float(pv, "graceMinutes", ProvokedGraceMinutes), 0f, 60f);
                     ProvokedCooldownDays = Mathf.Clamp(Float(pv, "cooldownDays", ProvokedCooldownDays), 0f, 60f);
                     ProvokedMost = Mathf.Clamp((int)Float(pv, "most", ProvokedMost), 1, 10);
@@ -480,6 +482,7 @@ namespace Attrition
                     BodiesCorpses = AttrBool(bo, "corpses", BodiesCorpses);
                     BodiesCorpseDays = Mathf.Clamp(Float(bo, "corpseDays", BodiesCorpseDays), 0.05f, 20f);
                     BodiesBonesDays = Mathf.Clamp(Float(bo, "bonesDays", BodiesBonesDays), 0.05f, 20f);
+                    BodiesMaxPerArea = Mathf.Max(0, (int)Float(bo, "maxPerArea", BodiesMaxPerArea));
                     BodiesRotHours = Mathf.Max(0.1f, Float(bo, "rotHours", BodiesRotHours));
                     BodiesHalfLifeDays = Mathf.Max(0.1f, Float(bo, "halfLifeDays", BodiesHalfLifeDays));
                     BodiesSmell = Mathf.Max(0f, Float(bo, "smell", BodiesSmell));

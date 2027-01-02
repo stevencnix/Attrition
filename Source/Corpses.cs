@@ -70,7 +70,7 @@ namespace Attrition
     /// <summary>The corpse blocks lying about, found through the game's own list of ticking blocks. Server side.</summary>
     public static class Corpses
     {
-        public struct Body { public Vector3i Pos; public bool Rotting, Bones; }
+        public struct Body { public Vector3i Pos; public bool Rotting, Bones; public float Hours; }
 
         public static void InChunk(World w, Chunk c, List<Body> into)
         {
@@ -81,7 +81,8 @@ namespace Attrition
                 {
                     BlockValue bv = c.GetBlock(World.toBlockXZ(pos.x), pos.y, World.toBlockXZ(pos.z));
                     if (!(bv.Block is BlockAttritionCorpse b)) continue;
-                    into.Add(new Body { Pos = pos, Bones = b.Bones, Rotting = !b.Bones && BlockAttritionCorpse.Hours(bv, w.worldTime) >= Settings.BodiesRotHours });
+                    float hours = BlockAttritionCorpse.Hours(bv, w.worldTime);
+                    into.Add(new Body { Pos = pos, Bones = b.Bones, Hours = hours, Rotting = !b.Bones && hours >= Settings.BodiesRotHours });
                 }
         }
 
@@ -92,6 +93,18 @@ namespace Attrition
             for (int x = 0; x < 5; x++)
                 for (int z = 0; z < 5; z++) InChunk(w, w.GetChunkSync(sd.chunk.X + x, sd.chunk.Z + z) as Chunk, found);
             return found;
+        }
+
+        /// <summary>No more than maxPerArea of them (every one is a model to draw): bones go first, then the oldest. Returns what's left.</summary>
+        public static List<Body> Trim(World w, ChunkAreaBiomeSpawnData sd)
+        {
+            List<Body> all = InArea(w, sd);
+            int over = Settings.BodiesMaxPerArea > 0 ? all.Count - Settings.BodiesMaxPerArea : 0;
+            if (over <= 0) return all;
+            all.Sort((a, b) => a.Bones != b.Bones ? (a.Bones ? -1 : 1) : b.Hours.CompareTo(a.Hours));
+            Clear(w, all.GetRange(0, over).ConvertAll(b => b.Pos));
+            all.RemoveRange(0, over);
+            return all;
         }
 
         /// <summary>How many lie rotting within so far of here.</summary>

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.13.1
+**The server and every player need this version.** It can't be mixed with older ones.
+
+- **Fewer corpses.** At most 20 bodies lie in any 80 m area, and past that the oldest go first, bones before bodies. They also rot sooner: to bones in about 1 game day (was 2), gone half a day later (was 1). There was no limit before, and they piled up over a long session. `<Bodies maxPerArea corpseDays bonesDays>`
+- **Bosses are easier to provoke.** Every limit is halved: 6 animals, 60 trees, 400 blocks dug, 20 zombies burned, 15 bodies around your base, or 75 seconds of gunfire in one town. `<Provoked>`
+- **Bosses come back with the blood moon.** Every dead one, from towns, roamers and biomes, is replaced by a new one somewhere else, out there once the night is over. A town you've reclaimed completely stays free. `<Bosses comeBack>`
+- **One summon of each kind between blood moons.** After a provoked boss is dead or gone, nothing more comes for that until the next blood moon (was 4 game days). `<Provoked untilMoon>`
+- **No more death markers for teammates.** You're still told who died and what got them, but nothing is left on your map or compass. Ones already stuck there are cleared when you join. A downed teammate is still marked while you can get them up.
+- **Craft from your allies' crates.** Standing in an ally's land claim, the crates there count toward crafting just like your own. Locked ones still need the code.
+- **Fix: players who joined a server paid twice when crafting from crates.** Their game took the materials and sent the crate to the server, which then took them again.
+- **Fix: crates somebody else has open are left alone** by crafting, crate pickup, the garage, sinks and water tanks. A server couldn't see that another player had one open, so items could vanish or double. Until they close it, what's inside doesn't count for your crafting.
+- **Fix: bosses blinked in and out at a distance.** The game removed any that was over 48 m away and hadn't seen anyone, and it was put back a second or two later, a roamer with a fresh escort each time.
+- **Your world's progress is safer.** Attrition's world files are also saved when the server or game closes. A crash while saving can no longer ruin one, and the version before is kept as `.bak` and used if the file can't be read.
+- **Fix: the secure pouch is safe if you quit while dead.** Its items were lost if the game closed before you were back up.
+- **Fix: hunting perks train from animal kills for players who joined a server,** not only for the host.
+- **`atperf`** in the console shows what Attrition costs each frame and what is filling memory, to track down the slowdown in long multiplayer sessions.
+
 ## 0.13.0
 - **28 costumes to earn.** Twelve from the bosses you help kill, five for the biomes, a dead samurai, an open-back sweater outfit, and nine more for districts, contracts, blood moons and the county coming back. Each comes as a costume box; open it, then wear it from the Cosmetics screen, over armor or over empty slots. `Costumes/rewards.xml` says what each takes.
 - **A katana.** Longer and sharper than the machete, but slower, more tiring and no good for wood. Craft it from Blades level 45, find it or buy it.

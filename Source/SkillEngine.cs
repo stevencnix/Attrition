@@ -8,6 +8,15 @@ namespace Attrition
     public static class SkillContext
     {
         public static EntityAlive Victim;
+        /// <summary>Its class, for a client whose game has already let go of the body. 0: none.</summary>
+        public static int VictimClass;
+
+        public static bool Killed => Victim != null || VictimClass != 0;
+
+        public static bool VictimHas(FastTags<TagGroup.Global> tags) =>
+            Victim != null ? Victim.HasAnyTags(tags) : EntityClass.list.TryGetValue(VictimClass, out EntityClass ec) && ec.Tags.Test_AnySet(tags);
+
+        public static void Clear() { Victim = null; VictimClass = 0; }
     }
 
     /// <summary>
@@ -80,7 +89,7 @@ namespace Attrition
             switch (type)
             {
                 case Progression.XPTypes.Kill:
-                    item = Valid(usedItem) ?? (SkillContext.Victim != null ? Valid(p.inventory.holdingItemItemValue) : null);
+                    item = Valid(usedItem) ?? (SkillContext.Killed ? Valid(p.inventory.holdingItemItemValue) : null);
                     break;
                 case Progression.XPTypes.Harvesting:
                 case Progression.XPTypes.Upgrading:
@@ -116,7 +125,7 @@ namespace Attrition
                     bool ok = r.AllTags ? item.ItemTags.Test_AllSet(r.Tags) : item.ItemTags.Test_AnySet(r.Tags);
                     if (!ok) continue;
                 }
-                if (!r.Victim.IsEmpty && (SkillContext.Victim == null || !SkillContext.Victim.HasAnyTags(r.Victim))) continue;
+                if (!r.Victim.IsEmpty && !SkillContext.VictimHas(r.Victim)) continue;
 
                 foreach (Grant g in r.Give) AddXP(p, g.Name, exp * g.Scale * scale);
             }

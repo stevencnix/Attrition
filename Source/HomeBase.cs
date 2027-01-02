@@ -33,7 +33,11 @@ namespace Attrition
         private static bool IsServer => SingletonMonoBehaviour<ConnectionManager>.Instance == null || SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer;
 
         /// <summary>Leaving a world: forget its towns and base.</summary>
-        public static void OnWorldShuttingDown(ref ModEvents.SWorldShuttingDownData _d) => Clear();
+        public static void OnWorldShuttingDown(ref ModEvents.SWorldShuttingDownData _d)
+        {
+            if (running && IsServer) Write();
+            Clear();
+        }
 
         public static readonly List<RaidZone> Zones = new List<RaidZone>();
 
@@ -47,7 +51,7 @@ namespace Attrition
 
         private static readonly List<(float at, int id, Action<EntityPlayer> act)> later = new List<(float, int, Action<EntityPlayer>)>();
         private static string file;
-        private static bool laidOut;
+        private static bool laidOut, running;
 
         public static string Loc(string key, string fallback) => Attrition.Loc.Get(key, fallback);
 
@@ -55,7 +59,7 @@ namespace Attrition
 
         public static void Clear()
         {
-            Zones.Clear(); later.Clear(); laidOut = false;
+            Zones.Clear(); later.Clear(); laidOut = running = false;
             RaidLayout.Forget();
             CampWorkshop.Clear();
         }
@@ -72,6 +76,7 @@ namespace Attrition
                 Log.Out("[Attrition] Base: the town board's towns, from the map: " + RaidLayout.Build(w, Settings.BoardTowns));
                 Save();
             }
+            running = true;
             Log.Out($"[Attrition] Base: {Zones.Count} towns on the board");
         }
 
@@ -88,10 +93,10 @@ namespace Attrition
         private static void Load()
         {
             Zones.Clear(); CampWorkshop.Clear(); laidOut = false;
-            if (file == null || !File.Exists(file)) return;
+            if (file == null || !SafeFile.Exists(file)) return;
             try
             {
-                XElement root = XElement.Load(file);
+                XElement root = SafeFile.Load(file);
                 CampWorkshop.Load(root.Element("base"));
                 laidOut = ((int?)root.Attribute("layout") ?? 0) >= LayoutVersion || (string)root.Attribute("byHand") == "true";
                 if (!laidOut) return; // laid out by an earlier layout: laid out again
@@ -116,12 +121,17 @@ namespace Attrition
         private static void Save()
         {
             if (file == null) return;
+            Write();
+            SendMap(null);
+        }
+
+        private static void Write()
+        {
             var root = new XElement("base", new XAttribute("layout", LayoutVersion), new XAttribute("byHand", byHand ? "true" : "false"), CampWorkshop.Save());
             foreach (RaidZone z in Zones)
                 root.Add(new XElement("zone", new XAttribute("name", z.Name), new XAttribute("at", V(z.Center)),
                     new XAttribute("radius", z.Radius.ToString(CultureInfo.InvariantCulture)), new XAttribute("tier", z.Tier)));
-            try { root.Save(file); } catch (Exception e) { Log.Error("[Attrition] Base: could not save: " + e.Message); }
-            SendMap(null);
+            try { SafeFile.Save(root, file); } catch (Exception e) { Log.Error("[Attrition] Base: could not save: " + e.Message); }
         }
 
         // ---------------------------------------------------------------- the map, to players
