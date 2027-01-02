@@ -25,7 +25,7 @@ namespace Attrition
         public const string Med = "medstation", Rest = "restarea", Shop = "workshop", Intel = "inteldesk", Case = "securecase",
             Kitchen = "kitchen", Climate = "climate", Air = "airpurifier", Bath = "bathroom",
             Garage = "garage", Greenhouse = "greenhouse", Watchtower = "watchtower";
-        public const int Reach = 14, Up = 8, Down = 3; // how far a room is looked for from its core
+        public const int Reach = 24, Up = 16, Down = 8; // how far a room is looked for from its core
 
         /// <summary>What a level asks of the room round the core.</summary>
         public class Need
@@ -78,7 +78,7 @@ namespace Attrition
             return n;
         }
 
-        public static void Clear() { RoomLevel.Clear(); RoomNote.Clear(); atHome.Clear(); repaired.Clear(); home.Clear(); BaseMore.Clear(); }
+        public static void Clear() { RoomLevel.Clear(); RoomNote.Clear(); atHome.Clear(); repaired.Clear(); home.Clear(); homes = new List<Vector3i>(); homesAt = -99f; BaseMore.Clear(); }
 
         // ------------------------------------------------------------ levels
 
@@ -106,24 +106,26 @@ namespace Attrition
 
         // ------------------------------------------------------------ home
 
-        /// <summary>Server: the land claims that hold a counted core. Players: as the server last said.</summary>
+        private static List<Vector3i> homes = new List<Vector3i>();
+        private static float homesAt = -99f;
+
+        /// <summary>Server: the land claims that hold a counted core, and every one joined to those. Players: as the server last said.</summary>
         public static List<Vector3i> HomeClaims()
         {
             if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) return CampWorkshop.View.Homes;
+            if (Time.time - homesAt < 1f) return homes; // asked about for every vehicle, campfire and player
+            homesAt = Time.time;
             var list = new List<Vector3i>();
             foreach (var kv in CampWorkshop.Placed)
-                if (CampWorkshop.DefOf(kv.Key) is CampWorkshop.Def d && d.Module && Plumbing.ClaimAt(kv.Value.at) is Vector3i c && !list.Contains(c)) list.Add(c);
-            return list;
+            {
+                if (!(CampWorkshop.DefOf(kv.Key) is CampWorkshop.Def d) || !d.Module || (list.Count > 0 && Claims.In(list, kv.Value.at))) continue;
+                foreach (Vector3i c in Claims.Base(kv.Value.at)) if (!list.Contains(c)) list.Add(c);
+            }
+            return homes = list;
         }
 
-        /// <summary>Within a land claim that holds one of the base's cores.</summary>
-        public static bool AtHome(Vector3 p)
-        {
-            int half = GameStats.GetInt(EnumGameStats.LandClaimSize) / 2;
-            foreach (Vector3i c in HomeClaims())
-                if (Mathf.Abs(p.x - (c.x + 0.5f)) <= half + 0.5f && Mathf.Abs(p.z - (c.z + 0.5f)) <= half + 0.5f) return true;
-            return false;
-        }
+        /// <summary>Within a land claim that is part of the base.</summary>
+        public static bool AtHome(Vector3 p) => Claims.In(HomeClaims(), World.worldToBlockPos(p));
 
         /// <summary>
         /// Server: what the intel desk knows of each board town's boss, onto the towns: level 1 that a boss holds it,
@@ -179,57 +181,108 @@ namespace Attrition
                 || n.IndexOf("gate", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("shutter", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        /// <summary>A wall, floor or roof: a whole block (ground, a cube of any material) or a door.</summary>
-        private static bool Solid(BlockValue b)
+        // Shapes you can walk, climb or reach through: never a wall, however the room is looked at.
+        private static readonly string[] Open = { "pole", "pillar", "rail", "ladder", "arch", "catwalk", "fence", "pipe", "support", "frame", "1mHole", "bracket", "stair",
+            "cubeQuarter", "cubeEighth", "cone", "sphere", "scaffold", "cross" };
+
+        private static bool Has(string n, string word) => n.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0;
+
+        /// <summary>A wall, floor or roof: a whole block (ground, a cube of any material) or a door. loose: a plate, half block,
+        /// ramp, wedge, bars or window will do as well.</summary>
+        private static bool Solid(BlockValue b, bool loose)
         {
             if (b.isair) return false;
-            if (b.ischild) return Door(b.Block);
-            return CampWorkshop.FullBlock(b) || Door(b.Block);
+            if (Door(b.Block)) return true;
+            if (!b.ischild && CampWorkshop.FullBlock(b)) return true;
+            if (!loose || !b.Block.IsCollideMovement) return false;
+            string n = b.Block.GetBlockName() ?? "";
+            if (Has(n, "window") || Has(n, "glass")) return !n.StartsWith("cnt", StringComparison.Ordinal);
+            if (b.Block.shape is BlockShapeModelEntity) return false; // furniture
+            int i = n.IndexOf(':');
+            string shape = i < 0 ? n : n.Substring(i + 1);
+            return Has(shape, "plate") || !Open.Any(word => Has(shape, word));
         }
 
         public class Room
         {
             public bool Enclosed;
             public int Floor;
-            public Vector3i Leak; // where it was found open
+            public string Why = ""; // where it was found open
             public HashSet<Vector3i> Cells; // every open cell of it (when it's closed)
             public readonly Dictionary<string, int> Counts = new Dictionary<string, int>();
         }
 
-        /// <summary>The room a core stands in: every open cell reachable from it without going through a wall. Open to the sky or too big: not enclosed.</summary>
+        private static readonly Vector3i[] dirs = { new Vector3i(1, 0, 0), new Vector3i(-1, 0, 0), new Vector3i(0, 0, 1), new Vector3i(0, 0, -1), new Vector3i(0, 1, 0), new Vector3i(0, -1, 0) };
+
+        /// <summary>The room a core stands in. First with only whole blocks as walls, so plates and half blocks inside a
+        /// room stay part of it; if that's open, with anything that closes a gap. Null: part of it isn't loaded.</summary>
         public static Room Look(World w, Vector3i core, string ownBlock)
+        {
+            Room room = Look(w, core, ownBlock, false);
+            return room == null || room.Enclosed ? room : Look(w, core, ownBlock, true);
+        }
+
+        /// <summary>Every open cell reachable from the core without going through a wall. Open to the sky or too big: not enclosed.</summary>
+        private static Room Look(World w, Vector3i core, string ownBlock, bool loose)
         {
             var room = new Room { Enclosed = true };
             CampWorkshop.Def own = CampWorkshop.Defs.FirstOrDefault(x => x.Block == ownBlock);
             if (!string.IsNullOrEmpty(own?.Is)) room.Counts[own.Is] = 1; // the core is one itself: the rest area a bed, the bathroom a toilet
-            var seen = new HashSet<Vector3i> { core };
+            var from = new Dictionary<Vector3i, Vector3i> { [core] = core }; // each cell, and the one it was reached from
             var q = new Queue<Vector3i>();
             q.Enqueue(core);
             var floor = new HashSet<long>();
-            Vector3i[] dirs = { new Vector3i(1, 0, 0), new Vector3i(-1, 0, 0), new Vector3i(0, 0, 1), new Vector3i(0, 0, -1), new Vector3i(0, 1, 0), new Vector3i(0, -1, 0) };
             while (q.Count > 0)
             {
                 Vector3i c = q.Dequeue();
                 BlockValue b = w.GetBlock(c);
                 if (!b.isair && !b.ischild && b.Block.GetBlockName() != ownBlock) Count(room, b.Block.GetBlockName());
-                if (Solid(w.GetBlock(c + Vector3i.down))) floor.Add(((long)c.x << 32) ^ (uint)c.z);
+                if (Solid(w.GetBlock(c + Vector3i.down), loose)) floor.Add(((long)c.x << 32) ^ (uint)c.z);
                 foreach (Vector3i d in dirs)
                 {
                     Vector3i n = c + d;
-                    if (seen.Contains(n)) continue;
+                    if (from.ContainsKey(n)) continue;
+                    if ((d.x != 0 || d.z != 0) && w.GetChunkFromWorldPos(n) == null) return null;
+                    if (Solid(w.GetBlock(n), loose)) continue;
                     if (Math.Abs(n.x - core.x) > Reach || Math.Abs(n.z - core.z) > Reach || n.y - core.y > Up || core.y - n.y > Down)
                     {
-                        if (!Solid(w.GetBlock(n))) { room.Enclosed = false; room.Leak = n; return room; }
-                        continue;
+                        room.Enclosed = false;
+                        room.Why = Leak(w, core, c, from, loose);
+                        return room;
                     }
-                    if (Solid(w.GetBlock(n))) continue;
-                    seen.Add(n);
+                    from[n] = c;
                     q.Enqueue(n);
                 }
             }
             room.Floor = floor.Count;
-            room.Cells = seen;
+            room.Cells = new HashSet<Vector3i>(from.Keys);
             return room;
+        }
+
+        /// <summary>Where the way out of a room first comes under the open sky, in words; or that the room is too big.</summary>
+        private static string Leak(World w, Vector3i core, Vector3i end, Dictionary<Vector3i, Vector3i> from, bool loose)
+        {
+            Vector3i? gap = null, hole = null; // hole: where it first goes down below the core
+            for (Vector3i c = end; ; c = from[c])
+            {
+                bool roof = false;
+                for (int y = 1; y <= Up + Down && !roof; y++) roof = Solid(w.GetBlock(c + new Vector3i(0, y, 0)), loose);
+                if (!roof) gap = c;
+                if (c.y < core.y && from[c].y == core.y) hole = c;
+                if (c == core) break;
+            }
+            if (gap == null && hole != null && core.y - end.y >= Down)
+            {
+                Vector3 down = (hole.Value - core).ToVector3();
+                down.y = 0f;
+                return down.magnitude < 1f ? Loc.Get("attritionBaseLeakUnder", "there's no floor under the core")
+                    : string.Format(Loc.Get("attritionBaseLeakFloor", "the floor is open {0} m {1} of the core"), Mathf.RoundToInt(down.magnitude), MovingHerds.Direction(down));
+            }
+            if (gap == null) return string.Format(Loc.Get("attritionBaseTooBig", "it reaches more than {0} blocks from the core"), Reach);
+            Vector3 to = (gap.Value - core).ToVector3();
+            to.y = 0f;
+            if (to.magnitude < 1f) return Loc.Get("attritionBaseLeakAbove", "there's no roof over the core");
+            return string.Format(Loc.Get("attritionBaseLeak", "it's open {0} m {1} of the core"), Mathf.RoundToInt(to.magnitude), MovingHerds.Direction(to));
         }
 
         /// <summary>A thing counts once, for the first group (in camp_upgrades.xml's order) it fits: a desk lamp is a light, not a desk.</summary>
@@ -250,7 +303,7 @@ namespace Attrition
         {
             var miss = new List<string>();
             if (need == null) return miss;
-            if (need.Enclosed && !room.Enclosed) { miss.Add(Loc.Get("attritionBaseNeedEnclosed", "walls, a roof and a closed door all round")); return miss; }
+            if (need.Enclosed && !room.Enclosed) { miss.Add(Loc.Get("attritionBaseNeedEnclosed", "walls, a roof and a closed door all round") + (room.Why.Length > 0 ? " (" + room.Why + ")" : "")); return miss; }
             if (need.Floor > room.Floor) miss.Add(string.Format(Loc.Get("attritionBaseNeedFloor", "{0} blocks of floor (it has {1})"), need.Floor, room.Floor));
             foreach (var h in need.Has)
             {
@@ -282,6 +335,7 @@ namespace Attrition
                 }
                 bool needsRoom = d.Needs.Any(n => n.Enclosed || n.Floor > 0 || n.Has.Count > 0);
                 Room room = needsRoom ? Look(w, pl.at, d.Block) : new Room { Enclosed = true };
+                if (room == null) continue; // part of it isn't loaded: it works as it was
                 if (d.Kind == Greenhouse) BaseMore.GreenhouseCells = room.Enclosed ? room.Cells : null;
                 int lvl = 0;
                 string note = "";
@@ -307,6 +361,7 @@ namespace Attrition
             tick = 0f;
             var before = RoomLevel.ToDictionary(kv => kv.Key, kv => kv.Value);
             var notes = RoomNote.ToDictionary(kv => kv.Key, kv => kv.Value);
+            homesAt = -99f;
             Rooms(w);
             List<Vector3i> homes = HomeClaims();
             bool anyoneHome = w.Players.list.Any(p => p != null && !p.IsDead() && AtHome(p.position));
@@ -425,7 +480,9 @@ namespace Attrition
                 case Intel: what = work <= 0 ? "" : work == 1 ? Loc.Get("attritionBaseIntelLine1", "The town board shows which towns a boss holds.")
                     : work == 2 ? Loc.Get("attritionBaseIntelLine2", "The town board names the boss in each town.")
                     : Loc.Get("attritionBaseIntelLine3", "The town board names every boss, the roaming ones too."); break;
-                case Case: what = (work > 0 ? Mathf.RoundToInt(Value(Case, work)) : BasePouch) <= 0 ? "" : string.Format(Loc.Get("attritionBaseCaseLine", "If you die, you keep the last {0} slots of your toolbelt."), work > 0 ? Mathf.RoundToInt(Value(Case, work)) : BasePouch); break;
+                case Case: what = (work > 0 ? Mathf.RoundToInt(Value(Case, work)) : BasePouch) <= 0
+                    ? Loc.Get("attritionBaseCaseNone", "Nothing goes in the case itself. Once it works, the last slots of everyone's toolbelt are their secure pouch: what's in them stays with you when you die.")
+                    : string.Format(Loc.Get("attritionBaseCaseLine", "Nothing goes in the case itself: toolbelt slots {0} (green border) are your secure pouch, and what's in them stays with you when you die."), RaidLoot.SlotKeys(work > 0 ? Mathf.RoundToInt(Value(Case, work)) : BasePouch)); break;
                 case Kitchen: what = work > 0 ? string.Format(Loc.Get("attritionBaseKitchenLine", "Campfires and stoves at the base cook {0}% faster, and {1} minutes at home and you head out well fed."), Mathf.RoundToInt((Value(Kitchen, work) - 1f) * 100f), Mathf.RoundToInt(Value(Kitchen, work, true) / 60f)) : ""; break;
                 case Climate: what = work <= 0 ? "" : work == 1 ? Loc.Get("attritionBaseClimateLine1", "Keeps you warm at the base, and the snow's cold wears off there.")
                     : work == 2 ? Loc.Get("attritionBaseClimateLine2", "Keeps you warm or cool at the base, and the snow's cold and the desert's heat wear off there.")

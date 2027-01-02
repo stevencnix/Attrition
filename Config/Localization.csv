@@ -84,7 +84,6 @@ attritionZoneWilderness,ui,Text,,,Wilderness
 attritionCrateMoved,ui,Text,,,Crate taken. Its {0} stacks went into your other crates.
 attritionDoorPicked,ui,Text,,,Door unlocked.
 attritionCrateNoRoom,ui,Text,,,"Your other crates don't have room for this one's contents ({0} stacks won't fit)."
-attritionCrateEmptyFirst,ui,Text,,,Empty the crate before taking it.
 attritionRevenantDeath,ui,Text,,,"You come back with nothing. What you carried got up and walked away, and it's coming for you. Kill it to get your gear back."
 attritionRevenantNear,ui,Text,,,"Something that used to be you is close. It's carrying everything you lost."
 attritionRevenantWeaker,ui,Text,,,"Something that used to be you is close. It's weaker than the last time."
@@ -359,7 +358,7 @@ buffAttritionRestedDesc1,buffs,Buff,,,"You left the base rested: stamina comes b
 buffAttritionRestedDesc2,buffs,Buff,,,"You left the base well rested: stamina comes back faster and running costs less food and water."
 buffAttritionRestedDesc3,buffs,Buff,,,"You left the base fully rested: stamina comes back much faster and running costs much less food and water."
 attritionBaseSecure,blocks,Block,,,"Secure case"
-attritionBaseSecureDesc,blocks,Block,,,"The base's secure case. Put it down inside a land claim and upgrade it: each level lets everyone keep one more of the last toolbelt slots when they die."
+attritionBaseSecureDesc,blocks,Block,,,"The base's secure case. Put it down inside a land claim and upgrade it: nothing goes in it. It makes the last slots of everyone's toolbelt (green border) a pouch that stays with them when they die, one more slot with each level."
 attritionBaseSubstation,blocks,Block,,,"Substation"
 attritionBaseSubstationDesc,blocks,Block,,,"The base's substation. Put it down inside a land claim and upgrade it: it gives the base power with no wires. The modules that need power draw first; what's left powers everything in its land claim that takes power and isn't wired to anything."
 attritionBaseWaterTower,blocks,Block,,,"Water tower"
@@ -651,3 +650,15 @@ costumeAttrSamurai,items,Item,,,Last Retainer
 costumeAttrSamuraiDesc,items,Item,,,He was told to hold the gate. Nobody ever came back to tell him it was over.\n\nHow to get it: Kill 50 zombies in one blood moon without dying.
 costumeAttrSamuraiBox,items,Item,,,Costume Box: Last Retainer
 costumeAttrSamuraiBoxDesc,items,Item,,,He was told to hold the gate. Nobody ever came back to tell him it was over.\n\nHow to get it: Kill 50 zombies in one blood moon without dying.\n\nUse it to unlock this costume in your wardrobe (Cosmetics screen) for good.
+attritionBlueprintTeam,ui,Text,,,"From your team, blueprint learned: {0}"
+attritionBlueprintTeamMany,ui,Text,,,Your team shared {0} blueprints with you.
+attritionPouchNow,ui,Text,,,"Your secure pouch is toolbelt slots {0}, the ones with a green border. What's in them stays with you when you die."
+attritionPouchGone,ui,Text,,,The secure case has stopped working: nothing on your toolbelt is kept when you die.
+attritionBaseCaseLine,ui,Text,,,"Nothing goes in the case itself: toolbelt slots {0} (green border) are your secure pouch, and what's in them stays with you when you die."
+attritionBaseCaseNone,ui,Text,,,"Nothing goes in the case itself. Once it works, the last slots of everyone's toolbelt are their secure pouch: what's in them stays with you when you die."
+attritionListAnd,ui,Text,,,{0} and {1}
+attritionBaseLeak,ui,Text,,,it's open {0} m {1} of the core
+attritionBaseLeakAbove,ui,Text,,,there's no roof over the core
+attritionBaseLeakFloor,ui,Text,,,the floor is open {0} m {1} of the core
+attritionBaseLeakUnder,ui,Text,,,there's no floor under the core
+attritionBaseTooBig,ui,Text,,,it reaches more than {0} blocks from the core

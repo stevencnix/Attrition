@@ -114,6 +114,8 @@ namespace Attrition
             if (Read(v, out BossKind kind, out Lives how, out Vector3 at) && how != Lives.Moon)
             {
                 BossMap.Mark(p, kind, at);
+                if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer) BossMap.Found(kind, at);
+                else SingletonMonoBehaviour<ConnectionManager>.Instance.SendToServer(NetPackageManager.GetPackage<NetPackageAttritionBossFound>().Setup(kind, at));
                 text += "\n\n" + Loc.Get("attritionNoteMarked", "It's marked on your map.");
             }
             XUi ui = LocalPlayerUI.GetUIForPlayer(p)?.xui;
@@ -121,7 +123,7 @@ namespace Attrition
         }
     }
 
-    /// <summary>The markers: one for each boss you've been near or read a note on, until it's dead, and the Red Harvest's while it walks.</summary>
+    /// <summary>The markers: on everybody's map, one for each boss anyone has been near or read a note on, until it's dead, and the Red Harvest's while it walks.</summary>
     public static class BossMap
     {
         private const string Icon = "ui_game_symbol_skull", MoonClass = "attrition_redharvest";
@@ -149,7 +151,11 @@ namespace Attrition
         {
             EntityPlayerLocal p = GameManager.Instance.World?.GetPrimaryPlayer();
             Waypoint wp = p != null ? Find(p, kind, at) : null;
-            if (wp == null) return;
+            if (wp != null) Remove(p, wp);
+        }
+
+        private static void Remove(EntityPlayerLocal p, Waypoint wp)
+        {
             NavObjectManager.Instance.UnRegisterNavObject(wp.navObject);
             p.Waypoints.Collection.Remove(wp);
         }
@@ -186,61 +192,71 @@ namespace Attrition
             Moon(walks, at);
         }
 
-        // ---- Bosses you've been near ----
+        // ---- On everyone's map ----
 
         private static readonly Dictionary<long, Vector3> shown = new Dictionary<long, Vector3>(); // player and boss -> where they were told it is
         private static readonly HashSet<int> met = new HashSet<int>();
 
         public static void Clear() { shown.Clear(); met.Clear(); Drop(); }
 
-        /// <summary>Server, each second: whoever is near one gets it on their map, and keeps it. A roamer's marker
-        /// follows it while somebody is near, and stays where it was last seen.</summary>
+        /// <summary>Server, each second: once anybody is near one (or from the start, settings.xml Bosses showAll) it's on
+        /// everyone's map, and stays. A roamer's marker follows it while somebody is near, and stays where it was last seen.</summary>
         public static void Near(World w, Bosses.Record r, float within)
         {
-            foreach (EntityPlayer p in w.GetPlayers())
+            List<EntityPlayer> here = w.GetPlayers().Where(p => p != null && p.Spawned).ToList();
+            bool near = (Settings.BossesShowAll && !r.Sent) || here.Any(p => new Vector2(p.position.x - r.Pos.x, p.position.z - r.Pos.z).magnitude <= within);
+            if (near && (!r.Marked || (r.MarkPos - Flat(r.Pos)).magnitude > 25f))
             {
-                if (p == null || !p.Spawned || new Vector2(p.position.x - r.Pos.x, p.position.z - r.Pos.z).magnitude > within) continue;
-                long key = ((long)p.entityId << 32) | (uint)r.Id;
-                if (!r.Marked || (r.MarkPos - Flat(r.Pos)).magnitude > 25f)
-                {
-                    Vector3 was = r.Marked ? r.MarkPos : r.Noted ? r.NotePos : r.Pos;
-                    r.Marked = true;
-                    r.MarkPos = Flat(r.Pos);
-                    foreach (EntityPlayer q in w.GetPlayers()) // whoever had it already
-                    {
-                        if (q == null || !q.Spawned) continue;
-                        Send(q, 4, r.Kind, r.MarkPos, was);
-                        long theirs = ((long)q.entityId << 32) | (uint)r.Id;
-                        if (shown.ContainsKey(theirs)) shown[theirs] = r.MarkPos;
-                    }
-                }
-                if (shown.TryGetValue(key, out Vector3 at) && at == r.MarkPos) continue;
+                r.Marked = true;
+                r.MarkPos = Flat(r.Pos);
+            }
+            if (!r.Marked) return;
+            foreach (EntityPlayer p in here)
+            {
+                if (!met.Contains(p.entityId)) continue; // they get the whole list first (Joined)
+                long key = Key(p, r);
+                bool had = shown.TryGetValue(key, out Vector3 at);
+                if (had && at == r.MarkPos) continue;
                 shown[key] = r.MarkPos;
-                Send(p, 3, r.Kind, r.MarkPos, r.MarkPos);
+                if (had) Send(p, 4, r.Kind, r.MarkPos, at);
+                else if (r.Noted && r.NotePos != r.MarkPos) Send(p, 4, r.Kind, r.MarkPos, r.NotePos); // from a note they read
+                Send(p, 3, r.Kind, r.MarkPos, r.MarkPos); // does nothing if it's there already
             }
         }
 
+        private static long Key(EntityPlayer p, Bosses.Record r) => ((long)p.entityId << 32) | (uint)r.Id;
+
         private static Vector3 Flat(Vector3 v) => new Vector3(Mathf.Round(v.x), 0f, Mathf.Round(v.z));
 
-        /// <summary>Server: somebody who was away when one died, or moved on, still has its old marker.</summary>
-        public static void Dead(World w, List<Bosses.Record> all)
+        /// <summary>Server: somebody has read the note on this one, so everybody knows where it is.</summary>
+        public static void Found(BossKind kind, Vector3 at)
+        {
+            foreach (Bosses.Record r in Bosses.All)
+            {
+                if (r.Dead || r.Marked || !r.Noted || r.Kind != kind || (Flat(r.NotePos) - Flat(at)).magnitude > 3f) continue;
+                r.Marked = true;
+                r.MarkPos = Flat(r.NotePos);
+            }
+        }
+
+        /// <summary>Server: whoever has just come in is told of every one on the map. Any other marker they still have is for
+        /// one that died or moved on while they were away, and goes.</summary>
+        public static void Joined(World w, List<Bosses.Record> all)
         {
             met.RemoveWhere(id => w.GetEntity(id) == null); // left: told again when they're back
             foreach (EntityPlayer p in w.GetPlayers())
             {
                 if (p == null || !p.Spawned || !met.Add(p.entityId)) continue;
+                Send(p, 5, default, Vector3.zero, Vector3.zero);
                 foreach (Bosses.Record r in all)
                 {
-                    if (r.Test) continue;
-                    if (shown.TryGetValue(((long)p.entityId << 32) | (uint)r.Id, out Vector3 had) && had != r.MarkPos)
-                    {
-                        Send(p, 4, r.Kind, r.MarkPos, had);
-                        shown[((long)p.entityId << 32) | (uint)r.Id] = r.MarkPos;
-                    }
-                    if (!r.Dead) continue;
-                    if (r.Noted) Send(p, 2, r.Kind, r.NotePos, r.NotePos);
-                    if (r.Marked) Send(p, 2, r.Kind, r.MarkPos, r.MarkPos);
+                    if (r.Test || r.Moon || r.Dead) continue;
+                    if (r.Noted && !r.Marked) Send(p, 6, r.Kind, r.NotePos, r.NotePos); // theirs to keep, if they have read it
+                    if (!r.Marked) continue;
+                    Send(p, 3, r.Kind, r.MarkPos, r.MarkPos);
+                    shown[Key(p, r)] = r.MarkPos;
                 }
+                Send(p, 7, default, Vector3.zero, Vector3.zero);
             }
         }
 
@@ -250,6 +266,12 @@ namespace Attrition
             SingletonMonoBehaviour<ConnectionManager>.Instance.SendPackage(NetPackageManager.GetPackage<NetPackageAttritionBossMark>().Setup(what, kind, at, was), false, p.entityId);
         }
 
+        private static HashSet<Waypoint> keep; // while the list comes in (5 to 7)
+
+        /// <summary>One of these markers, whichever boss it's for.</summary>
+        private static bool Ours(Waypoint wp) =>
+            wp.icon == Icon && wp.bIsAutoWaypoint && ((BossKind[])System.Enum.GetValues(typeof(BossKind))).Any(k => wp.name.Text == Label(k));
+
         /// <summary>Each player's own game.</summary>
         public static void Hear(int what, BossKind kind, Vector3 at, Vector3 was)
         {
@@ -257,7 +279,18 @@ namespace Attrition
             switch (what)
             {
                 case 2: Unmark(kind, at); break;
-                case 3: if (me != null) Mark(me, kind, at); break;
+                case 3:
+                    if (me == null) break;
+                    Mark(me, kind, at);
+                    keep?.Add(Find(me, kind, at));
+                    break;
+                case 5: keep = new HashSet<Waypoint>(); break;
+                case 6: if (me != null) keep?.Add(Find(me, kind, at)); break;
+                case 7:
+                    if (me != null && keep != null)
+                        foreach (Waypoint wp in me.Waypoints.Collection.list.Where(x => Ours(x) && !keep.Contains(x)).ToList()) Remove(me, wp);
+                    keep = null;
+                    break;
                 case 4:
                     if (me == null || Find(me, kind, was) == null) break;
                     Unmark(kind, was);
@@ -275,7 +308,8 @@ namespace Attrition
     }
 
     /// <summary>0: the Red Harvest is gone. 1: it's here. 2: this boss is dead, take its marker off.
-    /// 3: you're near this one, mark it. 4: it has moved, if you have it marked.</summary>
+    /// 3: mark this one. 4: it has moved, if you have it marked. 5 to 7, on joining: the list begins; keep this one if you
+    /// have it; the list is done, take off any that weren't in it.</summary>
     [Preserve]
     public class NetPackageAttritionBossMark : NetPackage
     {
@@ -308,6 +342,29 @@ namespace Attrition
         {
             if (_world != null) BossMap.Hear(what, kind, at, was);
         }
+    }
+
+    /// <summary>Client to server: I've read the note on this boss.</summary>
+    [Preserve]
+    public class NetPackageAttritionBossFound : NetPackage
+    {
+        private BossKind kind;
+        private Vector3 at;
+
+        public override NetPackageDirection PackageDirection => NetPackageDirection.ToServer;
+
+        public NetPackageAttritionBossFound Setup(BossKind k, Vector3 pos) { kind = k; at = pos; return this; }
+
+        public override void read(PooledBinaryReader br) { kind = (BossKind)br.ReadByte(); at = new Vector3(br.ReadSingle(), 0f, br.ReadSingle()); }
+
+        public override void write(PooledBinaryWriter bw)
+        {
+            base.write(bw);
+            System.IO.BinaryWriter w = bw;
+            w.Write((byte)kind); w.Write((float)at.x); w.Write((float)at.z);
+        }
+
+        public override void ProcessPackage(World _world, GameManager _callbacks) => BossMap.Found(kind, at);
     }
 
     /// <summary>Config/items.xml: the note has been read.</summary>

@@ -173,6 +173,11 @@ namespace Attrition
             return true;
         }
 
+        /// <summary>A Rancher (it throws insect swarms) remembered from before they were kept to the desert, or that wandered out of it.</summary>
+        public static bool OutOfPlace(int classId, string group) =>
+            EntityClass.list.TryGetValue(classId, out EntityClass ec) && ec.entityClassName.StartsWith("zombieRancher", System.StringComparison.Ordinal)
+            && group.IndexOf("Desert", System.StringComparison.Ordinal) < 0;
+
         /// <summary>
         /// The area remembers where zombies were when you walked away (Spots): put one back there, as
         /// the same kind of zombie, with whoever came back next to it. False if no spot is usable now.
@@ -181,7 +186,7 @@ namespace Attrition
         {
             if (!Spots.TakeUsable(w, sd, p => FarFromPlayers(w, p) && InReach(w, p) && !Seen(w, p), out Vector3 pos, out int classId, out int slot)) return false;
             if (!Population.ReserveSpawnable(w, sd, out int idHash, out string group)) return false;
-            if (!EntityClass.list.ContainsKey(classId)) classId = EntityGroups.GetRandomFromGroup(group, ref lastClassId);
+            if (!EntityClass.list.ContainsKey(classId) || OutOfPlace(classId, group)) classId = EntityGroups.GetRandomFromGroup(group, ref lastClassId);
             if (classId == 0 || !EntityClass.list.ContainsKey(classId)) { sd.DecCount(idHash, false); return false; }
             Entity e = EntityFactory.CreateEntity(classId, pos, new Vector3(0f, Random.Range(0f, 360f), 0f));
             if (e == null) { sd.DecCount(idHash, false); return false; }

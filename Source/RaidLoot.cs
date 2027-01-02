@@ -20,6 +20,44 @@ namespace Attrition
             return CampBase.BasePouch;
         }
 
+        /// <summary>The keys of the last n toolbelt slots, in order: "9 and 0" for two.</summary>
+        public static string SlotKeys(int n)
+        {
+            int bar = ToolbeltConfig.CurrentConfig?.SlotsPerBar ?? 10;
+            var keys = new List<string>();
+            for (int i = Mathf.Max(0, bar - n); i < bar; i++) keys.Add(((i + 1) % 10).ToString());
+            if (keys.Count < 2) return string.Concat(keys);
+            return string.Format(Loc.Get("attritionListAnd", "{0} and {1}"), string.Join(", ", keys.GetRange(0, keys.Count - 1)), keys[keys.Count - 1]);
+        }
+
+        private static int slots, told; // as of the last look; what the player last heard
+        private static float lookAt;
+        private static EntityPlayerLocal whose;
+
+        /// <summary>Client: is this toolbelt slot part of the pouch?</summary>
+        public static bool InPouch(int slot)
+        {
+            if (slots <= 0) return false;
+            int bar = ToolbeltConfig.CurrentConfig?.SlotsPerBar ?? 10;
+            return slot < bar && slot >= bar - slots;
+        }
+
+        /// <summary>Client, each second: how big the pouch is now, and say so when it has changed.</summary>
+        private static void Look(EntityPlayerLocal p)
+        {
+            if (p != whose) { whose = p; told = 0; lookAt = 0f; }
+            if (p == null) { slots = 0; return; }
+            if (Time.time < lookAt) return;
+            lookAt = Time.time + 1f;
+            slots = Settings.NewPerson ? 0 : Mathf.Clamp(PouchSlots(), 0, ToolbeltConfig.CurrentConfig?.SlotsPerBar ?? 10);
+            if (slots == told || !p.Spawned || p.IsDead()) return;
+            bool gone = slots == 0;
+            told = slots;
+            GameManager.ShowTooltip(p, gone
+                ? Loc.Get("attritionPouchGone", "The secure case has stopped working: nothing on your toolbelt is kept when you die.")
+                : Loc.Format("attritionPouchNow", "Your secure pouch is toolbelt slots {0}, the ones with a green border. What's in them stays with you when you die.", SlotKeys(slots)));
+        }
+
         private static readonly List<(int slot, ItemStack stack)> kept = new List<(int, ItemStack)>();
         private static bool tell;
 
@@ -62,12 +100,29 @@ namespace Attrition
         /// <summary>Client, every frame: once you're alive again, say so.</summary>
         public static void OnUpdate(ref ModEvents.SGameUpdateData _d)
         {
-            if (!tell) return;
             EntityPlayerLocal p = GameManager.Instance?.World?.GetPrimaryPlayer();
+            Look(p);
+            if (!tell) return;
             if (p == null) { tell = false; return; }
             if (p.IsDead() || !p.Spawned) return;
             tell = false;
             GameManager.ShowTooltip(p, Loc.Get("attritionPouchKept", "Your secure pouch came through: what was in it is back on your toolbelt."), string.Empty, "");
+        }
+    }
+
+    /// <summary>The pouch's slots have a green border on the toolbelt.</summary>
+    [HarmonyPatch(typeof(XUiC_ItemStack), nameof(XUiC_ItemStack.updateBorderColor))]
+    public static class Patch_PouchBorder
+    {
+        private static readonly Color32 Green = new Color32(70, 200, 90, 255);
+
+        // Instead of the game's own grey, not after it: two colours in turn would redraw the slot every frame.
+        public static bool Prefix(XUiC_ItemStack __instance)
+        {
+            if (__instance.StackLocation != XUiC_ItemStack.StackLocationTypes.ToolBelt || !RaidLoot.InPouch(__instance.SlotNumber)) return true;
+            if (__instance.IsDragAndDrop || __instance.IsSelected || __instance.isOver || __instance.IsHolding) return true;
+            __instance.SelectionBorderColor = Green;
+            return false;
         }
     }
 

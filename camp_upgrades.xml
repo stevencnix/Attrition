@@ -8,7 +8,8 @@
 	<!--
 	  A module's level is what's been handed in
 	  at the core, but only as far as the room has what that level needs:
-	    <room enclosed="true" floor="n"/>  walls, a roof and closed doors all round (whole blocks; plates and half blocks leak),
+	    <room enclosed="true" floor="n"/>  walls, a roof and closed doors all round (whole blocks, plates, half blocks, ramps, wedges,
+	                                        bars and windows; poles, pillars, railings, ladders and arches leak), up to 24 blocks from the core,
 	                                        and n blocks of floor;
 	    <has group="g" count="n"/>          n things of a <group> in the room (by words in their block names; the core doesn't count,
 	                                        unless its module says is="group": the rest area is a bed, the bathroom a toilet,

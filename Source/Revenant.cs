@@ -34,6 +34,8 @@ namespace Attrition
             public int Power;
             public Vector3 Pos;
             public List<ItemStack> Items = new List<ItemStack>();
+            /// <summary>What was worn and where everything was, so "take all" puts it back as it does from the game's own death bag.</summary>
+            public PreferenceTracker Places;
             public int EntityId = -1;
             /// <summary>Times its owner has died since it rose: each makes it weaker.</summary>
             public int Deaths;
@@ -71,6 +73,7 @@ namespace Attrition
                 if (s != null && !s.IsEmpty()) items.Add(s.Clone());
             }
             if (items.Count == 0) return;
+            PreferenceTracker places = bp.bag.preferences != null && bp.bag.preferences.AnyPreferences ? bp.bag.preferences.Clone() : null;
             bp.bag.Clear();
             bp.removeBackpack("revenant");
 
@@ -78,6 +81,7 @@ namespace Attrition
             Record had = All.Find(x => x.Owner == id);
             if (had != null)
             {
+                had.Places = Join(had.Places, places);
                 had.Items.AddRange(items);
                 if (had.EntityId == -1) { had.Pos = bp.position; had.Walked = false; }
                 Registry.Save();
@@ -94,6 +98,7 @@ namespace Attrition
                 Power = Mathf.Max(0, Mathf.RoundToInt(owner.Buffs.GetCustomVar(Legacy.PowerCvar))),
                 Pos = bp.position,
                 Items = items,
+                Places = places,
                 DeathCounted = true, // the death that raised it doesn't weaken it
             };
             All.Add(r);
@@ -262,6 +267,7 @@ namespace Attrition
             int n = Mathf.Min(bp.bag.SlotCount, r.Items.Count - from);
             for (int i = 0; i < n; i++) bp.bag.AddItem(r.Items[from + i].Clone());
             bp.RefPlayerId = owner != null ? owner.entityId : -1; // map marker for its owner
+            if (owner != null && PlacesFor(r, owner.entityId) is PreferenceTracker places) bp.bag.preferences.CopyFrom(places);
             var ecd = new EntityCreationData(bp)
             {
                 entityName = string.Format(Localization.Get("playersBackpack"), r.Name),
@@ -274,12 +280,85 @@ namespace Attrition
             return n;
         }
 
+        // ---- where it all was ----
+
+        /// <summary>Two deaths' places as one: the later one's, and the earlier one's wherever that has nothing.</summary>
+        private static PreferenceTracker Join(PreferenceTracker old, PreferenceTracker now)
+        {
+            if (old == null || now == null) return now ?? old;
+            var both = new PreferenceTracker(now.PlayerID)
+            {
+                equipment = Fill(now.equipment, old.equipment, v => v == null || v.IsEmpty()),
+                toolbelt = Fill(now.toolbelt, old.toolbelt, s => s == null || s.IsEmpty()),
+                bag = Fill(now.bag, old.bag, s => s == null || s.IsEmpty()),
+            };
+            return both;
+        }
+
+        private static T[] Fill<T>(T[] first, T[] second, Func<T, bool> empty)
+        {
+            if (first == null || second == null) return first ?? second;
+            var all = new T[Mathf.Max(first.Length, second.Length)];
+            for (int i = 0; i < all.Length; i++)
+                all[i] = i < first.Length && (i >= second.Length || !empty(first[i])) ? first[i] : second[i];
+            return all;
+        }
+
+        /// <summary>A revenant from before 0.13.2 doesn't know what was worn: the first piece of armour for each slot, then.</summary>
+        private static PreferenceTracker PlacesFor(Record r, int entityId)
+        {
+            PreferenceTracker t = r.Places?.Clone() ?? new PreferenceTracker(entityId);
+            t.PlayerID = entityId;
+            if (r.Places != null) return t;
+            var worn = new ItemValue[(int)EquipmentSlots.Count];
+            for (int i = 0; i < worn.Length; i++) worn[i] = new ItemValue();
+            bool any = false;
+            foreach (ItemStack s in r.Items)
+            {
+                if (!(s.itemValue.ItemClass is ItemClassArmor armor) || (int)armor.EquipSlot >= worn.Length || !worn[(int)armor.EquipSlot].IsEmpty()) continue;
+                worn[(int)armor.EquipSlot] = s.itemValue.Clone();
+                any = true;
+            }
+            if (!any) return null;
+            t.equipment = worn;
+            return t;
+        }
+
+        private static string EncodePlaces(PreferenceTracker t)
+        {
+            var ms = new MemoryStream();
+            using (PooledBinaryWriter bw = MemoryPools.poolBinaryWriter.AllocSync(_bReset: false))
+            {
+                bw.SetBaseStream(ms);
+                t.Write(bw);
+                bw.Flush();
+            }
+            return Convert.ToBase64String(ms.ToArray());
+        }
+
+        private static PreferenceTracker DecodePlaces(string data)
+        {
+            if (string.IsNullOrEmpty(data)) return null;
+            try
+            {
+                using (PooledBinaryReader br = MemoryPools.poolBinaryReader.AllocSync(_bReset: false))
+                {
+                    br.SetBaseStream(new MemoryStream(Convert.FromBase64String(data)));
+                    var t = new PreferenceTracker(-1);
+                    t.Read(br);
+                    return t;
+                }
+            }
+            catch (Exception e) { Log.Warning("[Attrition] A revenant's places could not be read: " + e.Message); return null; } // its items still can
+        }
+
         // ---- save ----
 
         public static XElement Save() => new XElement("Revenants", new XAttribute("next", nextId), All.Select(r =>
             new XElement("R",
                 new XAttribute("id", r.Id), new XAttribute("owner", r.Owner), new XAttribute("name", r.Name ?? ""),
                 new XAttribute("female", r.Female), new XAttribute("walked", r.Walked), new XAttribute("power", r.Power),
+                r.Places != null ? new XAttribute("places", EncodePlaces(r.Places)) : null,
                 new XAttribute("deaths", r.Deaths), new XAttribute("left", r.Left),
                 new XAttribute("x", r.Pos.x), new XAttribute("y", r.Pos.y), new XAttribute("z", r.Pos.z),
                 Encode(r.Items))));
@@ -302,7 +381,7 @@ namespace Attrition
                         Power = (int?)x.Attribute("power") ?? 0,
                         Deaths = (int?)x.Attribute("deaths") ?? 0, Left = (float?)x.Attribute("left") ?? 1f,
                         Pos = new Vector3((float)x.Attribute("x"), (float)x.Attribute("y"), (float)x.Attribute("z")),
-                        Items = Decode(x.Value),
+                        Items = Decode(x.Value), Places = DecodePlaces((string)x.Attribute("places")),
                     });
                 }
                 catch (Exception e) { Log.Warning("[Attrition] Could not load a revenant: " + e.Message); }
@@ -317,6 +396,7 @@ namespace Attrition
             {
                 Record r = All[i], first = All.Find(x => x.Owner == r.Owner);
                 if (first == r) continue;
+                first.Places = Join(first.Places, r.Places);
                 first.Items.AddRange(r.Items);
                 first.Deaths += r.Deaths + 1;
                 All.RemoveAt(i);

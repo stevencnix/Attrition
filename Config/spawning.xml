@@ -74,7 +74,7 @@
 		<!-- SUBURB: residential districts. -->
 		<spawn id="lhSuburb" maxcount="30" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="residential" notags="downtown,commercial,industrial" />
 		<!-- RURAL: farms and country homes (and a few more in country towns, on top of lhCountry). -->
-		<spawn id="lhRural"  maxcount="8"  respawndelay="50000" time="Any" entitygroup="AT_Rural" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
+		<spawn id="lhRural"  maxcount="8"  respawndelay="50000" time="Any" entitygroup="AT_RuralDesert" tags="countrytown,countryresidential,rural" notags="downtown,commercial,industrial,residential" />
 		<!-- COUNTRY TOWN: a small town, its main street and the houses around it. Streets fills these too. -->
 		<spawn id="lhCountry" maxcount="30" respawndelay="50000" time="Any" entitygroup="ZombiesAll" tags="countrytown,countryresidential" notags="downtown,commercial,industrial,residential" />
 		<!-- MILITARY: army camps, the military base, bunkers, checkpoints. -->

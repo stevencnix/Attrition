@@ -21,4 +21,17 @@ namespace Attrition
             return false;
         }
     }
+
+    /// <summary>
+    /// Vanilla bug: a bag's window asks for its locked slots as it's laid out, before it has a bag, and logs a
+    /// NullReferenceException (binding hasslotlocks). Harmless, but it's in every error report. No bag: none locked.
+    /// </summary>
+    [HarmonyPatch(typeof(XUiC_BagContainer), nameof(XUiC_BagContainer.Init))]
+    public static class Patch_BagWindowNoBag
+    {
+        public static void Postfix(XUiC_BagContainer __instance)
+        {
+            if (__instance.standardControls != null) __instance.standardControls.GetLockedSlotsFromStorage = () => __instance.Bag?.LockedSlots;
+        }
+    }
 }

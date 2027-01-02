@@ -7,7 +7,7 @@ namespace Attrition
 {
     /// <summary>
     /// Craft from storage. While you stand inside your own land claim or an ally's, the player-placed
-    /// storage boxes in that claim count as part of your inventory for crafting: recipe lists, ingredient
+    /// storage boxes in that claim, and in every claim joined to it (Claims), count as part of your inventory for crafting: recipe lists, ingredient
     /// counts, the max-craft button, the craft check and the removal itself. Removal takes from your
     /// backpack and toolbelt first, then the boxes. Locked boxes you aren't allowed into are skipped.
     ///
@@ -28,7 +28,7 @@ namespace Attrition
         public static void Enter() => Depth++;
         public static void Exit() { if (Depth > 0) Depth--; }
 
-        /// <summary>Storage in the land claim the local player stands in, theirs or an ally's (empty if none or not allowed).</summary>
+        /// <summary>Storage in the land claims the local player stands in, theirs or an ally's (empty if none or not allowed).</summary>
         public static List<TEFeatureStorage> Boxes(EntityPlayerLocal p)
         {
             if (Time.frameCount == cachedFrame) return cache;
@@ -41,7 +41,7 @@ namespace Attrition
             return cache;
         }
 
-        /// <summary>Only in the local player's own claim: for what moves things about (merged storage, crate pickup) rather than crafts.</summary>
+        /// <summary>Only in the local player's own claims: for merged storage.</summary>
         public static List<TEFeatureStorage> OwnBoxes(EntityPlayerLocal p)
         {
             var list = new List<TEFeatureStorage>();
@@ -58,55 +58,28 @@ namespace Attrition
             return list;
         }
 
-        private static Vector3i? ClaimAround(PersistentPlayerData owner, Vector3 at, int half)
-        {
-            if (owner.LPBlocks == null) return null;
-            foreach (Vector3i lcb in owner.LPBlocks)
-                if (Mathf.Abs(at.x - lcb.x) <= half + 0.5f && Mathf.Abs(at.z - lcb.z) <= half + 0.5f) return lcb;
-            return null;
-        }
+        private static void Collect(EntityPlayer p, PlatformUserIdentifierAbs me, List<TEFeatureStorage> into, bool allies) =>
+            into.AddRange(Around(p, World.worldToBlockPos(p.position), me, allies));
 
-        private static void Collect(EntityPlayer p, PlatformUserIdentifierAbs me, List<TEFeatureStorage> into, bool allies)
+        /// <summary>The crates this player may use in the claims around pos: theirs (and their allies'), and every one joined to those.</summary>
+        public static List<TEFeatureStorage> Around(EntityPlayer p, Vector3i at, PlatformUserIdentifierAbs me, bool allies)
         {
-            List<TEFeatureStorage> cache = into;
-
+            var list = new List<TEFeatureStorage>();
             World w = p.world;
-            PersistentPlayerList all = GameManager.Instance.GetPersistentPlayerList();
-            PersistentPlayerData ppd = all?.GetPlayerDataFromEntityID(p.entityId);
-            if (w == null || ppd == null) return;
-
-            int half = GameStats.GetInt(EnumGameStats.LandClaimSize) / 2;
-            Vector3i? claim = ClaimAround(ppd, p.position, half);
-            if (claim == null && allies)
-                foreach (PersistentPlayerData other in all.Players.Values)
-                {
-                    if (other == ppd || !(other.IsAlly(ppd) || ppd.IsAlly(other))) continue;
-                    claim = ClaimAround(other, p.position, half);
-                    if (claim != null) break;
-                }
-            if (claim == null) return;
-
-            Vector3i c = claim.Value;
+            PersistentPlayerData ppd = GameManager.Instance.GetPersistentPlayerList()?.GetPlayerDataFromEntityID(p.entityId);
+            if (w == null || ppd == null) return list;
+            List<Vector3i> claims = Claims.Of(ppd, at, allies);
+            if (claims.Count == 0) return list;
             InUse.Look();
-            var seenChunks = new HashSet<long>();
-            for (int x = c.x - half; x <= c.x + half + 15; x += 16)
+            foreach (TileEntity te in Claims.TileEntities(w, claims))
             {
-                for (int z = c.z - half; z <= c.z + half + 15; z += 16)
-                {
-                    if (!(w.GetChunkFromWorldPos(Mathf.Min(x, c.x + half), 0, Mathf.Min(z, c.z + half)) is Chunk chunk)) continue;
-                    if (!seenChunks.Add(chunk.Key)) continue;
-                    foreach (TileEntity te in chunk.tileEntities.list)
-                    {
-                        if (!(te is TileEntityComposite tec) || !tec.PlayerPlaced) continue;
-                        TEFeatureStorage st = tec.GetFeature<TEFeatureStorage>();
-                        if (st?.itemGrid == null || InUse.ByAnother(tec, p.entityId)) continue;
-                        Vector3i pos = te.ToWorldPos();
-                        if (Mathf.Abs(pos.x - c.x) > half || Mathf.Abs(pos.z - c.z) > half) continue;
-                        if (st.lockFeature != null && st.lockFeature.IsLocked() && (me == null || !st.lockFeature.IsUserAllowed(me))) continue;
-                        cache.Add(st);
-                    }
-                }
+                if (!(te is TileEntityComposite tec) || !tec.PlayerPlaced) continue;
+                TEFeatureStorage st = tec.GetFeature<TEFeatureStorage>();
+                if (st?.itemGrid == null || InUse.ByAnother(tec, p.entityId)) continue;
+                if (st.lockFeature != null && st.lockFeature.IsLocked() && (me == null || !st.lockFeature.IsUserAllowed(me))) continue;
+                list.Add(st);
             }
+            return list;
         }
 
         /// <summary>
