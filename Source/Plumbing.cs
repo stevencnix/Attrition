@@ -46,7 +46,7 @@ namespace Attrition
         {
             var ppl = GameManager.Instance.GetPersistentPlayerList();
             if (ppl?.Players == null) return null;
-            int half = GameStats.GetInt(EnumGameStats.LandClaimSize) / 2;
+            int half = Claims.Half;
             foreach (PersistentPlayerData ppd in ppl.Players.Values)
             {
                 if (ppd?.LPBlocks == null) continue;
@@ -96,7 +96,7 @@ namespace Attrition
             te is TileEntityComposite tec ? tec.GetFeature<TEFeatureAttritionWaterTank>() : null;
 
         /// <summary>
-        /// The Water Tanks and dew collectors in the claim around claim (a land claim block), tanks first: a sink drinks
+        /// The Water Tanks and dew collectors in the base that claim (a land claim block) is part of, tanks first: a sink drinks
         /// a tank down before it touches the collectors. Collectors someone has open are left out.
         /// </summary>
         public static List<Store> Stores(WorldBase w, Vector3i claim, bool collectors = true, bool tanks = true)
@@ -105,28 +105,17 @@ namespace Attrition
             var tankList = new List<Store>();
             if (!(w is World world)) return list;
             InUse.Look();
-            int half = GameStats.GetInt(EnumGameStats.LandClaimSize) / 2;
-            var seen = new HashSet<long>();
-            for (int x = claim.x - half; x <= claim.x + half + 15; x += 16)
+            List<Vector3i> claims = Claims.Base(claim);
+            foreach (TileEntity te in Claims.TileEntities(world, claims))
             {
-                for (int z = claim.z - half; z <= claim.z + half + 15; z += 16)
+                if (te is TileEntityCollector c)
                 {
-                    if (!(world.GetChunkFromWorldPos(Mathf.Min(x, claim.x + half), 0, Mathf.Min(z, claim.z + half)) is Chunk chunk)) continue;
-                    if (!seen.Add(chunk.Key)) continue;
-                    foreach (TileEntity te in chunk.tileEntities.list)
-                    {
-                        Vector3i p = te.ToWorldPos();
-                        if (Mathf.Abs(p.x - claim.x) > half || Mathf.Abs(p.z - claim.z) > half) continue;
-                        if (te is TileEntityCollector c)
-                        {
-                            if (collectors && IsDewCollector(c) && !InUse.ByAnyone(c)) list.Add(new Store { Collector = c });
-                        }
-                        else if (tanks && TankOf(te) is TEFeatureAttritionWaterTank t) tankList.Add(new Store { Tank = t });
-                    }
+                    if (collectors && IsDewCollector(c) && !InUse.ByAnyone(c)) list.Add(new Store { Collector = c });
                 }
+                else if (tanks && TankOf(te) is TEFeatureAttritionWaterTank t) tankList.Add(new Store { Tank = t });
             }
             tankList.AddRange(list); // tanks first
-            if (tanks && BaseSupply.TowerClaim() == claim) tankList.Insert(0, new Store { Tower = true }); // the base's water tower before them
+            if (tanks && BaseSupply.TowerClaim() is Vector3i tower && claims.Contains(tower)) tankList.Insert(0, new Store { Tower = true }); // the base's water tower before them
             return tankList;
         }
 

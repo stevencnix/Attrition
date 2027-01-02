@@ -117,9 +117,11 @@
 	     its health a second, or 1.8% while its weak point is open; 2 = half that, 0.5 = twice. damage multiplies
 	     their blows. heal: get 45 m away, or lose it, for 8 s and it heals, from nothing to full in 90 s; 2 = twice as
 	     fast, 0 = never. ranged: some have an attack from a distance. shutTraders: a trader with a boss within
-	     60 m, or a hunting one within 120 m, closes and puts you out. armour: explosive damage that breaks a Warden's front. Console: atboss;
+	     60 m, or a hunting one within 120 m, closes and puts you out. armour: explosive damage that breaks a Warden's front.
+	     A boss anyone has come near, or read a note about, is on everyone's map until it's dead; showAll="true"
+	     puts every boss there from the start. Console: atboss;
 	     atboss spawn butcher (or any other kind) puts one near you to try, not saved; atboss note drops a note; atboss moon sends out the Red Harvest. -->
-	<Bosses enabled="true" roaming="3" biomes="true" bloodMoon="true" notes="true" health="1" toughness="1" damage="2" heal="1" ranged="true" shutTraders="true" armour="1500" comeBack="true" />
+	<Bosses enabled="true" roaming="3" biomes="true" bloodMoon="true" notes="true" health="1" toughness="1" damage="2" heal="1" ranged="true" shutTraders="true" armour="1500" comeBack="true" showAll="false" />
 
 	<!-- Provoked bosses (needs Bosses). Each player has a tally for each of these, over the last `days` game days:
 	     Hunting: animals killed (not zombie ones): the Minotaur, the game's great boar, which charges and calls wolves.
@@ -240,15 +242,16 @@
 	                    useTeaches="drugPainkillers,drugVitamins" useChance="0.15" />
 
 	<!-- Craft from storage: while you stand in your own land claim or an ally's, the player-placed storage
-	     boxes in that claim count toward crafting (ingredients are taken from your inventory first,
+	     boxes in the whole base count toward crafting: that claim, and every claim of yours and your allies' that
+	     overlaps it or is within 10 blocks of it, and so on (ingredients are taken from your inventory first,
 	     then the boxes). Locked boxes you can't open are skipped. clients: multiplayer clients can use it too (the server
 	     takes the items from the crates). The merged storage view below stays single player and host only. -->
 	<CraftFromStorage value="true" clients="true" />
 
-	<!-- Pick up your storage crates: crates you placed inside your own land claim get "Take" (hold the
-	     interact key). Its items move into free space in the claim's other crates, then the empty crate
+	<!-- Pick up your storage crates: crates you or an ally placed inside your base's land claims get "Take"
+	     (hold the interact key). Its items move into free space in the base's other crates, your own first, then the empty crate
 	     goes to your inventory; if they won't all fit, nothing moves. seconds: how long the take takes.
-	     Multiplayer clients can take a crate only once it's empty. -->
+	     Works the same for players who joined a server. A crate that's locked to you or open stays put. -->
 	<CratePickup enabled="true" seconds="2" />
 
 	<!-- Pick the lock of locked POI doors: doors a building was placed with locked get "Pick lock"
@@ -315,8 +318,10 @@
 	     or dies, the rest of the team gets a message saying what got them, and a map marker while they're down.
 	     bossLootEach: every player who fought a boss gets their own bag of its loot. partyRevenants: a
 	     revenant goes for whoever of its owner's team is nearest, not only its owner. sharedContracts:
-	     a trader contract taken by one party member is the whole party's, and each of them is paid. -->
-	<Team versionCheck="true" markers="true" bossLootEach="true" partyRevenants="true" sharedContracts="true" />
+	     a trader contract taken by one party member is the whole party's, and each of them is paid.
+	     sharedBlueprints: party members and land claim allies who are online learn each other's blueprints by themselves
+	     (not with the preset that takes your skills when you die). -->
+	<Team versionCheck="true" markers="true" bossLootEach="true" partyRevenants="true" sharedContracts="true" sharedBlueprints="true" />
 
 	<!-- Downed, not dead: with a teammate within mateRange metres, a killing blow puts you down instead.
 	     You can crawl but can't fight back; you die after "seconds", and each hit you take while down

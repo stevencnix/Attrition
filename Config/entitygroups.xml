@@ -14,9 +14,20 @@
 			<e n="zombieDemolition" p="0.02" />
 		</entitygroup>
 
-		<!-- Farms, country towns, rural homes: a thin population. Roughly 1 in 3 slots stays empty. -->
-		<entitygroup name="AT_Rural">
+		<!-- Farms, country towns, rural homes: a thin population. Roughly 1 in 3 slots stays empty.
+		     Ranchers throw insect swarms, and the game keeps them to the desert: so does this. -->
+		<entitygroup name="AT_RuralDesert">
 			<e n="zombieRancher" p="1" />
+			<e n="zombieBoe" p="1" />
+			<e n="zombieJoe" p="1" />
+			<e n="zombieMoe" p="0.6" />
+			<e n="zombieLumberjack" p="0.4" />
+			<e n="zombieFemaleFat" p="0.4" />
+			<e n="zombieSteveCrawler" p="0.2" />
+			<e n="none" p="2.3" />
+		</entitygroup>
+		<entitygroup name="AT_Rural">
+			<e n="zombieSteve" p="1" />
 			<e n="zombieBoe" p="1" />
 			<e n="zombieJoe" p="1" />
 			<e n="zombieMoe" p="0.6" />

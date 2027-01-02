@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.2
+**The server and every player need this version.** It can't be mixed with older ones.
+
+- **Bosses are on everyone's map.** Once anyone comes within 250 m of a boss or reads a note about it, it's marked for every player until it's dead, for those who join later too. To have every boss marked from the start, set `<Bosses showAll="true">`.
+- **Blueprints are shared by themselves.** Party members and land claim allies who are online learn what the others know, so nobody has to craft copies for them. It's off with the preset that takes your skills when you die. `<Team sharedBlueprints>`
+- **Several land claims make one base.** Claims of yours and your allies' that overlap or are within 10 blocks of each other now count as one for crafting from crates, crate pickup, sinks, the garage, wireless power and the base modules. Each claim used to stand alone.
+- **Base modules accept more kinds of rooms.** Plates, half blocks, ramps, bars and windows now close a room, and it can be larger (24 blocks out from the core, was 14). A core whose room is open says where: "it's open 4 m east of the core". A module also keeps working when part of its room isn't loaded; before, that switched it off.
+- **Crate pickup works for players who joined a server,** full crates included, and for allies' crates in the same base. Only empty ones could be taken before. The server moves the contents, and if they don't all fit, nothing moves.
+- **The secure pouch is easier to find.** It's the last slots of your toolbelt, not the case, and nothing showed that. They now have a green border, and you're told which ones when the pouch starts working.
+- **Armor from a revenant goes back on.** R on the bag put weapons and tools back but not armor.
+- **Ranchers stay in the desert.** They throw the insect swarms. Farms and country homes in every biome had them; now only desert ones do, and those already out there are swapped for other zombies when you come back to an area. Late blood moons can still bring a few, as in the base game.
+- **Lines stuck in the chat** ("... joined the game", "... was killed by ...") are hidden once their time is up. The cause isn't known yet: when it happens, `[Attrition] Chat stuck` in the player's log says what held the line up.
+
 ## 0.13.1
 **The server and every player need this version.** It can't be mixed with older ones.
 

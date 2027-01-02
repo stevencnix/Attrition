@@ -208,7 +208,7 @@ namespace Attrition
 
         public class KindView
         {
-            public string Kind, Title, Next, Info = "";
+            public string Kind, Title, Next, Info = "", Why = ""; // Why: what keeps it below the level it's built to
             public int Level, Max, Room = 99, Works; // Works: the level it runs at (room, power and water allowing)
             public Vector3i At;
             public bool Placed;
@@ -238,8 +238,10 @@ namespace Attrition
                 if (Placed.TryGetValue(d.Kind, out var at)) { k.At = at.at; k.Placed = true; }
                 k.Room = CampBase.RoomLevel.TryGetValue(d.Kind, out int rl) ? rl : 0;
                 k.Works = CampBase.Working(d.Kind);
-                k.Info = CampBase.Info(d, l, k.Works) + (CampBase.RoomNote.TryGetValue(d.Kind, out string note) && note.Length > 0 ? "\n" + note : "")
-                    + (BaseSupply.Notes.TryGetValue(d.Kind, out string sn) && sn.Length > 0 ? "\n" + sn : "");
+                CampBase.RoomNote.TryGetValue(d.Kind, out string note);
+                BaseSupply.Notes.TryGetValue(d.Kind, out string sn);
+                k.Info = CampBase.Info(d, l, k.Works) + (string.IsNullOrEmpty(note) ? "" : "\n" + note) + (string.IsNullOrEmpty(sn) ? "" : "\n" + sn);
+                if (k.Works < l) k.Why = k.Room < l && note != null ? note : sn ?? "";
                 if (l < d.Max)
                 {
                     Handed.TryGetValue(d.Kind, out var h);
@@ -274,6 +276,7 @@ namespace Attrition
             int work = k.Works;
             string line = k.Level <= 0 ? string.Format(Loc.Get("attritionBaseNotBuilt", "{0}\n[E] Set it up"), normal)
                 : string.Format(Loc.Get("attritionBaseWorking", "{0}\nWorking at level {1} of {2}"), k.Title, work, k.Max);
+            if (k.Level > 0 && k.Why.Length > 0) line += "\n[ff8040]" + k.Why + "[-]";
             if (d.Kind == CampBase.Shop && work > 0) line += "\n" + Loc.Get("attritionBaseRepairHint", "[E] Mend your gear");
             string supply = BaseSupply.Line(d.Kind);
             if (supply.Length > 0) line += "\n" + supply;
@@ -481,7 +484,7 @@ namespace Attrition
             for (int i = 0; i < n; i++)
             {
                 var k = new CampWorkshop.KindView { Kind = br.ReadString(), Title = br.ReadString(), Next = br.ReadString(), Level = br.ReadInt32(), Max = br.ReadInt32(),
-                    Info = br.ReadString(), Room = br.ReadInt32(), Works = br.ReadInt32(), Placed = br.ReadBoolean(), At = new Vector3i(br.ReadInt32(), br.ReadInt32(), br.ReadInt32()) };
+                    Info = br.ReadString(), Why = br.ReadString(), Room = br.ReadInt32(), Works = br.ReadInt32(), Placed = br.ReadBoolean(), At = new Vector3i(br.ReadInt32(), br.ReadInt32(), br.ReadInt32()) };
                 int m = Mathf.Clamp(br.ReadInt32(), 0, 32);
                 for (int j = 0; j < m; j++) k.Items.Add((br.ReadString(), br.ReadInt32(), br.ReadInt32()));
                 v.Kinds[k.Kind] = k;
@@ -499,7 +502,7 @@ namespace Attrition
             foreach (var k in v.Kinds.Values)
             {
                 w.Write(k.Kind ?? ""); w.Write(k.Title ?? ""); w.Write(k.Next ?? ""); w.Write(k.Level); w.Write(k.Max);
-                w.Write(k.Info ?? ""); w.Write(k.Room); w.Write(k.Works); w.Write(k.Placed); w.Write(k.At.x); w.Write(k.At.y); w.Write(k.At.z);
+                w.Write(k.Info ?? ""); w.Write(k.Why ?? ""); w.Write(k.Room); w.Write(k.Works); w.Write(k.Placed); w.Write(k.At.x); w.Write(k.At.y); w.Write(k.At.z);
                 w.Write(k.Items.Count);
                 foreach (var it in k.Items) { w.Write(it.item ?? ""); w.Write(it.need); w.Write(it.have); }
             }

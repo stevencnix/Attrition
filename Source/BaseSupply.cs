@@ -112,18 +112,17 @@ namespace Attrition
 
         private static readonly Dictionary<PowerItem, bool> wireless = new Dictionary<PowerItem, bool>();
 
-        /// <summary>What the modules leave goes to everything in the substation's land claim that takes power and isn't wired to anything, oldest first.</summary>
+        /// <summary>What the modules leave goes to everything in the substation's base that takes power and isn't wired to anything, oldest first.</summary>
         private static void Wireless(World w, ref int budget)
         {
             if (!PowerManager.HasInstance) return;
-            Vector3i? claim = CampWorkshop.Placed.TryGetValue(Substation, out var pl) && Works.TryGetValue(Substation, out int sl) && sl > 0 ? Plumbing.ClaimAt(pl.at) : null;
-            int half = GameStats.GetInt(EnumGameStats.LandClaimSize) / 2;
+            List<Vector3i> claims = CampWorkshop.Placed.TryGetValue(Substation, out var pl) && Works.TryGetValue(Substation, out int sl) && sl > 0 ? Claims.Base(pl.at) : new List<Vector3i>();
             var seen = new HashSet<PowerItem>();
-            if (claim.HasValue)
+            if (claims.Count > 0)
                 foreach (PowerItem item in PowerManager.Instance.Circuits.ToList())
                 {
                     if (item == null || item is PowerSource || item.Parent != null) continue;
-                    if (Mathf.Abs(item.Position.x - claim.Value.x) > half || Mathf.Abs(item.Position.z - claim.Value.z) > half) continue;
+                    if (!Claims.In(claims, item.Position)) continue;
                     seen.Add(item);
                     ushort p = (ushort)Mathf.Clamp(budget, 0, ushort.MaxValue);
                     ushort start = p;

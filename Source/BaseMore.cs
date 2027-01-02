@@ -59,29 +59,18 @@ namespace Attrition
             }
         }
 
-        /// <summary>The unlocked player-placed storage crates in the land claim around pos.</summary>
+        /// <summary>The unlocked player-placed storage crates of the base around pos.</summary>
         private static List<TEFeatureStorage> Crates(World w, Vector3 pos)
         {
             var list = new List<TEFeatureStorage>();
-            Vector3i? claim = Plumbing.ClaimAt(new Vector3i(pos));
-            if (claim == null) return list;
-            Vector3i c = claim.Value;
-            int half = GameStats.GetInt(EnumGameStats.LandClaimSize) / 2;
             InUse.Look();
-            var seen = new HashSet<long>();
-            for (int x = c.x - half; x <= c.x + half + 15; x += 16)
-                for (int z = c.z - half; z <= c.z + half + 15; z += 16)
-                {
-                    if (!(w.GetChunkFromWorldPos(Mathf.Min(x, c.x + half), 0, Mathf.Min(z, c.z + half)) is Chunk chunk) || !seen.Add(chunk.Key)) continue;
-                    foreach (TileEntity te in chunk.tileEntities.list)
-                    {
-                        if (!(te is TileEntityComposite tec) || !tec.PlayerPlaced || InUse.ByAnyone(tec)) continue;
-                        TEFeatureStorage st = tec.GetFeature<TEFeatureStorage>();
-                        if (st?.itemGrid == null || (st.lockFeature != null && st.lockFeature.IsLocked())) continue;
-                        Vector3i p = te.ToWorldPos();
-                        if (Mathf.Abs(p.x - c.x) <= half && Mathf.Abs(p.z - c.z) <= half) list.Add(st);
-                    }
-                }
+            foreach (TileEntity te in Claims.TileEntities(w, Claims.Base(new Vector3i(pos))))
+            {
+                if (!(te is TileEntityComposite tec) || !tec.PlayerPlaced || InUse.ByAnyone(tec)) continue;
+                TEFeatureStorage st = tec.GetFeature<TEFeatureStorage>();
+                if (st?.itemGrid == null || (st.lockFeature != null && st.lockFeature.IsLocked())) continue;
+                list.Add(st);
+            }
             return list;
         }
 

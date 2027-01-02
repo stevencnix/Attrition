@@ -86,7 +86,7 @@ namespace Attrition
         public static bool Hunt = true, Reinforce = true;
         public static float ReinforcePressure = 40f, ReinforceEveryMinutes = 20f;
         public static int ReinforceMax = 50;
-        public static bool Bosses = true, BossesWild = true, BossesMoon = true, BossesNotes = true, BossesRanged = true, BossesTraders = true;
+        public static bool Bosses = true, BossesWild = true, BossesMoon = true, BossesNotes = true, BossesShowAll = false, BossesRanged = true, BossesTraders = true;
         public static int BossesRoaming = 3;
         public static bool Provoked = true, ProvokedUntilMoon = true, BossesComeBack = true;
         public static float ProvokedGraceMinutes = 3f, ProvokedCooldownDays = 4f;
@@ -122,7 +122,7 @@ namespace Attrition
         public static float EarlyHungerLess = 0.5f, EarlyHungerHours = 6f;
 
         // Playing together
-        public static bool VersionCheck = true, TeamMarkers = true, BossLootEach = true, PartyRevenants = true, SharedContracts = true;
+        public static bool VersionCheck = true, TeamMarkers = true, BossLootEach = true, PartyRevenants = true, SharedContracts = true, SharedBlueprints = true;
         public static bool Downed = true;
         public static float DownedSeconds = 30f, DownedHitCost = 3f, ReviveSeconds = 5f, ReviveHealth = 0.3f, DownedAgain = 120f, DownedMateRange = 60f;
         public static bool BaseAlarms = true;
@@ -435,6 +435,7 @@ namespace Attrition
                     BossesRanged = AttrBool(bs, "ranged", BossesRanged);
                     BossesTraders = AttrBool(bs, "shutTraders", BossesTraders);
                     BossesNotes = AttrBool(bs, "notes", BossesNotes);
+                    BossesShowAll = AttrBool(bs, "showAll", BossesShowAll);
                     BossesRoaming = Mathf.Clamp((int)Float(bs, "roaming", BossesRoaming), 0, 20);
                     BossesHealth = Mathf.Max(0.1f, Float(bs, "health", BossesHealth));
                     BossesHeal = Mathf.Clamp(Float(bs, "heal", BossesHeal), 0f, 20f);
@@ -545,6 +546,7 @@ namespace Attrition
                     BossLootEach = AttrBool(team, "bossLootEach", BossLootEach);
                     PartyRevenants = AttrBool(team, "partyRevenants", PartyRevenants);
                     SharedContracts = AttrBool(team, "sharedContracts", SharedContracts);
+                    SharedBlueprints = AttrBool(team, "sharedBlueprints", SharedBlueprints);
                 }
                 XElement down = root.Element("Downed");
                 if (down != null)

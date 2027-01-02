@@ -201,6 +201,36 @@ namespace Attrition
             return n;
         }
 
+        // ---- sharing with the team (BlueprintShare) ----
+
+        /// <summary>Every blueprint beyond the starter ones this player knows, as skill#number: the same on every game with the same files.</summary>
+        public static List<string> KnownKeys(EntityPlayer p)
+        {
+            var keys = new List<string>();
+            foreach (var kv in bySkill)
+                for (int i = 0; i < kv.Value.Count; i++)
+                    if (kv.Value[i].Level > 1 && Knows(p, kv.Value[i])) keys.Add(kv.Key + "#" + i);
+            return keys;
+        }
+
+        /// <summary>Learn these. Returns the ones that were new.</summary>
+        public static List<Blueprint> LearnKeys(EntityPlayerLocal p, IEnumerable<string> keys)
+        {
+            var learned = new List<Blueprint>();
+            foreach (string key in keys)
+            {
+                int cut = key.LastIndexOf('#');
+                if (cut <= 0 || !int.TryParse(key.Substring(cut + 1), out int i)) continue;
+                string skill = key.Substring(0, cut);
+                Blueprint b = Get(skill, i);
+                if (b == null || Knows(p, b)) continue;
+                LearnSpecific(p, skill, b);
+                learned.Add(b);
+            }
+            if (learned.Count > 0) p.bPlayerStatsChanged = true;
+            return learned;
+        }
+
         public static bool KnowsAll(EntityPlayer p, string skill) =>
             bySkill.TryGetValue(skill, out var list) && list.All(b => Knows(p, b));
 

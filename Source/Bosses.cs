@@ -42,7 +42,7 @@ namespace Attrition
             public int Misses;       // how often there was no room for it
             public bool Noted;       // somebody has a note on it, saying it's at NotePos
             public Vector3 NotePos;
-            public bool Marked;      // it's on the map of whoever came near, at MarkPos
+            public bool Marked;      // it's on everyone's map, at MarkPos
             public Vector3 MarkPos;
             public long Home;        // its district (a roamer's: where it's heading)
             public Vector3 Pos;
@@ -264,7 +264,7 @@ namespace Attrition
             BossTraders.Tick(w, All);
             BossWilds.Moon(w, All);
             bool moon = w.aiDirector?.BloodMoonComponent != null && w.aiDirector.BloodMoonComponent.BloodMoonActive;
-            BossMap.Dead(w, All);
+            BossMap.Joined(w, All);
             foreach (Record r in All.ToArray())
             {
                 if (r.Dead) continue;

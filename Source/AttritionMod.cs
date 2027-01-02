@@ -38,6 +38,8 @@ namespace Attrition
             ModEvents.GameUpdate.RegisterHandler(Perf.Timed("Downed.OnUpdate", Downed.OnUpdate));
             ModEvents.GameUpdate.RegisterHandler(Perf.Timed("RaidLayout.OnUpdate", RaidLayout.OnUpdate));
             ModEvents.GameUpdate.RegisterHandler(Perf.Timed("RaidLoot.OnUpdate", RaidLoot.OnUpdate));
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("BlueprintShare.OnUpdate", BlueprintShare.OnUpdate));
+            ModEvents.GameUpdate.RegisterHandler(Perf.Timed("ChatFade.OnUpdate", ChatFade.OnUpdate));
             ModEvents.WorldShuttingDown.RegisterHandler(Registry.OnWorldShuttingDown);
             ModEvents.WorldShuttingDown.RegisterHandler(HomeBase.OnWorldShuttingDown);
             ModEvents.PlayerSpawnedInWorld.RegisterHandler(HomeBase.OnSpawned);
@@ -77,6 +79,7 @@ namespace Attrition
             if (day != lastSaveDay) { if (lastSaveDay >= 0 && Registry.Loaded) Registry.Save(); lastSaveDay = day; }
             Arrivals.Tick(w);
             Team.Tick(w, dt);
+            BlueprintShare.Tick(w, dt);
             AreaSync.Tick(w, dt);
             HomeBase.Tick(w, dt);
             CostumeMoon.Tick();
@@ -134,6 +137,7 @@ namespace Attrition
             Arrivals.Reset();
             AreaCache.Clear();
             Team.Clear();
+            BlueprintShare.Clear();
             Downed.Clear();
             HomeBase.Clear();
             Registry.Init(GameManager.Instance.World);
